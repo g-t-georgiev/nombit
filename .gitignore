@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Vitest browser mode: failure screenshots
+.vitest/
+
+# Reference material kept locally, never committed: footage of the original game (videos) and
+/reference/

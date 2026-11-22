@@ -1,0 +1,511 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
+import {
+  BUILTIN_WAVES,
+  GAME_SOUNDS,
+  SoundAssetModel,
+  SoundEngine,
+  isSoundAsset,
+  parseSoundAsset,
+  resolveLoopTiming,
+  resolveSequenceTimeScale,
+  validateSoundAsset,
+  type SoundLoopAsset,
+  type SoundSequenceAsset,
+} from "../../src/audio/SoundEngine";
+
+interface RecordedOsc {
+  type: OscillatorType;
+  wave: PeriodicWave | null;
+  freqSet: Array<{ value: number; time: number }>;
+  freqRamps: Array<{ value: number; time: number }>;
+  startedAt: number[];
+  stoppedAt: number[];
+  stoppedCount: number;
+  disconnectedCount: number;
+  onended: (() => void) | null;
+}
+
+interface RecordedGain {
+  gainSet: Array<{ value: number; time: number }>;
+  gainRamps: Array<{ value: number; time: number }>;
+  disconnectedCount: number;
+}
+
+function createMockAudioContext() {
+  const oscs: RecordedOsc[] = [];
+  const gains: RecordedGain[] = [];
+  const periodicWaves: PeriodicWave[] = [];
+  let now = 10;
+
+  const ctx = {
+    get currentTime() {
+      return now;
+    },
+    state: "running" as AudioContextState,
+    destination: {} as AudioDestinationNode,
+    resume: vi.fn(() => Promise.resolve()),
+    createPeriodicWave: vi.fn((real: Float32Array, imag: Float32Array) => {
+      const wave = { real, imag } as unknown as PeriodicWave;
+      periodicWaves.push(wave);
+      return wave;
+    }),
+    createGain: vi.fn(() => {
+      const rec: RecordedGain = {
+        gainSet: [],
+        gainRamps: [],
+        disconnectedCount: 0,
+      };
+      gains.push(rec);
+      const gainParam = {
+        setValueAtTime: (value: number, time: number) => {
+          rec.gainSet.push({ value, time });
+        },
+        linearRampToValueAtTime: (value: number, time: number) => {
+          rec.gainRamps.push({ value, time });
+        },
+      };
+      return {
+        gain: gainParam,
+        connect: vi.fn(),
+        disconnect: vi.fn(() => {
+          rec.disconnectedCount++;
+        }),
+      } as unknown as GainNode;
+    }),
+    createOscillator: vi.fn(() => {
+      const rec: RecordedOsc = {
+        type: "sine",
+        wave: null,
+        freqSet: [],
+        freqRamps: [],
+        startedAt: [],
+        stoppedAt: [],
+        stoppedCount: 0,
+        disconnectedCount: 0,
+        onended: null,
+      };
+      oscs.push(rec);
+      const osc = {
+        get type() {
+          return rec.type;
+        },
+        set type(value: OscillatorType) {
+          rec.type = value;
+        },
+        frequency: {
+          setValueAtTime: (value: number, time: number) => {
+            rec.freqSet.push({ value, time });
+          },
+          linearRampToValueAtTime: (value: number, time: number) => {
+            rec.freqRamps.push({ value, time });
+          },
+        },
+        setPeriodicWave: (wave: PeriodicWave) => {
+          rec.wave = wave;
+        },
+        connect: vi.fn(),
+        disconnect: vi.fn(() => {
+          rec.disconnectedCount++;
+        }),
+        start: (when = 0) => {
+          rec.startedAt.push(when);
+        },
+        stop: (when?: number) => {
+          rec.stoppedCount++;
+          if (when !== undefined) rec.stoppedAt.push(when);
+        },
+        get onended() {
+          return rec.onended;
+        },
+        set onended(fn: (() => void) | null) {
+          rec.onended = fn;
+        },
+      };
+      return osc as unknown as OscillatorNode;
+    }),
+  } as unknown as AudioContext;
+
+  return {
+    ctx,
+    oscs,
+    gains,
+    periodicWaves,
+    advanceTime: (sec: number) => {
+      now += sec;
+    },
+  };
+}
+
+const INTRO_FIXTURE: SoundSequenceAsset = {
+  version: 1,
+  id: "intro-test",
+  name: "Test Intro",
+  kind: "sequence",
+  durationSec: 2.0,
+  scalable: true,
+  timing: {
+    fpsBasis: SIM_FPS,
+    durationFrames: 120,
+    lockToFps: true,
+  },
+  customWaves: {
+    warmSquare: Array.from({ length: 32 }, (_, i) => (i < 16 ? 14 : 1)),
+  },
+  tracks: [
+    {
+      id: "melody",
+      name: "Melody",
+      wave: "soft",
+      level: 0.16,
+      events: [
+        {
+          delaySec: 0,
+          sweep: [
+            [0, 493.88],
+            [0.2, 493.88],
+          ],
+        },
+        {
+          delaySec: 0.25,
+          sweep: [
+            [0, 987.77],
+            [0.2, 987.77],
+          ],
+        },
+      ],
+    },
+    {
+      id: "bass",
+      name: "Bass",
+      wave: "warmSquare",
+      level: 0.12,
+      events: [
+        {
+          delayFrames: 0,
+          sweep: [
+            [0, 123.47],
+            [0.45, 123.47],
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const SIREN_LFO_FIXTURE: SoundLoopAsset = {
+  version: 1,
+  id: "siren-normal-0",
+  name: "Normal Siren Stage 0",
+  kind: "loop",
+  wave: "soft",
+  level: 0.07,
+  loopMode: "lfo",
+  timing: {
+    fpsBasis: ARCADE_REFRESH_HZ,
+    lockToFps: true,
+  },
+  lfo: {
+    shape: "triangle",
+    loHz: 440,
+    hiHz: 1000,
+    framesPerCycle: 25,
+  },
+};
+
+describe("SoundAsset & SoundEngine.playAudioData", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("validates sequence and loop assets and rejects malformed JSON", () => {
+    expect(isSoundAsset(INTRO_FIXTURE)).toBe(true);
+    expect(isSoundAsset(SIREN_LFO_FIXTURE)).toBe(true);
+
+    const model = new SoundAssetModel(JSON.stringify(INTRO_FIXTURE));
+    expect(model.id).toBe("intro-test");
+    expect(model.kind).toBe("sequence");
+    expect(parseSoundAsset(model.stringify(false))).toEqual(INTRO_FIXTURE);
+
+    const invalid = validateSoundAsset({
+      version: 2,
+      id: "",
+      kind: "loop",
+      loopMode: "lfo",
+      level: 2,
+      wave: "soft",
+      lfo: { shape: "unknown", loHz: -10, hiHz: 500 },
+    });
+    expect(invalid.valid).toBe(false);
+    expect(invalid.errors.length).toBeGreaterThanOrEqual(4);
+    expect(() => parseSoundAsset("{bad json")).toThrow();
+  });
+
+  it("computes FPS-linked scaling for 60.606 Hz vs 60 Hz", () => {
+    const seqScale = resolveSequenceTimeScale(INTRO_FIXTURE, {
+      targetFps: ARCADE_REFRESH_HZ,
+    });
+    expect(seqScale).toBeCloseTo(SIM_FPS / ARCADE_REFRESH_HZ, 6);
+
+    const stretched = resolveSequenceTimeScale(INTRO_FIXTURE, {
+      targetDurationSec: 4.0,
+    });
+    expect(stretched).toBeCloseTo(2.0, 6);
+
+    const loopBase = resolveLoopTiming(SIREN_LFO_FIXTURE);
+    expect(loopBase.periodSec).toBeCloseTo(25 / ARCADE_REFRESH_HZ, 6);
+    expect(loopBase.rateHz).toBeCloseTo(ARCADE_REFRESH_HZ / 25, 6);
+
+    const loopAt60 = resolveLoopTiming(SIREN_LFO_FIXTURE, { targetFps: SIM_FPS });
+    expect(loopAt60.rateHz).toBeCloseTo(SIM_FPS / 25, 6);
+  });
+
+  it("plays overlapping polyphonic sequence tracks with custom wavetables and time stretching", async () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+
+    // Target duration 4.0s doubles the 2.0s fixture
+    const handle = engine.playAudioData(INTRO_FIXTURE, { targetDurationSec: 4.0 });
+    expect(handle.active).toBe(true);
+    expect(handle.kind).toBe("sequence");
+    // 2 melody events + 1 bass event = 3 oscillators
+    expect(mock.oscs).toHaveLength(3);
+    // Built-in "soft" + custom "warmSquare" => 2 PeriodicWaves created
+    expect(mock.periodicWaves).toHaveLength(2);
+
+    // Melody event 2 started at 0.25 * 2 = 0.50s after t=10
+    expect(mock.oscs[1].startedAt[0]).toBeCloseTo(10.5, 5);
+    expect(mock.oscs[1].freqSet[0]).toEqual({ value: 987.77, time: 10.5 });
+    // Bass event started at t=10 with duration 0.45 * 2 = 0.90s
+    expect(mock.oscs[2].startedAt[0]).toBeCloseTo(10.0, 5);
+    expect(mock.oscs[2].stoppedAt[0]).toBeCloseTo(10.91, 5);
+
+    let finishedResolved = false;
+    const donePromise = handle.finished.then(() => {
+      finishedResolved = true;
+    });
+    await vi.advanceTimersByTimeAsync(4000);
+    await donePromise;
+
+    expect(finishedResolved).toBe(true);
+    expect(handle.active).toBe(false);
+  });
+
+  it("replaces active sequence by tag or allows overlaps when replaceTag is false", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+
+    const first = engine.playAudioData(INTRO_FIXTURE, { tag: "intro" });
+    expect(mock.oscs).toHaveLength(3);
+
+    const second = engine.playAudioData(INTRO_FIXTURE, { tag: "intro" });
+    // First 3 oscillators immediately cancelled (scheduled stop + cancel stop + disconnect)
+    expect(first.active).toBe(false);
+    expect(
+      mock.oscs.slice(0, 3).every((o) => o.stoppedCount === 2 && o.disconnectedCount === 1)
+    ).toBe(true);
+    expect(second.active).toBe(true);
+
+    // Now allow overlapping triggers with replaceTag: false
+    const third = engine.playAudioData(INTRO_FIXTURE, { tag: "intro", replaceTag: false });
+    expect(second.active).toBe(true);
+    expect(third.active).toBe(true);
+
+    engine.stopAudioData("intro");
+    expect(second.active).toBe(false);
+    expect(third.active).toBe(false);
+  });
+
+  it("plays LFO loops (including sawtooth_down) and stops on handle.stop() or setEnabled(false)", async () => {
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+
+    const eyesLoop: SoundLoopAsset = {
+      version: 1,
+      id: "eyes-loop",
+      name: "Eyes Siren",
+      kind: "loop",
+      wave: "soft",
+      level: 0.06,
+      loopMode: "lfo",
+      lfo: {
+        shape: "sawtooth_down",
+        loHz: 600,
+        hiHz: 2650,
+        rateHz: 3.8,
+      },
+    };
+
+    const handle = engine.playAudioData(eyesLoop);
+    expect(handle.active).toBe(true);
+    expect(mock.oscs).toHaveLength(2); // carrier + LFO
+    const [carrier, lfo] = mock.oscs;
+    expect(lfo.type).toBe("sawtooth");
+    expect(carrier.freqSet[0].value).toBeCloseTo((600 + 2650) / 2, 5);
+    expect(lfo.freqSet[0].value).toBeCloseTo(3.8, 5);
+    // Negative depth for sawtooth_down: gains[0] is masterGain, gains[1] is depth, gains[2] is loopGain
+    expect(mock.gains[1].gainSet[0].value).toBeCloseTo(-((2650 - 600) / 2), 5);
+
+    handle.stop();
+    await handle.finished;
+    expect(handle.active).toBe(false);
+    expect(carrier.stoppedCount).toBe(1);
+    expect(lfo.stoppedCount).toBe(1);
+
+    // Muting via setEnabled(false) stops active LFO loop automatically
+    const sirenHandle = engine.playAudioData(SIREN_LFO_FIXTURE);
+    expect(sirenHandle.active).toBe(true);
+    engine.setEnabled(false);
+    await sirenHandle.finished;
+    expect(sirenHandle.active).toBe(false);
+  });
+
+  it("schedules repeating pattern loops via lookahead and cleans up on stop", async () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+
+    const patternLoop: SoundLoopAsset = {
+      version: 1,
+      id: "waka-loop",
+      name: "Chomp Loop",
+      kind: "loop",
+      wave: "rasp",
+      level: 0.2,
+      loopMode: "pattern",
+      timing: {
+        fpsBasis: SIM_FPS,
+      },
+      pattern: {
+        periodSec: 0.2,
+        tracks: [
+          {
+            id: "chomp",
+            wave: "rasp",
+            level: 0.2,
+            events: [
+              {
+                delaySec: 0,
+                sweep: [
+                  [0, 1090],
+                  [0.08, 530],
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const handle = engine.playAudioData(patternLoop);
+    expect(mock.oscs).toHaveLength(1);
+
+    // Advance mock audio clock and interval timer to trigger next cycle lookahead
+    mock.advanceTime(0.15);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(mock.oscs.length).toBeGreaterThanOrEqual(2);
+
+    handle.stop();
+    await handle.finished;
+    expect(handle.active).toBe(false);
+  });
+
+  it("returns an inactive resolved handle when AudioContext is unavailable or sound is disabled", async () => {
+    const headless = new SoundEngine();
+    const handle = headless.playAudioData(INTRO_FIXTURE);
+    expect(handle.active).toBe(false);
+    await expect(handle.finished).resolves.toBeUndefined();
+  });
+
+  it("keeps docs/sound-asset.schema.json, docs/SOUND_ASSET_SPEC.md, and BUILTIN_WAVES in sync", () => {
+    const schema = JSON.parse(readFileSync("docs/sound-asset.schema.json", "utf8")) as {
+      $defs?: Record<string, unknown>;
+    };
+    expect(schema.$defs).toHaveProperty("SoundSequenceAsset");
+    expect(schema.$defs).toHaveProperty("SoundLoopAsset");
+
+    const specMd = readFileSync("docs/SOUND_ASSET_SPEC.md", "utf8");
+    const jsonBlocks = [...specMd.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
+    expect(jsonBlocks.length).toBeGreaterThanOrEqual(4);
+
+    // Block 1 documents BUILTIN_WAVES exactly
+    const documentedWaves = JSON.parse(jsonBlocks[0]) as Record<string, number[]>;
+    expect(documentedWaves).toEqual(BUILTIN_WAVES);
+
+    // Remaining JSON asset blocks validate as SoundAsset
+    const assetBlocks = jsonBlocks.slice(1);
+    for (const raw of assetBlocks) {
+      expect(() => parseSoundAsset(raw)).not.toThrow();
+    }
+  });
+
+  it("loads all 15 game .sound.json files and routes SoundEngine cues and sirens through playAudioData", async () => {
+    vi.useFakeTimers();
+    expect(GAME_SOUNDS.sirenNormal).toHaveLength(5);
+    expect(GAME_SOUNDS.intro.tracks).toHaveLength(2);
+    expect(GAME_SOUNDS.death.tracks).toHaveLength(2);
+    expect(GAME_SOUNDS.extraLife.tracks[0].events).toHaveLength(22);
+
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+
+    // Intro (31 melody + 29 bass notes = 60 oscillators)
+    const introPromise = engine.playIntro();
+    expect(mock.oscs).toHaveLength(60);
+    await vi.advanceTimersByTimeAsync(4100);
+    await introPromise;
+
+    // Alternating waka with 0.06s debounce
+    engine.playWaka();
+    expect(mock.oscs).toHaveLength(61);
+    expect(mock.oscs[60].freqSet[0].value).toBe(1090);
+    engine.playWaka(); // ignored within 0.06s
+    expect(mock.oscs).toHaveLength(61);
+    mock.advanceTime(0.08);
+    engine.playWaka();
+    expect(mock.oscs).toHaveLength(62);
+    expect(mock.oscs[61].freqSet[0].value).toBe(410);
+
+    // Siren stages 0 -> 4 -> FRIGHTENED -> EYES -> NONE
+    engine.updateSiren("NORMAL", 0);
+    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 0 });
+    expect(mock.oscs).toHaveLength(64); // +2 (carrier + triangle LFO)
+    expect(mock.oscs[63].type).toBe("triangle");
+    expect(mock.oscs[63].freqSet[0].value).toBeCloseTo(1 / 0.42, 5);
+
+    engine.updateSiren("NORMAL", 4);
+    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 4 });
+    // Previous stage0 carrier+LFO stopped
+    expect(mock.oscs[62].stoppedCount).toBe(1);
+    expect(mock.oscs[63].stoppedCount).toBe(1);
+    expect(mock.oscs[65].freqSet[0].value).toBeCloseTo(1 / 0.27, 5);
+
+    engine.updateSiren("FRIGHTENED");
+    expect(engine.sirenStatus).toEqual({ kind: "FRIGHTENED", stage: -1 });
+    expect(mock.oscs[67].type).toBe("sawtooth");
+    expect(mock.oscs[67].freqSet[0].value).toBeCloseTo(7.5, 5);
+
+    engine.updateSiren("EYES");
+    expect(engine.sirenStatus).toEqual({ kind: "EYES", stage: -1 });
+
+    // Death stops active siren and plays wobble + 2 chirps (3 oscillators)
+    const beforeDeathCount = mock.oscs.length;
+    const deathPromise = engine.playDeath();
+    expect(engine.sirenStatus).toEqual({ kind: "NONE", stage: -1 });
+    expect(mock.oscs).toHaveLength(beforeDeathCount + 3);
+    await vi.advanceTimersByTimeAsync(1500);
+    await deathPromise;
+
+    // Remaining cues
+    engine.playEatGhost();
+    engine.playEatFruit();
+    engine.playCoin();
+    const beforeExtra = mock.oscs.length;
+    engine.playExtraLife();
+    expect(mock.oscs).toHaveLength(beforeExtra + 44);
+  });
+});

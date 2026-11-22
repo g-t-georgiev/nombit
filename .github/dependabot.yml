@@ -1,0 +1,45 @@
+# Dependabot: one pull request per dependency update, into dev, once a week, so a breaking change
+# points at its package (see the manual, "Dependency updates"). Packages that must move together
+# are grouped: React with its types, Tailwind with its Vite plugin. Commit messages follow
+# Conventional Commits as `chore(deps): ...` (or `chore(deps-dev): ...`), which the release script
+# counts as no version bump.
+#
+# Two packages follow Vite+ and are left out here: the `vite` alias (Vite+'s own Vite core) and
+# Vitest's browser runner (the Vitest Vite+ ships, which can be older than the newest). Dependabot
+# can't move them right, so it only proposes Vite+ itself; on that pull request (and every bun
+# one), dependabot-sync.yml runs `vp run deps:sync`, which sets both from the new Vite+ and
+# rewrites the versions shown in the README and the manual.
+#
+# Its branches (dependabot/...) get no Pages preview: see pages.yml.
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # These follow Vite+: `vp run deps:sync` moves them (see above)
+    ignore:
+      - dependency-name: "vite"
+      - dependency-name: "@vitest/browser-playwright"
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"

@@ -1,0 +1,646 @@
+import { GAME_START_FRAMES } from "../game/RoundSequencer";
+import { SIM_FPS } from "../game/constants";
+import { GAME_SOUNDS } from "./gameSounds";
+import {
+  BUILTIN_WAVES,
+  SoundAssetModel,
+  parseSoundAsset,
+  resolveEventDelaySec,
+  resolveLoopTiming,
+  resolveSequenceTimeScale,
+  type AudioPlaybackHandle,
+  type PlayAudioDataOptions,
+  type SoundAsset,
+  type SoundSequenceTrack,
+  type WaveRef,
+  type WaveTable,
+} from "./SoundAsset";
+
+export { GAME_SOUNDS } from "./gameSounds";
+export {
+  BUILTIN_WAVES,
+  DEFAULT_FPS_BASES,
+  SoundAssetModel,
+  isSoundAsset,
+  parseSoundAsset,
+  resolveEventDelaySec,
+  resolveLoopTiming,
+  resolveSequenceTimeScale,
+  validateSoundAsset,
+} from "./SoundAsset";
+export type {
+  AudioPlaybackHandle,
+  BuiltinWaveName,
+  LfoShape,
+  PlayAudioDataOptions,
+  SoundAsset,
+  SoundAssetBase,
+  SoundAssetValidationResult,
+  SoundLfoConfig,
+  SoundLoopAsset,
+  SoundPatternLoopConfig,
+  SoundSequenceAsset,
+  SoundSequenceEvent,
+  SoundSequenceTrack,
+  SoundSweep,
+  SoundTimingBasis,
+  SweepPoint,
+  WaveRef,
+  WaveTable,
+} from "./SoundAsset";
+
+/**
+ * Procedural sounds (S1/S2). The arcade used a 3-voice wavetable chip (32-step, 4-bit waveforms);
+ * we approximate its character with our own small wavetables and pitch sweeps, matched by ear to
+ * the original's behavior: when each sound plays, its rhythm, pitch range and shape. No samples or
+ * data from the original are used. The sirens, the chomp, eating a ghost or a fruit, the death
+ * and the extra life were measured on footage of the original; the start tune's
+ * notes are an estimate.
+ */
+
+type SirenKind = "NORMAL" | "FRIGHTENED" | "EYES" | "NONE";
+
+const WAVES = BUILTIN_WAVES;
+type WaveName = keyof typeof WAVES;
+
+/** One frequency point of a sweep: seconds from the sound's start, Hz. */
+type Sweep = Array<[number, number]>;
+
+interface ScheduledToneNodes {
+  osc: OscillatorNode;
+  gain: GainNode;
+}
+
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private enabled: boolean = true;
+  private volume: number = 0.5;
+  private waves = new Map<string, PeriodicWave>();
+  private customWaveTables = new Map<string, WaveTable>();
+
+  // Active siren status tracked alongside the `"siren"` playback tag
+  private sirenType: SirenKind = "NONE";
+  private sirenStageNow = -1;
+
+  private wakaFlip: boolean = false;
+  private lastWakaTime: number = 0;
+  private activeAudioData = new Map<string, Set<{ stop: () => void }>>();
+
+  constructor(private readonly createAudioContext?: () => AudioContext | null) {}
+
+  private initCtx() {
+    if (!this.ctx) {
+      let created: AudioContext | null = null;
+      if (this.createAudioContext) {
+        created = this.createAudioContext();
+      } else if (typeof window !== "undefined") {
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtxCtor) created = new AudioCtxCtor();
+      }
+
+      if (created) {
+        this.ctx = created;
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+      }
+    }
+
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  /** Registers a custom 4-bit (0-15) wavetable under `name` for use by `SoundAsset` data. */
+  public registerWave(name: string, table: WaveTable): void {
+    if (!name || table.length < 2) return;
+    this.customWaveTables.set(
+      name,
+      table.map((v) => Math.max(0, Math.min(15, v)))
+    );
+    this.waves.delete(name);
+  }
+
+  /** Registers multiple custom wavetables from a `SoundAsset.customWaves` map. */
+  public registerWaves(tables?: Record<string, WaveTable>): void {
+    if (!tables) return;
+    for (const [name, table] of Object.entries(tables)) {
+      this.registerWave(name, table);
+    }
+  }
+
+  /** The PeriodicWave for a 32-step table (its Fourier series, first 16 harmonics). */
+  private wave(name: WaveRef): PeriodicWave {
+    const cached = this.waves.get(name);
+    if (cached) return cached;
+    const table: WaveTable =
+      this.customWaveTables.get(name) ??
+      (name in WAVES ? WAVES[name as WaveName] : undefined) ??
+      WAVES.soft;
+    const n = table.length;
+    // The chip plays the table as a staircase (each step held), and the hard steps are where
+    // its grit comes from: take the staircase's own Fourier series, well past the table's 16
+    // smooth harmonics.
+    const harmonics = 64;
+    const real = new Float32Array(harmonics + 1);
+    const imag = new Float32Array(harmonics + 1);
+    for (let k = 1; k <= harmonics; k++) {
+      const w = 2 * Math.PI * k;
+      for (let i = 0; i < n; i++) {
+        const v = (table[i] - 7.5) / 7.5;
+        const t0 = i / n;
+        const t1 = (i + 1) / n;
+        real[k] += (2 * v * (Math.sin(w * t1) - Math.sin(w * t0))) / w;
+        imag[k] += (2 * v * (Math.cos(w * t0) - Math.cos(w * t1))) / w;
+      }
+    }
+    const periodic = this.ctx!.createPeriodicWave(real, imag);
+    this.waves.set(name, periodic);
+    return periodic;
+  }
+
+  private scheduleToneNodes(
+    wave: WaveRef,
+    sweep: Sweep,
+    level: number,
+    delay = 0,
+    releaseSec = 0.01
+  ): ScheduledToneNodes | null {
+    if (!this.ctx || !this.masterGain || sweep.length === 0) return null;
+    const t0 = this.ctx.currentTime + delay;
+    const end = t0 + sweep[sweep.length - 1][0];
+    const rel = Math.max(0, Math.min(releaseSec, Math.max(0, end - t0)));
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.setPeriodicWave(this.wave(wave));
+    osc.frequency.setValueAtTime(sweep[0][1], t0);
+    for (const [at, hz] of sweep.slice(1)) osc.frequency.linearRampToValueAtTime(hz, t0 + at);
+    gain.gain.setValueAtTime(level, t0);
+    gain.gain.setValueAtTime(level, Math.max(t0, end - rel));
+    gain.gain.linearRampToValueAtTime(0, end);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t0);
+    osc.stop(end + 0.01);
+    return { osc, gain };
+  }
+
+  private ready(): boolean {
+    this.initCtx();
+    return !!this.ctx && this.enabled && !!this.masterGain;
+  }
+
+  public setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(enabled ? this.volume : 0, this.ctx.currentTime);
+    }
+    if (!enabled) {
+      this.stopSiren();
+      this.stopAllAudioData();
+    }
+  }
+
+  public setVolume(volume: number) {
+    this.volume = Math.max(0, Math.min(1, volume));
+    if (this.masterGain && this.ctx && this.enabled) {
+      this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+    }
+  }
+
+  public getEnabled() {
+    return this.enabled;
+  }
+
+  public getVolume() {
+    return this.volume;
+  }
+
+  /** Which siren is playing (for the agent driver and debugging). */
+  public get sirenStatus(): { kind: SirenKind; stage: number } {
+    return { kind: this.sirenType, stage: this.sirenStageNow };
+  }
+
+  /**
+   * The start tune, two overlapping voices (melody and bass) loaded from `intro.sound.json`,
+   * stretched to end just before READY does. A new start cuts off a tune still playing.
+   */
+  public playIntro(): Promise<void> {
+    this.stopAudioData("intro");
+    if (!this.ready()) return Promise.resolve();
+    const length = GAME_START_FRAMES / SIM_FPS - 0.15;
+    return this.playAudioData(GAME_SOUNDS.intro, {
+      tag: "intro",
+      targetDurationSec: length,
+    }).finished;
+  }
+
+  /**
+   * One half of the chomp per dot, alternating falling ("wa") and rising ("ka") data files.
+   */
+  public playWaka() {
+    if (!this.ready()) return;
+    const now = this.ctx!.currentTime;
+    if (now - this.lastWakaTime < 0.06) return; // turbo: don't pile up
+    this.lastWakaTime = now;
+    this.wakaFlip = !this.wakaFlip;
+    this.playAudioData(this.wakaFlip ? GAME_SOUNDS.wakaWa : GAME_SOUNDS.wakaKa, {
+      tag: "waka",
+      replaceTag: false,
+    });
+  }
+
+  /** Eating a ghost: rising sweep loaded from `eat-ghost.sound.json`. */
+  public playEatGhost() {
+    this.playAudioData(GAME_SOUNDS.eatGhost, { tag: "eat-ghost", replaceTag: false });
+  }
+
+  /** Eating the fruit: dip and rise loaded from `eat-fruit.sound.json`. */
+  public playEatFruit() {
+    this.playAudioData(GAME_SOUNDS.eatFruit, { tag: "eat-fruit", replaceTag: false });
+  }
+
+  /** The death sound: stops the siren and plays `death.sound.json` (wobble + rising chirps). */
+  public playDeath(): Promise<void> {
+    this.stopSiren();
+    if (!this.ready()) return Promise.resolve();
+    return this.playAudioData(GAME_SOUNDS.death, { tag: "death" }).finished;
+  }
+
+  /** Coin insert sound loaded from `coin.sound.json`. */
+  public playCoin() {
+    this.playAudioData(GAME_SOUNDS.coin, { tag: "coin", replaceTag: false });
+  }
+
+  /** Extra life dual-voice fanfare loaded from `extra-life.sound.json`. */
+  public playExtraLife() {
+    this.playAudioData(GAME_SOUNDS.extraLife, { tag: "extra-life" });
+  }
+
+  /**
+   * The background siren: switches at once to the requested `.sound.json` loop asset
+   * (`siren-normal-0..4`, `siren-frightened`, or `siren-eyes`). `stage` is 0-4.
+   */
+  public updateSiren(mode: SirenKind, stage: number = 0) {
+    if (!this.enabled || mode === "NONE") {
+      this.stopSiren();
+      return;
+    }
+    this.initCtx();
+    if (!this.ctx || !this.masterGain) return;
+    if (mode === this.sirenType && (mode !== "NORMAL" || stage === this.sirenStageNow)) return;
+
+    const clampedStage = Math.max(0, Math.min(GAME_SOUNDS.sirenNormal.length - 1, stage));
+    const asset =
+      mode === "NORMAL"
+        ? GAME_SOUNDS.sirenNormal[clampedStage]
+        : mode === "FRIGHTENED"
+          ? GAME_SOUNDS.sirenFrightened
+          : GAME_SOUNDS.sirenEyes;
+
+    this.playAudioData(asset, { tag: "siren" });
+    this.sirenType = mode;
+    this.sirenStageNow = mode === "NORMAL" ? stage : -1;
+  }
+
+  public stopSiren() {
+    this.stopAudioData("siren");
+    this.sirenType = "NONE";
+    this.sirenStageNow = -1;
+  }
+
+  /**
+   * Plays a portable `SoundAsset` (JSON data or `SoundAssetModel`) produced by code or the
+   * external audio analyzer. Supports polyphonic/overlapping sequence tracks as well as
+   * continuous LFO and pattern loops with optional FPS alignment (`targetFps`, `targetDurationSec`).
+   */
+  public playAudioData(
+    input: SoundAsset | SoundAssetModel | string,
+    options: PlayAudioDataOptions = {}
+  ): AudioPlaybackHandle {
+    const asset: SoundAsset =
+      input instanceof SoundAssetModel ? input.data : parseSoundAsset(input);
+    const tag = options.tag ?? asset.id;
+    if (options.replaceTag ?? true) {
+      this.stopAudioData(tag);
+    }
+    this.registerWaves(asset.customWaves);
+
+    if (!this.ready() || !this.ctx || !this.masterGain) {
+      return {
+        id: asset.id,
+        kind: asset.kind,
+        tag,
+        active: false,
+        stop: () => {},
+        finished: Promise.resolve(),
+      };
+    }
+
+    if (asset.kind === "sequence") {
+      return this.playSequenceAsset(asset, tag, options);
+    }
+    return this.playLoopAsset(asset, tag, options);
+  }
+
+  /** Stops all active `playAudioData` playbacks matching `tag` (or all if omitted). */
+  public stopAudioData(tag?: string): void {
+    if (tag === undefined) {
+      this.stopAllAudioData();
+      return;
+    }
+    const entries = this.activeAudioData.get(tag);
+    if (!entries) return;
+    for (const entry of Array.from(entries)) {
+      entry.stop();
+    }
+    this.activeAudioData.delete(tag);
+  }
+
+  /** Stops every currently active `playAudioData` sequence or loop. */
+  public stopAllAudioData(): void {
+    for (const tag of Array.from(this.activeAudioData.keys())) {
+      this.stopAudioData(tag);
+    }
+  }
+
+  private registerActiveEntry(tag: string, entry: { stop: () => void }): void {
+    let bucket = this.activeAudioData.get(tag);
+    if (!bucket) {
+      bucket = new Set();
+      this.activeAudioData.set(tag, bucket);
+    }
+    bucket.add(entry);
+  }
+
+  private unregisterActiveEntry(tag: string, entry: { stop: () => void }): void {
+    const bucket = this.activeAudioData.get(tag);
+    if (!bucket) return;
+    bucket.delete(entry);
+    if (bucket.size === 0) {
+      this.activeAudioData.delete(tag);
+    }
+  }
+
+  private scheduleTracks(
+    tracks: readonly SoundSequenceTrack[],
+    baseOffsetSec: number,
+    timeScale: number,
+    levelScale: number,
+    fpsBasis: number,
+    activeNodes: Set<ScheduledToneNodes>
+  ): number {
+    let maxEndSec = 0;
+    for (const track of tracks) {
+      for (const evt of track.events) {
+        const delay = baseOffsetSec + resolveEventDelaySec(evt, fpsBasis) * timeScale;
+        const scaledSweep: Sweep = evt.sweep.map(([at, hz]) => [at * timeScale, hz]);
+        const level = Math.max(0, Math.min(1, (evt.level ?? track.level) * levelScale));
+        const releaseSec = (evt.releaseSec ?? 0.01) * timeScale;
+        const nodes = this.scheduleToneNodes(
+          evt.wave ?? track.wave,
+          scaledSweep,
+          level,
+          delay,
+          releaseSec
+        );
+        if (nodes) {
+          activeNodes.add(nodes);
+          nodes.osc.onended = () => {
+            activeNodes.delete(nodes);
+          };
+        }
+        const eventEnd = delay - baseOffsetSec + scaledSweep[scaledSweep.length - 1][0];
+        if (eventEnd > maxEndSec) maxEndSec = eventEnd;
+      }
+    }
+    return maxEndSec;
+  }
+
+  private stopScheduledNodes(nodes: Iterable<ScheduledToneNodes>): void {
+    for (const item of nodes) {
+      try {
+        item.osc.stop();
+        item.osc.disconnect();
+      } catch {
+        // ignore already stopped
+      }
+      try {
+        item.gain.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  private playSequenceAsset(
+    asset: Extract<SoundAsset, { kind: "sequence" }>,
+    tag: string,
+    options: PlayAudioDataOptions
+  ): AudioPlaybackHandle {
+    const timeScale = resolveSequenceTimeScale(asset, options);
+    const levelScale = options.level ?? 1;
+    const fpsBasis = asset.timing?.fpsBasis ?? SIM_FPS;
+    const activeNodes = new Set<ScheduledToneNodes>();
+
+    const eventsEndSec = this.scheduleTracks(
+      asset.tracks,
+      0,
+      timeScale,
+      levelScale,
+      fpsBasis,
+      activeNodes
+    );
+    const totalDurationSec = Math.max(asset.durationSec * timeScale, eventsEndSec);
+
+    let isActive = true;
+    let settled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let resolveFinished!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      resolveFinished = resolve;
+    });
+
+    const entry = {
+      stop: () => {
+        if (settled) return;
+        settled = true;
+        isActive = false;
+        if (timerId !== null) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        this.stopScheduledNodes(activeNodes);
+        activeNodes.clear();
+        this.unregisterActiveEntry(tag, entry);
+        resolveFinished();
+      },
+    };
+
+    this.registerActiveEntry(tag, entry);
+
+    timerId = setTimeout(
+      () => {
+        if (settled) return;
+        settled = true;
+        isActive = false;
+        timerId = null;
+        activeNodes.clear();
+        this.unregisterActiveEntry(tag, entry);
+        resolveFinished();
+      },
+      Math.max(0, totalDurationSec * 1000)
+    );
+
+    return {
+      id: asset.id,
+      kind: asset.kind,
+      tag,
+      get active() {
+        return isActive;
+      },
+      stop: entry.stop,
+      finished,
+    };
+  }
+
+  private playLoopAsset(
+    asset: Extract<SoundAsset, { kind: "loop" }>,
+    tag: string,
+    options: PlayAudioDataOptions
+  ): AudioPlaybackHandle {
+    const ctx = this.ctx!;
+    const masterGain = this.masterGain!;
+    const level = Math.max(0, Math.min(1, asset.level * (options.level ?? 1)));
+    const { rateHz, periodSec } = resolveLoopTiming(asset, options);
+
+    let isActive = true;
+    let settled = false;
+    let resolveFinished!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      resolveFinished = resolve;
+    });
+
+    if (asset.loopMode === "lfo" && asset.lfo) {
+      const { shape, loHz, hiHz } = asset.lfo;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      const gain = ctx.createGain();
+
+      osc.setPeriodicWave(this.wave(asset.wave));
+      lfo.type = shape === "sawtooth_up" || shape === "sawtooth_down" ? "sawtooth" : shape;
+      const falling = shape === "sawtooth_down";
+
+      osc.frequency.setValueAtTime((loHz + hiHz) / 2, now);
+      depth.gain.setValueAtTime(((hiHz - loHz) / 2) * (falling ? -1 : 1), now);
+      lfo.frequency.setValueAtTime(rateHz, now);
+      gain.gain.setValueAtTime(level, now);
+
+      lfo.connect(depth);
+      depth.connect(osc.frequency);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      lfo.start(now);
+
+      const entry = {
+        stop: () => {
+          if (settled) return;
+          settled = true;
+          isActive = false;
+          for (const node of [osc, lfo]) {
+            try {
+              node.stop();
+              node.disconnect();
+            } catch {
+              // ignore
+            }
+          }
+          for (const node of [depth, gain]) {
+            try {
+              node.disconnect();
+            } catch {
+              // ignore
+            }
+          }
+          this.unregisterActiveEntry(tag, entry);
+          resolveFinished();
+        },
+      };
+
+      this.registerActiveEntry(tag, entry);
+
+      return {
+        id: asset.id,
+        kind: asset.kind,
+        tag,
+        get active() {
+          return isActive;
+        },
+        stop: entry.stop,
+        finished,
+      };
+    }
+
+    // Pattern loop: sample-accurate Web Audio lookahead scheduler
+    const pattern = asset.pattern!;
+    const fpsBasis = asset.timing?.fpsBasis ?? SIM_FPS;
+    const rawPeriodSec =
+      pattern.periodSec ?? (pattern.framesPerCycle ? pattern.framesPerCycle / fpsBasis : periodSec);
+    const timeScale = rawPeriodSec > 0 ? periodSec / rawPeriodSec : 1;
+    const levelScale = options.level ?? 1;
+    const activeNodes = new Set<ScheduledToneNodes>();
+
+    let nextCycleTime = ctx.currentTime;
+    const scheduleCycle = (cycleTime: number) => {
+      const offsetSec = Math.max(0, cycleTime - ctx.currentTime);
+      this.scheduleTracks(pattern.tracks, offsetSec, timeScale, levelScale, fpsBasis, activeNodes);
+    };
+
+    scheduleCycle(nextCycleTime);
+    nextCycleTime += periodSec;
+
+    const lookaheadTimer = setInterval(() => {
+      if (settled) return;
+      while (nextCycleTime < ctx.currentTime + 0.12) {
+        scheduleCycle(nextCycleTime);
+        nextCycleTime += periodSec;
+      }
+    }, 25);
+
+    const entry = {
+      stop: () => {
+        if (settled) return;
+        settled = true;
+        isActive = false;
+        clearInterval(lookaheadTimer);
+        this.stopScheduledNodes(activeNodes);
+        activeNodes.clear();
+        this.unregisterActiveEntry(tag, entry);
+        resolveFinished();
+      },
+    };
+
+    this.registerActiveEntry(tag, entry);
+
+    return {
+      id: asset.id,
+      kind: asset.kind,
+      tag,
+      get active() {
+        return isActive;
+      },
+      stop: entry.stop,
+      finished,
+    };
+  }
+}
+
+const soundEngine = new SoundEngine();
+
+export default soundEngine;
