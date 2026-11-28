@@ -224,6 +224,10 @@ without code changes. The maze itself is still drawn from its tiles.
   the error lists every problem. In dev builds it is `window.gameAssets`;
   `loadSkinFiles(skin, sheetUrl, animationUrl)` loads files written by the tools. How the
   Studio will send them (its "Send to") is still to be decided on its side.
+- **The default skin as files:** `vp run skin:export` writes it to `exports/default-skin/` as
+  the Studio's tools write a skin (`default-sprites.png`, `default-sprites.sheet.json`,
+  `default-animations.animation.json`): a real sheet to test the tools against, or to start new art
+  from. The fruit are emoji, so they look like the emoji font of the system it runs on.
 
 The drawing never touches the simulation: skins change nothing in replays or hashes.
 

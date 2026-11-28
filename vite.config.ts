@@ -234,11 +234,11 @@ export default defineConfig({
       },
     ],
   },
-  // No LAN QR code for the browser tests' own server
+  // No LAN QR code for the browser tests' own server, nor for scripts that start one
   plugins: lazyPlugins(() => [
     react(),
     tailwindcss(),
-    ...(process.env.VITEST ? [] : [lanQrPluginInit()]),
+    ...(process.env.VITEST || process.env.NO_LAN_QR ? [] : [lanQrPluginInit()]),
   ]),
   resolve: {
     alias: {

@@ -27,25 +27,26 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 ## Scripts
 
-| Script             | Runs                                      | What it does                                                                              |
-| :----------------- | :---------------------------------------- | :---------------------------------------------------------------------------------------- |
-| `dev`, `start`     | `vp dev --port=3000 --host=0.0.0.0`       | The dev server, reachable from other devices on the network                               |
-| `build`            | `vp build`                                | The production build in `dist/`                                                           |
-| `clean`            | `rm -rf dist`                             | Delete the build                                                                          |
-| `lint`, `lint:fix` | `vp lint`                                 | Lint (and fix)                                                                            |
-| `fmt`, `fmt:check` | `vp fmt`                                  | Format (or check formatting)                                                              |
-| `check`            | `vp check`                                | Format, lint and type checks in one (the same as the built-in `vp check`; `vp run check`) |
-| `test`             | `vp test`                                 | Every test: unit, then e2e                                                                |
-| `test:unit`        | `vp test --project unit`                  | The headless tests                                                                        |
-| `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                         |
-| `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                |
-| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
-| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                             |
-| `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |
-| `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                          |
-| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                 |
-| `deps:check`       | `scripts/syncDeps.ts --check`             | Do those pins match the installed Vite+? (CI)                                             |
-| `prepare`          | `vp config`                               | Installs the git hooks after `vp install`                                                 |
+| Script             | Runs                                      | What it does                                                                                      |
+| :----------------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `dev`, `start`     | `vp dev --port=3000 --host=0.0.0.0`       | The dev server, reachable from other devices on the network                                       |
+| `build`            | `vp build`                                | The production build in `dist/`                                                                   |
+| `clean`            | `rm -rf dist`                             | Delete the build                                                                                  |
+| `lint`, `lint:fix` | `vp lint`                                 | Lint (and fix)                                                                                    |
+| `fmt`, `fmt:check` | `vp fmt`                                  | Format (or check formatting)                                                                      |
+| `check`            | `vp check`                                | Format, lint and type checks in one (the same as the built-in `vp check`; `vp run check`)         |
+| `test`             | `vp test`                                 | Every test: unit, then e2e                                                                        |
+| `test:unit`        | `vp test --project unit`                  | The headless tests                                                                                |
+| `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                                 |
+| `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                        |
+| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                                      |
+| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                                     |
+| `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the Studio's tools write a skin (PNG, `.sheet.json`, `.animation.json`) |
+| `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                           |
+| `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                                  |
+| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                         |
+| `deps:check`       | `scripts/syncDeps.ts --check`             | Do those pins match the installed Vite+? (CI)                                                     |
+| `prepare`          | `vp config`                               | Installs the git hooks after `vp install`                                                         |
 
 Run them with `vp run <script>` (`vp test`, `vp build` and `vp dev` are also Vite+ built-ins).
 
@@ -55,6 +56,8 @@ The files in `scripts/`:
   files.
 - `check-golden.ts`: replays every golden and checks every checkpoint hash.
 - `play-trace.ts`: the play trace (see [Replays and rewind](./05-replays-and-rewind.md)).
+- `export-default-skin.ts`: bakes the default skin in Chromium (Playwright) through a dev server
+  and writes it to `exports/default-skin/` (git-ignored), checked with the Studio's validators.
 - `syncDeps.ts`: the pins that must follow the installed Vite+ (the `vite` alias to its Vite
   core, Vitest's browser runner to its Vitest); fixes them, or checks them in CI.
 - `check-commit-msg.ts`: the commit-msg hook's check.
