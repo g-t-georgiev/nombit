@@ -8,6 +8,7 @@ import {
   rebind,
 } from "../utils/keyBindings";
 import { RULES_PRESETS, type RulesPreset } from "../game/presets";
+import type { LevelEntry } from "../game/levelLibrary";
 
 interface OptionsPanelProps {
   bindings: KeyBindings;
@@ -18,6 +19,10 @@ interface OptionsPanelProps {
   onToggleColorblindPalette: () => void;
   coinMode: boolean;
   onToggleCoinMode: () => void;
+  /** The mazes there are (the built-in one and the level files), and the one chosen. */
+  mazes: readonly LevelEntry[];
+  mazeKey: string;
+  onSelectMaze: (key: string) => void;
   rulesPreset: RulesPreset;
   onSelectPreset: (preset: RulesPreset) => void;
   releaseClears: boolean;
@@ -46,6 +51,9 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   onToggleColorblindPalette,
   coinMode,
   onToggleCoinMode,
+  mazes,
+  mazeKey,
+  onSelectMaze,
   rulesPreset,
   onSelectPreset,
   releaseClears,
@@ -127,6 +135,46 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
         <p className="text-[10px] text-neutral-500 leading-snug">
           In a game, a change applies from the next frame and starts a new recording (rewind and
           clips keep one set of rules). During the attract demo or a replay, it waits for your game.
+        </p>
+      </section>
+
+      <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
+        <span className="font-bold text-xs text-cyan-300">MAZE</span>
+        <div className="flex flex-col gap-1.5">
+          {mazes.map((m) => {
+            const on = mazeKey === m.key;
+            const playable = !m.errors;
+            return (
+              <button
+                key={m.key}
+                onClick={() => playable && onSelectMaze(m.key)}
+                disabled={!playable}
+                aria-pressed={on}
+                className={`p-2 rounded-lg border text-left transition-all ${
+                  on
+                    ? "bg-cyan-950/60 border-cyan-500/70 ring-2 ring-cyan-400/30"
+                    : playable
+                      ? "bg-neutral-950/60 border-neutral-800 hover:border-neutral-700"
+                      : "bg-neutral-950/40 border-neutral-900 opacity-70 cursor-not-allowed"
+                }`}
+              >
+                <div className="font-bold text-xs text-white">{m.name}</div>
+                <div className="text-[10px] text-neutral-400 leading-snug mt-0.5">
+                  {m.file ? `assets/levels/${m.file}` : "The arcade's maze"}
+                  {m.errors && (
+                    <span className="block text-amber-300">
+                      Can't be played: {m.errors[0]}
+                      {m.errors.length > 1 ? ` (and ${m.errors.length - 1} more)` : ""}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[10px] text-neutral-500 leading-snug">
+          Levels made in the Studio's Levels tool land in assets/levels. A new choice applies from
+          the next new game or restart; the attract demo always plays the arcade's maze.
         </p>
       </section>
 

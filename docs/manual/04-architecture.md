@@ -103,11 +103,39 @@ engine and scenarios change the phase with `enterPhase()`.
 
 ### Data, not branches
 
-- **Mazes** are text maps with metadata (spawns, tunnels, no-up tiles, scatter corners):
-  [mazes.ts](../../src/game/mazes.ts). [mazeAnalysis.ts](../../src/game/mazeAnalysis.ts)
-  derives intersections and tunnel zones and validates a maze. There is one maze, the same on
-  every level.
+- **Mazes** are data: tiles with metadata (spawns, tunnels, no-up tiles, scatter corners). The
+  built-in one is a text map in [mazes.ts](../../src/game/mazes.ts); others are levels from the
+  Studio (see [Levels from the Studio](#levels-from-the-studio)).
+  [mazeAnalysis.ts](../../src/game/mazeAnalysis.ts) derives intersections and tunnel zones and
+  validates a maze. A game plays one maze on every level.
 - **Levels** are one table: [levelTable.ts](../../src/game/levelTable.ts).
+
+### Levels from the Studio
+
+Mazes made in Game Studio 2D's **Levels** tool are levels in its `level` contract (copied into
+[contracts.ts](../../src/assets/contracts.ts)), read by [levels.ts](../../src/game/levels.ts):
+
+- 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up) and a
+  `collectibles` grid (dot, energizer), read by their values' names; entities `Player` (`dir`),
+  four `Enemy` (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by
+  their pivot in pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
+- **Free:** walls, dots, energizers, tunnels (tunnel cells at both edges of a row), no-up tiles,
+  the player's spawn (on the seam between two tiles, as on the arcade) and the scatter targets.
+- **Fixed for now:** the enemy house (its door, inside and the enemies' seats) and the fruit's
+  spot: the simulation follows the arcade's house logic at fixed places. A level that moves them
+  is refused, with the reason.
+- A level is also checked as any maze is (no dead ends, every dot reachable, the house door
+  reachable); `mazeFromLevel` returns every reason it can't be played.
+
+The files live in `assets/levels/` (and sprite sheets in `assets/sprites/`), as the game's
+[gs2d.json](../../gs2d.json) tells the Studio; [assetFolders.ts](../../src/game/assetFolders.ts)
+reads them when the page loads, and again in dev builds when the Studio writes one. Options →
+Maze lists the built-in maze and every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)),
+the ones that can't be played with their reason. The choice applies from the next new game or
+restart (`engine.setMaze`); the attract demo always plays the built-in maze. A replay made on
+another maze carries it (its `maze` field), so it plays back the same anywhere, and practice
+patterns and the death heatmap are kept per maze. `vp run level:export` writes the built-in maze
+as a level file to start from.
 
 ### The saved state
 

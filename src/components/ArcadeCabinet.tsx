@@ -21,6 +21,7 @@ import {
   PREF_PRESET,
   PREF_REDUCED_FLASH,
   PREF_COIN_MODE,
+  PREF_MAZE,
   PREF_RELEASE,
   loadPreference,
   savePreference,
@@ -33,6 +34,9 @@ import { DiagnosticConsole } from "../diagnostics/components/DiagnosticConsole";
 import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
+import { levelLibrary } from "../game/levelLibrary";
+// The asset folders the Studio writes to (sprites, levels): read now, again when they change
+import "../game/assetFolders";
 import { skin } from "../assets/skin";
 import { installDefaultSkin, sheetPxPerUnit } from "../game/render/defaultSkin";
 import { keepArcadeFont } from "../utils/fontLoader";
@@ -72,6 +76,13 @@ export const ArcadeCabinet: React.FC = () => {
   const refresh = () => setUiTick((t) => t + 1);
 
   // UI-only state; everything that is a game setting is read from the engine below (O2)
+  // The maze chosen in Options, and the mazes there are (they change as the Studio writes levels)
+  const [mazeKey, setMazeKey] = useState<string>(
+    () => loadPreference<string>(PREF_MAZE) ?? "classic"
+  );
+  const mazeKeyRef = useRef(mazeKey);
+  mazeKeyRef.current = mazeKey;
+  const [mazes, setMazes] = useState(levelLibrary.entries);
   const [rulesPreset, setRulesPreset] = useState<RulesPreset>(
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
@@ -187,6 +198,16 @@ export const ArcadeCabinet: React.FC = () => {
     engine.settings.releaseClearsBuffer = loadPreference<boolean>(PREF_RELEASE) === true;
     engine.settings.reducedFlash = loadPreference<boolean>(PREF_REDUCED_FLASH) === true;
     engine.settings.colorblindPalette = loadPreference<boolean>(PREF_COLORBLIND) === true;
+    // The chosen maze for the games to come (the classic one if it's gone or can't be played),
+    // again whenever the level files change (the Studio writes them)
+    const applyMaze = () => {
+      const entry = levelLibrary.get(mazeKeyRef.current);
+      if (entry?.maze) engine.setMaze(entry.maze, entry.key);
+      else engine.setMaze(null);
+      setMazes(levelLibrary.entries);
+    };
+    applyMaze();
+    const stopLevelWatch = levelLibrary.onChange(applyMaze);
     engine.replayLog.reset(engine); // the recording starts with these settings
     const runner = new GameRunner(engine);
     runnerRef.current = runner;
@@ -278,6 +299,7 @@ export const ArcadeCabinet: React.FC = () => {
       canvasResize.disconnect();
       window.removeEventListener("resize", fitCanvas);
       stopSkinWatch();
+      stopLevelWatch();
       if (import.meta.env.DEV) {
         delete window.gameAgent;
         delete window.gameAssets;
@@ -296,6 +318,15 @@ export const ArcadeCabinet: React.FC = () => {
   };
 
   // Rules preset and joystick feel (Phase 5), remembered in this browser
+  /** A maze from Options: for the next new game or restart, remembered in this browser. */
+  const handleSelectMaze = (key: string) => {
+    const entry = levelLibrary.get(key);
+    if (!entry || entry.errors) return;
+    engineRef.current?.setMaze(entry.maze ?? null, entry.key);
+    setMazeKey(key);
+    savePreference(PREF_MAZE, key);
+  };
+
   const handleSelectPreset = (preset: RulesPreset) => {
     const runner = runnerRef.current;
     if (!runner) return;
@@ -543,6 +574,9 @@ export const ArcadeCabinet: React.FC = () => {
           }
           coinMode={coinMode}
           onToggleCoinMode={toggleCoinMode}
+          mazes={mazes}
+          mazeKey={mazeKey}
+          onSelectMaze={handleSelectMaze}
           rulesPreset={rulesPreset}
           onSelectPreset={handleSelectPreset}
           releaseClears={releaseClears}

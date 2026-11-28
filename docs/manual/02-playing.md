@@ -90,6 +90,13 @@ directions. **Reset** restores the arrows and W A S D. The mapping is saved in t
   the browser doesn't map the standard way may not work yet, and their buttons can't be
   remapped: that's planned ([the input-devices plan](../plans/input-devices.md)).
 
+## Mazes
+
+**⚙️ Options → Maze** chooses the maze: the arcade's (built in), or one made in the Studio's
+Levels tool (the files in `assets/levels/`). One that can't be played is listed with the reason.
+A new choice applies from the next new game or restart, and is saved in this browser; the
+attract demo always plays the arcade's maze.
+
 ## Rules presets and joystick feel
 
 **⚙️ Options → Rules** picks the rules, and **⚙️ Options → Movement keys** has the joystick feel:

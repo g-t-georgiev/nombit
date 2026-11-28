@@ -64,6 +64,7 @@ A **replay** is a JSON file:
 | `settings`    | The rules it was played with (the engine's `rules`; the name stays for the format) |
 | `start`       | The saved state it starts from (`GameState`)                                       |
 | `inputs`      | `[tick, direction]`: the direction is applied just before that frame runs          |
+| `maze`        | The maze it was played on (`id` and the maze), only when not the built-in one      |
 | `checkpoints` | `[tick, hash]`: the state hash after that frame, every second and at the end       |
 | `endTick`     | The last frame                                                                     |
 

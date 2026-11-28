@@ -17,6 +17,7 @@
     "golden:trace": "vpx ./scripts/play-trace.ts",
     "demo:record": "vpx ./scripts/record-demo.ts",
     "skin:export": "vpx ./scripts/export-default-skin.ts",
+    "level:export": "vpx ./scripts/export-classic-level.ts",
     "deps:sync": "vpx ./scripts/syncDeps.ts",
     "deps:check": "vpx ./scripts/syncDeps.ts --check",
     "test:regression": "vp test --project unit tests/regression",

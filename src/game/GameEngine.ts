@@ -27,6 +27,7 @@ import { MovementController } from "../controllers/MovementController";
 import { HouseController } from "../controllers/HouseController";
 import { DiagnosticController } from "../diagnostics/DiagnosticController";
 import { getMazeData } from "./mazes";
+import { CLASSIC_LEVEL_ID } from "./levels";
 import type { SimEvent, SirenState } from "./simEvents";
 import { sirenStateOf } from "./siren";
 import { checkCollisions, triggerFrightenedMode } from "./sim/collisions";
@@ -43,6 +44,12 @@ import { ReplayLog } from "./replay";
  * The simulation. It only updates state and queues SimEvents; it never plays audio, touches the
  * UI event bus or reads the clock. GameRunner is the shell that drives it in real time.
  */
+/** A maze to play: a copy of `template` (its tiles change as dots go), or the classic maze. */
+function copyMaze(template: MazeData | null): MazeData {
+  if (!template) return getMazeData();
+  return { ...template, tiles: template.tiles.map((row) => [...row]) };
+}
+
 export default class GameEngine {
   /** The timed round phases (READY, PLAYING, the eat pause, the death and level-clear steps). */
   public sequencer: RoundSequencer = new RoundSequencer();
@@ -248,11 +255,51 @@ export default class GameEngine {
     this.highScore = highScoresRecord;
     // The maze and the actors exist from the start (plan N5: no "!" on them); initGame then
     // sets up level 1 properly
-    this.maze = getMazeData();
+    this.maze = this.freshMaze();
     const actors = createActors(this);
     this.player = actors.player;
     this.enemies = actors.enemies;
     this.initGame(1);
+  }
+
+  /**
+   * The maze new games and restarts play (a level from the Studio's Levels tool, read by
+   * game/levels.ts), or null for the built-in classic maze. Not part of the saved state, like the
+   * maze's walls: replays made on another maze carry it (see replay.ts).
+   */
+  public mazeTemplate: MazeData | null = null;
+  /** The maze's id: "classic", or the level's id. */
+  public mazeId = CLASSIC_LEVEL_ID;
+
+  /** Chooses the maze for the next new game or restart (the one in play doesn't change). */
+  public setMaze(template: MazeData | null, id: string = CLASSIC_LEVEL_ID): void {
+    this.mazeTemplate = template;
+    this.mazeId = template ? id : CLASSIC_LEVEL_ID;
+  }
+
+  /**
+   * The maze in play: the one the current game started on (the chosen maze may have changed
+   * since). Replays record it when it isn't the classic one.
+   */
+  public mazeInPlay: { id: string; template: MazeData | null } = {
+    id: CLASSIC_LEVEL_ID,
+    template: null,
+  };
+
+  /**
+   * Puts `template` (null: the classic maze) in play now, all its dots back, without changing the
+   * chosen maze: a replay or the attract demo playing on its own maze. The state loaded next
+   * fills in its dots.
+   */
+  public playMaze(template: MazeData | null, id: string = CLASSIC_LEVEL_ID): void {
+    this.maze = copyMaze(template);
+    this.mazeInPlay = { id: template ? id : CLASSIC_LEVEL_ID, template };
+  }
+
+  /** A fresh copy of the chosen maze for a new game or level (the tiles change as dots go). */
+  private freshMaze(): MazeData {
+    this.mazeInPlay = { id: this.mazeId, template: this.mazeTemplate };
+    return copyMaze(this.mazeTemplate);
   }
 
   /** Returns and clears the events queued since the last call. */
@@ -355,7 +402,7 @@ export default class GameEngine {
   public loadLevel(lvl: number) {
     this.level = lvl;
     this.timerController.level = lvl;
-    this.maze = getMazeData();
+    this.maze = this.freshMaze();
     this.timerController.resetTimers();
     this.houseController.onLevelStart();
     this.lifeFrame = 0;

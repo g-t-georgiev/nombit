@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "game": "Arcade Maze Lab",
+  "contracts": {
+    "spritesheet": 1,
+    "animation": 1,
+    "level": 1,
+    "sound": {
+      "version": 1,
+      "features": []
+    }
+  },
+  "assets": {
+    "spritesheet": {
+      "dir": "assets/sprites",
+      "tools": ["packer", "pixel"]
+    },
+    "animation": "assets/sprites",
+    "level": "assets/levels",
+    "sound": "src/audio/sounds"
+  },
+  "workFiles": "art",
+  "requires": {
+    "animation": {
+      "clips": [
+        "player.move.left",
+        "player.move.right",
+        "player.move.up",
+        "player.move.down",
+        "player.death",
+        "enemy.BLINKY.move.left",
+        "enemy.BLINKY.move.right",
+        "enemy.BLINKY.move.up",
+        "enemy.BLINKY.move.down",
+        "enemy.PINKY.move.left",
+        "enemy.PINKY.move.right",
+        "enemy.PINKY.move.up",
+        "enemy.PINKY.move.down",
+        "enemy.INKY.move.left",
+        "enemy.INKY.move.right",
+        "enemy.INKY.move.up",
+        "enemy.INKY.move.down",
+        "enemy.CLYDE.move.left",
+        "enemy.CLYDE.move.right",
+        "enemy.CLYDE.move.up",
+        "enemy.CLYDE.move.down",
+        "enemy.frightened",
+        "enemy.frightened.flash",
+        "enemy.eyes.left",
+        "enemy.eyes.right",
+        "enemy.eyes.up",
+        "enemy.eyes.down",
+        "fruit.Cherry",
+        "fruit.Strawberry",
+        "fruit.Peach",
+        "fruit.Apple",
+        "fruit.Melon",
+        "fruit.Galaxian",
+        "fruit.Bell",
+        "fruit.Key",
+        "life"
+      ]
+    },
+    "level": {
+      "grids": {
+        "collision": ["wall", "gate", "enemy_house", "tunnel", "no_up"],
+        "collectibles": ["dot", "energizer"]
+      },
+      "entities": ["Player", "Enemy", "Fruit", "ScatterTarget"]
+    }
+  }
+}

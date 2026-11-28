@@ -1,4 +1,4 @@
-import type { Direction, RuleSettings } from "../types";
+import type { Direction, MazeData, RuleSettings } from "../types";
 import { type GameState, hashGameState } from "./gameState";
 import type GameEngine from "./GameEngine";
 
@@ -20,6 +20,8 @@ export type SimSettings = RuleSettings;
  */
 export interface Replay {
   format: "game-replay";
+  /** The maze it was played on, when not the classic one (a level from the Studio). */
+  maze?: { id: string; data: MazeData };
   settings: SimSettings;
   start: GameState;
   /** [tick, direction]: applied right before the sim frame with that tick number runs. */
@@ -151,6 +153,7 @@ export class ReplayLog {
     if (checkpoints[checkpoints.length - 1]?.[0] !== now) checkpoints.push([now, endHash]);
     return {
       format: "game-replay",
+      ...mazeOf(engine),
       settings: { ...start.settings },
       start: structuredClone(start.state),
       inputs: this.inputs.filter(([t]) => t > from),
@@ -158,6 +161,12 @@ export class ReplayLog {
       endTick: now,
     };
   }
+}
+
+/** The maze field of a replay made now: only for a maze other than the classic one. */
+function mazeOf(engine: GameEngine): Pick<Replay, "maze"> {
+  const { id, template } = engine.mazeInPlay;
+  return template ? { maze: { id, data: structuredClone(template) } } : {};
 }
 
 /**
@@ -189,6 +198,7 @@ export function recordReplay(
   engine.drainEvents();
   return {
     format: "game-replay",
+    ...mazeOf(engine),
     settings,
     start,
     inputs,
@@ -205,6 +215,7 @@ export function playReplay(engine: GameEngine, replay: Replay, onTick?: () => vo
   checkReplayFile(replay);
   Object.assign(engine.rules, replay.settings);
   if (engine.player) engine.player.invincible = replay.settings.invincible;
+  engine.playMaze(replay.maze?.data ?? null, replay.maze?.id);
   engine.setState(replay.start);
   engine.paused = false;
   engine.rewindIndex = -1;

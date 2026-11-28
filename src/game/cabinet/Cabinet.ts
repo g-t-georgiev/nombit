@@ -380,6 +380,8 @@ export class Cabinet {
     const inputs = new Map<number, Direction[]>();
     for (const [t, dir] of replay.inputs) inputs.set(t, [...(inputs.get(t) ?? []), dir]);
     Object.assign(engine.rules, replay.settings);
+    // The demo plays on its own maze (the classic one); the player's choice stays for their game
+    engine.playMaze(replay.maze?.data ?? null, replay.maze?.id);
     engine.setState(replay.start);
     engine.watchingReplay = true; // the player's input can't steer it
     engine.drainEvents();

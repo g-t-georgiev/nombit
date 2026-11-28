@@ -9,6 +9,8 @@ export const PREF_REDUCED_FLASH = "game.reducedFlash";
 export const PREF_COLORBLIND = "game.colorblindPalette";
 /** Coin mode (credits, the start screen) instead of free play. */
 export const PREF_COIN_MODE = "game.coinMode";
+/** The maze chosen in Options ("classic", or "file:<level id>"). */
+export const PREF_MAZE = "game.maze";
 
 export function loadPreference<T>(key: string): T | null {
   try {

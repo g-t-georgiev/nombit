@@ -8,6 +8,8 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | File                                       | What it is                                                                                                                                |
 | :----------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                      |
+| `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                   |
+| `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                               |
 | `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                             |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                         |
 | `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                     |
@@ -42,6 +44,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
 | `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                             |
 | `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the art tools write a sheet (PNG and `.sheet.json`)             |
+| `level:export`     | `scripts/export-classic-level.ts`         | Write the built-in maze as a level in the Studio's contract                               |
 | `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |
 | `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                          |
 | `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                 |
@@ -58,6 +61,8 @@ The files in `scripts/`:
 - `play-trace.ts`: the play trace (see [Replays and rewind](./05-replays-and-rewind.md)).
 - `export-default-skin.ts`: bakes the default skin in Chromium (Playwright) through a dev server
   and writes it to `exports/default-skin/` (git-ignored), checked with the Studio's validators.
+- `export-classic-level.ts`: writes the built-in maze as a level to `exports/levels/`
+  (git-ignored), checked with the Studio's validator and read back into the same maze.
 - `syncDeps.ts`: the pins that must follow the installed Vite+ (the `vite` alias to its Vite
   core, Vitest's browser runner to its Vitest); fixes them, or checks them in CI.
 - `check-commit-msg.ts`: the commit-msg hook's check.
@@ -205,6 +210,9 @@ The files in `scripts/`:
 | `game/speedSource.ts`                          | Which speed applies to an actor this frame, and why                                                            |
 | `game/enemyAiUtils.ts`                         | Enemy decisions: closest exit, tie order, no-up tiles, frightened turns                                        |
 | `game/mazes.ts`                                | The mazes, as text maps with metadata                                                                          |
+| `game/levels.ts`                               | Levels (the Studio's contract) read into mazes, with every reason one can't be played; a maze as a level       |
+| `game/levelLibrary.ts`                         | The mazes to choose: the built-in one and the level files                                                      |
+| `game/assetFolders.ts`                         | Reads `assets/sprites/` and `assets/levels/` at start-up, again when the Studio writes in dev                  |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
 | `game/presets.ts`                              | The Arcade and Modern rules presets                                                                            |
 | `game/settings.ts`                             | The default rules and settings                                                                                 |

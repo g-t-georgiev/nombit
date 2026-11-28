@@ -19,18 +19,20 @@ import { loadPreference, savePreference } from "../utils/preferences";
 type Route = number[];
 
 const MAX_DEATHS_PER_LEVEL = 200;
-const patternKey = (level: number) => `game.pattern.PLAYER.${level}`;
-const DEATHS_KEY = "game.deaths.PLAYER";
+/** Saved per maze (a route on one maze means nothing on another) and level. */
+const patternKey = (maze: string, level: number) => `game.pattern.${maze}.${level}`;
+const deathsKey = (maze: string) => `game.deaths.${maze}`;
 
 export class PracticeTools {
   /** The current life's route so far. */
   private route: Route = [];
   /** The route's level (a new level or life starts a new one). */
-  private routeOf = -1;
+  private routeOf = "";
   /** A death was already recorded since this level (or a fresh start) began. */
   private diedThisLevel = false;
   private patterns = new Map<string, Route | null>();
-  private deaths: Record<number, Array<[number, number]>> | null = null;
+  /** First deaths by level, per maze. */
+  private deaths = new Map<string, Record<number, Array<[number, number]>>>();
 
   public showPattern = false;
   public showHeatmap = false;
@@ -38,7 +40,7 @@ export class PracticeTools {
   /** After every live tick: extends the route (not while watching a replay). */
   public afterTick(engine: GameEngine): void {
     if (engine.watchingReplay || engine.rewindIndex !== -1) return;
-    const id = engine.level;
+    const id = `${engine.mazeInPlay.id}.${engine.level}`;
     if (id !== this.routeOf || engine.lifeFrame === 0) {
       this.route = [];
       this.routeOf = id;
@@ -59,11 +61,11 @@ export class PracticeTools {
         this.diedThisLevel = true;
         const col = Math.floor(engine.player.x / TILE_SIZE);
         const row = Math.floor(engine.player.y / TILE_SIZE);
-        const all = this.loadDeaths();
+        const all = this.loadDeaths(engine);
         const list = (all[engine.level] ??= []);
         list.push([col, row]);
         if (list.length > MAX_DEATHS_PER_LEVEL) list.shift();
-        savePreference(DEATHS_KEY, all);
+        savePreference(deathsKey(engine.mazeInPlay.id), all);
       }
     }
   }
@@ -72,7 +74,7 @@ export class PracticeTools {
   public savePattern(engine: GameEngine): number {
     const frames = this.route.length / 2;
     if (frames === 0) return 0;
-    const key = patternKey(engine.level);
+    const key = patternKey(engine.mazeInPlay.id, engine.level);
     // NaN doesn't survive JSON: store gaps as null
     savePreference(
       key,
@@ -83,14 +85,14 @@ export class PracticeTools {
   }
 
   public clearPattern(engine: GameEngine): void {
-    const key = patternKey(engine.level);
+    const key = patternKey(engine.mazeInPlay.id, engine.level);
     savePreference(key, null);
     this.patterns.set(key, null);
   }
 
   /** The saved pattern for the engine's level, or null. */
   public pattern(engine: GameEngine): Route | null {
-    const key = patternKey(engine.level);
+    const key = patternKey(engine.mazeInPlay.id, engine.level);
     if (!this.patterns.has(key)) {
       const saved = loadPreference<Array<number | null>>(key);
       this.patterns.set(key, saved ? saved.map((v) => (v === null ? NaN : v)) : null);
@@ -100,19 +102,24 @@ export class PracticeTools {
 
   /** First deaths recorded on the engine's current level ([col, row] each). */
   public deathsHere(engine: GameEngine): Array<[number, number]> {
-    return this.loadDeaths()[engine.level] ?? [];
+    return this.loadDeaths(engine)[engine.level] ?? [];
   }
 
   /** Forgets the first deaths recorded on the engine's current level. */
   public clearDeaths(engine: GameEngine): void {
-    const all = this.loadDeaths();
+    const all = this.loadDeaths(engine);
     delete all[engine.level];
-    savePreference(DEATHS_KEY, all);
+    savePreference(deathsKey(engine.mazeInPlay.id), all);
   }
 
-  private loadDeaths(): Record<number, Array<[number, number]>> {
-    this.deaths ??= loadPreference<Record<number, Array<[number, number]>>>(DEATHS_KEY) ?? {};
-    return this.deaths;
+  private loadDeaths(engine: GameEngine): Record<number, Array<[number, number]>> {
+    const maze = engine.mazeInPlay.id;
+    let all = this.deaths.get(maze);
+    if (!all) {
+      all = loadPreference<Record<number, Array<[number, number]>>>(deathsKey(maze)) ?? {};
+      this.deaths.set(maze, all);
+    }
+    return all;
   }
 
   /** Draws the pattern trail and marker, and the heatmap (in sim pixels, under the actors). */

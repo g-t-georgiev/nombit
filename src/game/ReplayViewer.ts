@@ -2,6 +2,7 @@ import type { Direction, RuleSettings } from "../types";
 import { type GameState, hashGameState } from "./gameState";
 import { type Replay, type ReplayLog, checkReplayFile, playReplay } from "./replay";
 import type { GameRunner } from "./GameRunner";
+import type GameEngine from "./GameEngine";
 
 export interface ReplayViewState {
   /** A replay is being watched. */
@@ -33,6 +34,9 @@ export class ReplayViewer {
     gameSpeed: number;
     rules: RuleSettings;
     practiceAssisted: boolean;
+    /** The live game's maze (a clip may play on another). */
+    maze: GameEngine["maze"];
+    mazeInPlay: GameEngine["mazeInPlay"];
   } | null = null;
   private divergedAt: number | null = null;
 
@@ -61,6 +65,8 @@ export class ReplayViewer {
         log: engine.replayLog,
         gameSpeed: engine.settings.gameSpeed,
         practiceAssisted: engine.practiceAssisted,
+        maze: engine.maze,
+        mazeInPlay: engine.mazeInPlay,
         rules: { ...engine.rules },
       };
     }
@@ -141,6 +147,8 @@ export class ReplayViewer {
     engine.watchingReplay = false;
     engine.settings.gameSpeed = saved.gameSpeed;
     Object.assign(engine.rules, saved.rules);
+    engine.maze = saved.maze;
+    engine.mazeInPlay = saved.mazeInPlay;
     engine.setState(saved.state);
     engine.replayLog = saved.log; // setState started a new recording: keep the old one
     engine.practiceAssisted = saved.practiceAssisted;
