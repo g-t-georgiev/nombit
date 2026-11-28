@@ -167,12 +167,12 @@ function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine): vo
   // Bottom left: spare lives as 2x2-tile the player icons facing left
   const iconY = (L.iconRow + 1) * T;
   for (let i = 0; i < livesShown(engine.lives, engine.phase === "PLAYER_ONE"); i++) {
-    drawClip(ctx, CLIP.life, { index: 0 }, (L.livesStartCol + i * 2 + 1) * T, iconY);
+    drawClip(ctx, CLIP.life, {}, (L.livesStartCol + i * 2 + 1) * T, iconY);
   }
 
   // Bottom right: the recent levels' fruit, oldest at the right and the newest at the left
   fruitShown(engine.level).forEach((name, i) => {
     const col = L.fruitEndCol - i * 2;
-    drawClip(ctx, CLIP.fruit(name), { index: 0 }, (col + 1) * T, iconY, { scale: HUD_FRUIT_SCALE });
+    drawClip(ctx, CLIP.fruit(name), {}, (col + 1) * T, iconY, { scale: HUD_FRUIT_SCALE });
   });
 }

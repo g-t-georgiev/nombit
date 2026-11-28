@@ -27,26 +27,26 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 ## Scripts
 
-| Script             | Runs                                      | What it does                                                                                      |
-| :----------------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `dev`, `start`     | `vp dev --port=3000 --host=0.0.0.0`       | The dev server, reachable from other devices on the network                                       |
-| `build`            | `vp build`                                | The production build in `dist/`                                                                   |
-| `clean`            | `rm -rf dist`                             | Delete the build                                                                                  |
-| `lint`, `lint:fix` | `vp lint`                                 | Lint (and fix)                                                                                    |
-| `fmt`, `fmt:check` | `vp fmt`                                  | Format (or check formatting)                                                                      |
-| `check`            | `vp check`                                | Format, lint and type checks in one (the same as the built-in `vp check`; `vp run check`)         |
-| `test`             | `vp test`                                 | Every test: unit, then e2e                                                                        |
-| `test:unit`        | `vp test --project unit`                  | The headless tests                                                                                |
-| `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                                 |
-| `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                        |
-| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                                      |
-| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                                     |
-| `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the Studio's tools write a skin (PNG, `.sheet.json`, `.animation.json`) |
-| `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                           |
-| `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                                  |
-| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                         |
-| `deps:check`       | `scripts/syncDeps.ts --check`             | Do those pins match the installed Vite+? (CI)                                                     |
-| `prepare`          | `vp config`                               | Installs the git hooks after `vp install`                                                         |
+| Script             | Runs                                      | What it does                                                                              |
+| :----------------- | :---------------------------------------- | :---------------------------------------------------------------------------------------- |
+| `dev`, `start`     | `vp dev --port=3000 --host=0.0.0.0`       | The dev server, reachable from other devices on the network                               |
+| `build`            | `vp build`                                | The production build in `dist/`                                                           |
+| `clean`            | `rm -rf dist`                             | Delete the build                                                                          |
+| `lint`, `lint:fix` | `vp lint`                                 | Lint (and fix)                                                                            |
+| `fmt`, `fmt:check` | `vp fmt`                                  | Format (or check formatting)                                                              |
+| `check`            | `vp check`                                | Format, lint and type checks in one (the same as the built-in `vp check`; `vp run check`) |
+| `test`             | `vp test`                                 | Every test: unit, then e2e                                                                |
+| `test:unit`        | `vp test --project unit`                  | The headless tests                                                                        |
+| `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                         |
+| `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                |
+| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
+| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                             |
+| `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the art tools write a sheet (PNG and `.sheet.json`)             |
+| `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |
+| `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                          |
+| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                 |
+| `deps:check`       | `scripts/syncDeps.ts --check`             | Do those pins match the installed Vite+? (CI)                                             |
+| `prepare`          | `vp config`                               | Installs the git hooks after `vp install`                                                 |
 
 Run them with `vp run <script>` (`vp test`, `vp build` and `vp dev` are also Vite+ built-ins).
 
@@ -87,13 +87,14 @@ The files in `scripts/`:
 
 ### assets/
 
-| File                     | Owns                                                                                                    |
-| :----------------------- | :------------------------------------------------------------------------------------------------------ |
-| `assets/contracts.ts`    | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts` |
-| `assets/SpriteSheet.ts`  | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                            |
-| `assets/Clip.ts`         | One clip: which frame to show by time, by index or by progress (loop, once, pingpong)                   |
-| `assets/SkinRegistry.ts` | The stack of loaded sheets and animations, clip lookup with variants, `replace` while running           |
-| `assets/skin.ts`         | The game's skin, the clip names it draws (`CLIP`) and the ones a full skin has (`REQUIRED_CLIPS`)       |
+| File                      | Owns                                                                                                          |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------ |
+| `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`       |
+| `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                  |
+| `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |
+| `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
+| `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files), clip lookup with variants, `replace` while running |
+| `assets/skin.ts`          | The game's skin, its clip names (`CLIP`, `REQUIRED_CLIPS`) and their timing in game frames (`clipTiming`)     |
 
 ### audio/
 
@@ -169,55 +170,55 @@ The files in `scripts/`:
 
 ### game/
 
-| File                                           | Owns                                                                                                     |
-| :--------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
-| `game/GameEngine.ts`                           | The simulation: one frame per `update()`, the round flow ([Architecture](./04-architecture.md))          |
-| `game/sim/movement.ts`                         | Moving the player and the enemies in a frame                                                             |
-| `game/sim/collisions.ts`                       | Eating dots, energizers, enemies and fruit; deaths; level clear                                          |
-| `game/sim/fruit.ts`                            | When fruit appears and goes                                                                              |
-| `game/sim/spawn.ts`                            | New actors on their spawn points                                                                         |
-| `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                           |
-| `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                          |
-| `game/GameRenderer.ts`                         | Draws a frame                                                                                            |
-| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit and eaten points, from the skin's clips                           |
-| `game/render/defaultSkin.ts`                   | The default skin: the original Canvas drawings baked into a sheet and an animation                       |
-| `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, game-frame time, the colorblind variant              |
-| `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                |
-| `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                   |
-| `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                             |
-| `game/intermissions/Intermission.ts`           | The base class every intermission extends: its length, the HUD rows it keeps, a placeholder screen       |
-| `game/intermissions/FirstIntermission.ts`      | The intermission after level 2: its scene, as measured on footage                                        |
-| `game/intermissions/IntermissionController.ts` | Which intermission follows which level                                                                   |
-| `game/cabinet/Cabinet.ts`                      | The layer above the game: the attract loop while nobody plays, start, back to the loop after a game over |
-| `game/cabinet/AttractScreen.ts`                | The base class of an attract-loop screen: its length and how it draws                                    |
-| `game/cabinet/IntroScreen.ts`                  | The intro: the enemies' roll-call and the chase, on the clock measured on footage                        |
-| `game/cabinet/StartScreen.ts`                  | The start screen (coin mode): PUSH START BUTTON, the bonus life, the keys to press                       |
-| `game/cabinet/demo.json`                       | The demo game the attract loop plays: a replay (made by `vp run demo:record`)                            |
-| `game/debugOverlay.ts`                         | The debug overlay's layers                                                                               |
-| `game/arcadeHud.ts`                            | Scores, lives and fruit in the maze's blank rows                                                         |
-| `game/enemyLooks.ts`                           | How each enemy looks this frame (colors, flashing, eyes)                                                 |
-| `game/scorePopups.ts`                          | The floating points when fruit is eaten                                                                  |
-| `game/accessibility.ts`                        | The colorblind-safe palette and reduced flashing                                                         |
-| `game/constants.ts`                            | Tile size, rates, schedules, fruit, spawn points, colors                                                 |
-| `game/levelTable.ts`                           | The per-level table (Table A.1)                                                                          |
-| `game/speedMasks.ts`                           | The 16-frame speed patterns                                                                              |
-| `game/speedSource.ts`                          | Which speed applies to an actor this frame, and why                                                      |
-| `game/enemyAiUtils.ts`                         | Enemy decisions: closest exit, tie order, no-up tiles, frightened turns                                  |
-| `game/mazes.ts`                                | The mazes, as text maps with metadata                                                                    |
-| `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                          |
-| `game/presets.ts`                              | The Arcade and Modern rules presets                                                                      |
-| `game/settings.ts`                             | The default rules and settings                                                                           |
-| `game/gameState.ts`                            | The saved state: shape, hash, capture and restore                                                        |
-| `game/simEvents.ts`                            | The sim event types                                                                                      |
-| `game/siren.ts`                                | Which siren plays                                                                                        |
-| `game/replay.ts`                               | Recording, replays, `RULES_VERSION`                                                                      |
-| `game/timeline.ts`                             | Rewind and scrubbing                                                                                     |
-| `game/ReplayViewer.ts`                         | Watching a replay in the game                                                                            |
-| `game/replayShare.ts`                          | Replay links                                                                                             |
-| `game/measurements.ts`                         | Speed recording and tick rate                                                                            |
-| `game/latencyMeter.ts`                         | Input latency                                                                                            |
-| `game/practiceTools.ts`                        | Patterns and the first-death heatmap                                                                     |
-| `game/practiceActions.ts`                      | The Practice tab's actions (each restarts the recording), and when the tab is blocked                    |
+| File                                           | Owns                                                                                                           |
+| :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| `game/GameEngine.ts`                           | The simulation: one frame per `update()`, the round flow ([Architecture](./04-architecture.md))                |
+| `game/sim/movement.ts`                         | Moving the player and the enemies in a frame                                                                   |
+| `game/sim/collisions.ts`                       | Eating dots, energizers, enemies and fruit; deaths; level clear                                                |
+| `game/sim/fruit.ts`                            | When fruit appears and goes                                                                                    |
+| `game/sim/spawn.ts`                            | New actors on their spawn points                                                                               |
+| `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
+| `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
+| `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
+| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit and eaten points, from the skin's clips                                 |
+| `game/render/defaultSkin.ts`                   | The default skin: the original Canvas drawings baked into a sheet named by the frame naming                    |
+| `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
+| `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                      |
+| `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                         |
+| `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                                   |
+| `game/intermissions/Intermission.ts`           | The base class every intermission extends: its length, the HUD rows it keeps, a placeholder screen             |
+| `game/intermissions/FirstIntermission.ts`      | The intermission after level 2: its scene, as measured on footage                                              |
+| `game/intermissions/IntermissionController.ts` | Which intermission follows which level                                                                         |
+| `game/cabinet/Cabinet.ts`                      | The layer above the game: the attract loop while nobody plays, start, back to the loop after a game over       |
+| `game/cabinet/AttractScreen.ts`                | The base class of an attract-loop screen: its length and how it draws                                          |
+| `game/cabinet/IntroScreen.ts`                  | The intro: the enemies' roll-call and the chase, on the clock measured on footage                              |
+| `game/cabinet/StartScreen.ts`                  | The start screen (coin mode): PUSH START BUTTON, the bonus life, the keys to press                             |
+| `game/cabinet/demo.json`                       | The demo game the attract loop plays: a replay (made by `vp run demo:record`)                                  |
+| `game/debugOverlay.ts`                         | The debug overlay's layers                                                                                     |
+| `game/arcadeHud.ts`                            | Scores, lives and fruit in the maze's blank rows                                                               |
+| `game/enemyLooks.ts`                           | How each enemy looks this frame (colors, flashing, eyes)                                                       |
+| `game/scorePopups.ts`                          | The floating points when fruit is eaten                                                                        |
+| `game/accessibility.ts`                        | The colorblind-safe palette and reduced flashing                                                               |
+| `game/constants.ts`                            | Tile size, rates, schedules, fruit, spawn points, colors                                                       |
+| `game/levelTable.ts`                           | The per-level table (Table A.1)                                                                                |
+| `game/speedMasks.ts`                           | The 16-frame speed patterns                                                                                    |
+| `game/speedSource.ts`                          | Which speed applies to an actor this frame, and why                                                            |
+| `game/enemyAiUtils.ts`                         | Enemy decisions: closest exit, tie order, no-up tiles, frightened turns                                        |
+| `game/mazes.ts`                                | The mazes, as text maps with metadata                                                                          |
+| `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
+| `game/presets.ts`                              | The Arcade and Modern rules presets                                                                            |
+| `game/settings.ts`                             | The default rules and settings                                                                                 |
+| `game/gameState.ts`                            | The saved state: shape, hash, capture and restore                                                              |
+| `game/simEvents.ts`                            | The sim event types                                                                                            |
+| `game/siren.ts`                                | Which siren plays                                                                                              |
+| `game/replay.ts`                               | Recording, replays, `RULES_VERSION`                                                                            |
+| `game/timeline.ts`                             | Rewind and scrubbing                                                                                           |
+| `game/ReplayViewer.ts`                         | Watching a replay in the game                                                                                  |
+| `game/replayShare.ts`                          | Replay links                                                                                                   |
+| `game/measurements.ts`                         | Speed recording and tick rate                                                                                  |
+| `game/latencyMeter.ts`                         | Input latency                                                                                                  |
+| `game/practiceTools.ts`                        | Patterns and the first-death heatmap                                                                           |
+| `game/practiceActions.ts`                      | The Practice tab's actions (each restarts the recording), and when the tab is blocked                          |
 
 ### hooks/
 

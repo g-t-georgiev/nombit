@@ -1,80 +1,79 @@
-import { type AnimationClip, type TimingBasis, frameMs } from "./contracts";
-
 /**
- * Which frame of a clip to show:
- * - `ms`: time since the clip started (playback decides what happens after the end);
- * - `index`: a frame number the game works out itself (the player's mouth follows distance
- *   moved, not time), wrapped around the clip (or held on the last frame for "once");
- * - `progress`: 0 to 1 over the whole clip (the death animation follows its sequence).
+ * One clip: the sprites of an animation, in order, and how it repeats. The game picks a frame by
+ * a whole number it counts itself (game frames, pixels moved, a phase's frames), as the arcade
+ * games did: no clock time and no fractions, so a frame shows for an exact number of game frames.
+ * Durations written in the art files are not used for this (see assets/skin.ts, CLIP_TABLE).
  */
-export type FrameSelect = { ms: number } | { index: number } | { progress: number };
+export type Playback = "loop" | "once" | "pingpong";
 
-/** One clip of an animation, ready to pick frames from. */
 export class Clip {
-  /** The sprite of each frame, in order. */
-  public readonly sprites: string[];
-  /** Each frame's duration in milliseconds. */
-  public readonly durations: number[];
-  public readonly playback: "loop" | "once" | "pingpong";
-  /** The length of one pass, in milliseconds. */
-  public readonly totalMs: number;
-
-  constructor(clip: AnimationClip, timing?: TimingBasis) {
-    this.sprites = clip.frames.map((f) => f.sprite);
-    this.durations = clip.frames.map((f) => Math.max(0, frameMs(f, timing)));
-    this.playback = clip.playback ?? "loop";
-    this.totalMs = this.durations.reduce((a, b) => a + b, 0);
-  }
+  constructor(
+    /** The sprite of each drawing, in order. */
+    public readonly sprites: readonly string[],
+    public readonly playback: Playback = "loop"
+  ) {}
 
   public get length(): number {
     return this.sprites.length;
   }
 
-  /** The sprite to show for `select`. */
-  public spriteAt(select: FrameSelect): string {
-    return this.sprites[this.indexAt(select)];
-  }
-
-  /** The frame number to show for `select`. */
-  public indexAt(select: FrameSelect): number {
+  /** The drawing for step `step` (0, 1, 2, ...): wrapped, held on the last, or back and forth. */
+  public indexAt(step: number): number {
     const n = this.sprites.length;
+    const i = Math.max(0, Math.floor(step));
     if (n === 1) return 0;
-    if ("index" in select) {
-      const i = Math.floor(select.index);
-      return this.playback === "once" ? Math.max(0, Math.min(n - 1, i)) : ((i % n) + n) % n;
+    if (this.playback === "once") return Math.min(n - 1, i);
+    if (this.playback === "pingpong") {
+      // 0 1 2 3 2 1 | 0 1 ...: the ends aren't repeated
+      const period = 2 * n - 2;
+      const k = i % period;
+      return k < n ? k : period - k;
     }
-    if ("progress" in select) {
-      return Math.max(0, Math.min(n - 1, Math.floor(select.progress * n)));
-    }
-    return this.indexAtMs(select.ms);
+    return i % n;
   }
 
-  private indexAtMs(ms: number): number {
-    const n = this.sprites.length;
-    if (this.totalMs <= 0) return 0;
-    let t = Math.max(0, ms);
-    if (this.playback === "once") {
-      if (t >= this.totalMs) return n - 1;
-    } else if (this.playback === "pingpong") {
-      // Forward, then back without repeating the ends: 0 1 2 3 2 1 0 1 ...
-      const back = this.durations.slice(1, -1).reduce((a, b) => a + b, 0);
-      const period = this.totalMs + back;
-      t %= period;
-      if (t >= this.totalMs) {
-        let rest = t - this.totalMs;
-        for (let i = n - 2; i >= 1; i--) {
-          if (rest < this.durations[i]) return i;
-          rest -= this.durations[i];
-        }
-        return 0;
-      }
-    } else {
-      t %= this.totalMs;
-    }
-    for (let i = 0; i < n; i++) {
-      if (t < this.durations[i]) return i;
-      t -= this.durations[i];
-    }
-    return n - 1;
+  public spriteAt(step: number): string {
+    return this.sprites[this.indexAt(step)];
   }
+
+  /** The drawing for `done` of `total` (whole frames of a timed phase): evenly spread, once. */
+  public spriteOver(done: number, total: number): string {
+    const n = this.sprites.length;
+    if (total <= 0) return this.sprites[n - 1];
+    const i = Math.floor((Math.max(0, Math.min(done, total - 1)) * n) / total);
+    return this.sprites[Math.min(n - 1, i)];
+  }
+}
+
+/**
+ * The art tools' frame naming, which makes a clip out of sprites: the frames of clip X are the
+ * sprites named X, a separator, and a number ("player.move.left/0", "player.move.left_1",
+ * "player.move.left-0002", "player.move.left 3", "player.move.left(4)"), ordered by the number
+ * (it may start at 0 or 1, be zero-padded, and have gaps). Separators: / _ - . and space.
+ */
+const NUMBERED = /^(.+?)(?:[/_\-. ]|\s?\()(\d+)\)?$/;
+
+/**
+ * The clips a sheet's sprite names give: every numbered series (X<sep><n>) is clip X, and every
+ * sprite is also a one-frame clip under its own exact name. A series wins over a sprite named
+ * exactly X. (Names are not grouped by "everything before the last number" as a whole: score.100
+ * and score.200 stay the one-frame clips "score.100" and "score.200"; the series "score" they
+ * also make is simply never asked for.)
+ */
+export function clipsFromSpriteNames(names: Iterable<string>): Map<string, Clip> {
+  const series = new Map<string, Array<{ n: number; sprite: string }>>();
+  const clips = new Map<string, Clip>();
+  for (const sprite of names) {
+    clips.set(sprite, new Clip([sprite]));
+    const m = NUMBERED.exec(sprite);
+    if (!m) continue;
+    const list = series.get(m[1]) ?? [];
+    list.push({ n: Number(m[2]), sprite });
+    series.set(m[1], list);
+  }
+  for (const [name, frames] of series) {
+    frames.sort((a, b) => a.n - b.n);
+    clips.set(name, new Clip(frames.map((f) => f.sprite)));
+  }
+  return clips;
 }

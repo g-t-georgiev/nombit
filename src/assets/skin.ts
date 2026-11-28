@@ -1,5 +1,5 @@
 import type { Direction, EnemyType } from "../types";
-import type { FruitName } from "../game/constants";
+import { ENEMY_BODY_FRAMES, type FruitName } from "../game/constants";
 import { SkinRegistry } from "./SkinRegistry";
 
 /**
@@ -13,21 +13,23 @@ const DIRS = ["left", "right", "up", "down"] as const;
 const dirName = (dir: Direction): (typeof DIRS)[number] =>
   dir === "RIGHT" ? "right" : dir === "UP" ? "up" : dir === "DOWN" ? "down" : "left";
 
-/** The clip names the game draws, and what picks their frame. */
+/**
+ * The clip names the game draws. A skin provides them as sprites named by the art tools' frame
+ * naming ("player.move.left/0", "/1", ...; a one-frame clip is a sprite with exactly its name),
+ * or in an animation file. What picks each clip's frame is in CLIP_TIMING.
+ */
 export const CLIP = {
-  /** Frame N = mouth frame N: 0 closed, 1 half open, 2 wide open (it follows distance moved). */
   playerMove: (dir: Direction) => `player.move.${dirName(dir)}`,
-  /** Played over the death sequence (by its progress, 0 to 1), "once". */
   playerDeath: "player.death",
   /** The first intermission's giant; drawn as `player.move` scaled up when a skin lacks it. */
   playerGiant: (dir: Direction) => `player.giant.move.${dirName(dir)}`,
-  /** The skirt's cycle, by time (game frames). Variant "colorblind" for the safe palette. */
+  /** Variant "colorblind" for the safe palette. */
   enemyMove: (type: EnemyType, dir: Direction) => `enemy.${type}.move.${dirName(dir)}`,
-  /** Blue, by time. Variant "colorblind". */
+  /** Blue. Variant "colorblind". */
   enemyFrightened: "enemy.frightened",
-  /** The white half of the end-of-fright warning, by time. Variant "colorblind". */
+  /** The white half of the end-of-fright warning. Variant "colorblind". */
   enemyFrightenedFlash: "enemy.frightened.flash",
-  /** The last stretch of fright with reduced flashing (no strobing), by time. Variant "colorblind". */
+  /** The last stretch of fright with reduced flashing (no strobing). Variant "colorblind". */
   enemyFrightenedEnding: "enemy.frightened.ending",
   /** An eaten enemy's eyes going home. */
   enemyEyes: (dir: Direction) => `enemy.eyes.${dirName(dir)}`,
@@ -38,6 +40,33 @@ export const CLIP = {
   /** Points shown where an enemy (or fruit) was eaten; drawn as text when a skin lacks them. */
   score: (points: number) => `score.${points}`,
 } as const;
+
+/**
+ * How the game picks a clip's frame: always from a whole number it counts, as the arcade games
+ * did, never from clock time (durations in the art files are not used).
+ *
+ * - `mouth`: the player's mouth follows its position in the tile (Player.mouthFrame: closed,
+ *   half, wide), as on the original. A 3-drawing clip is closed, half, wide; any other number of
+ *   drawings is spread over the 8 pixels of one chomp.
+ * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames).
+ * - `frames`: the next drawing every `every` game frames (the enemies' body: ENEMY_BODY_FRAMES).
+ * - `still`: the first drawing.
+ */
+export type ClipTiming =
+  | { driver: "mouth" }
+  | { driver: "phase" }
+  | { driver: "frames"; every: number }
+  | { driver: "still" };
+
+/** The timing of a clip by its name (a variant has its clip's timing). */
+export function clipTiming(name: string): ClipTiming {
+  if (name.startsWith("player.death")) return { driver: "phase" };
+  if (name.startsWith("player.")) return { driver: "mouth" };
+  if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
+    return { driver: "frames", every: ENEMY_BODY_FRAMES };
+  }
+  return { driver: "still" };
+}
 
 const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
 const FRUIT: FruitName[] = [

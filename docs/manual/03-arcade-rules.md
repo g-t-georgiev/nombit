@@ -332,5 +332,7 @@ game:
 
 - **Speeds:** the speed masks' bit layouts (their totals are sourced).
 - **The start tune's notes** (its length is measured, and so are every other sound's).
+- **The enemies' body animation:** their two drawings alternate every 8 game frames
+  (`ENEMY_BODY_FRAMES`); not measured on footage yet.
 - **Timer units:** the arcade's "seconds" read as 60 frames each at 60.606 Hz. Almost certainly
   right, but no source states it.

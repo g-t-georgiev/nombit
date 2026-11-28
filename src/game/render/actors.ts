@@ -14,7 +14,7 @@ import {
 import { frightenedFlashWhite } from "../enemyLooks";
 import { frightenedEnding } from "../accessibility";
 import { CLIP } from "../../assets/skin";
-import { drawClip, gameMs, paletteVariant } from "./skinDraw";
+import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
 const px = (simPx: number) => simPx * RENDER_SCALE;
@@ -28,7 +28,13 @@ export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) 
   const y = px(p.y);
 
   if (p.isDying) {
-    drawClip(ctx, CLIP.playerDeath, { progress: p.deathProgress }, x, y);
+    // Spread over the death phase's frames (whole frames, as the sequencer counts them)
+    const { framesLeft, framesTotal } = engine.sequencer.state;
+    const phase =
+      engine.phase === "DEATH_ANIM"
+        ? { done: framesTotal - framesLeft, total: framesTotal }
+        : { done: 0, total: 1 };
+    drawClip(ctx, CLIP.playerDeath, { phase }, x, y);
     return;
   }
 
@@ -43,13 +49,13 @@ export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) 
     ctx.restore();
   }
 
-  drawClip(ctx, CLIP.playerMove(p.dir), { index: mouthFrameShown(engine) }, x, y);
+  drawClip(ctx, CLIP.playerMove(p.dir), { mouth: mouthShown(engine) }, x, y);
 }
 
 export function renderEnemies(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   if (!engine.enemiesVisible) return;
   const { eatenEnemy, eatenPoints } = engine.sequencer.state;
-  const time = { ms: gameMs(engine.lifeFrame) };
+  const time = { frame: engine.lifeFrame };
   const variant = paletteVariant(engine.settings);
   const flashWhite = frightenedFlashWhite(engine) && !engine.settings.reducedFlash;
   const steadyEnding = engine.settings.reducedFlash && frightenedEnding(engine);
@@ -91,7 +97,7 @@ export function drawPoints(
   x: number,
   y: number
 ): void {
-  if (drawClip(ctx, CLIP.score(points), { index: 0 }, x, y)) return;
+  if (drawClip(ctx, CLIP.score(points), {}, x, y)) return;
   ctx.save();
   ctx.font = arcadeFont(12);
   ctx.textAlign = "center";
@@ -105,6 +111,20 @@ export function drawPoints(
  * The mouth frame drawn: the player's own, except through a level clear (the freeze and the
  * flashes), where it is a closed circle, as on footage of the original.
  */
+export function mouthShown(engine: GameEngine): Mouth {
+  const frame = mouthFrameShown(engine);
+  return {
+    frame,
+    position: frame === 0 && !engine.player.hasMoved ? -1 : mouthPositionShown(engine),
+  };
+}
+
+/** The mouth's position in its chomp as drawn: closed (-1) through a level clear. */
+function mouthPositionShown(engine: GameEngine): number {
+  const clearing = engine.phase === "LEVEL_CLEAR_FREEZE" || engine.phase === "MAZE_FLASH";
+  return clearing ? -1 : engine.player.mouthPosition;
+}
+
 export function mouthFrameShown(engine: GameEngine): 0 | 1 | 2 {
   const clearing = engine.phase === "LEVEL_CLEAR_FREEZE" || engine.phase === "MAZE_FLASH";
   return clearing ? 0 : engine.player.mouthFrame;
@@ -116,5 +136,5 @@ export function renderFruit(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   // Centered on the seam between its two tiles (13/14), like the spawn points
   const x = (f.col + 1) * TILE_SIZE;
   const y = f.row * TILE_SIZE + TILE_SIZE / 2;
-  drawClip(ctx, CLIP.fruit(f.name as FruitName), { index: 0 }, x, y);
+  drawClip(ctx, CLIP.fruit(f.name as FruitName), {}, x, y);
 }

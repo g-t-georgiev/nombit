@@ -137,9 +137,19 @@ export class Player extends Actor {
    * the original (17 stops); the arcade's own pixel-to-frame table is not documented.
    */
   public get mouthFrame(): 0 | 1 | 2 {
-    if (!this.hasMoved) return 0;
+    const position = this.mouthPosition;
+    return position < 0 ? 0 : MOUTH_FRAMES[position];
+  }
+
+  /**
+   * Where the mouth is in its 8-pixel chomp: the position inside the tile along the axis it
+   * faces (0-7), or -1 until it first moves (closed). A skin with other than 3 mouth drawings
+   * spreads them over these 8 pixels.
+   */
+  public get mouthPosition(): number {
+    if (!this.hasMoved) return -1;
     const along = this.dir === "UP" || this.dir === "DOWN" ? this.y : this.x;
-    return MOUTH_FRAMES[((along % TILE_SIZE) + TILE_SIZE) % TILE_SIZE];
+    return ((along % TILE_SIZE) + TILE_SIZE) % TILE_SIZE;
   }
 
   /**

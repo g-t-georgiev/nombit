@@ -196,38 +196,58 @@ it and never changing it: the maze, dots, the HUD rows, actors
 
 Every actor on the canvas (the player, the enemies, their eyes, the fruit, the HUD's lives and
 fruit, the attract screens' and the intermission's actors) is drawn from **clips**: named
-animations over the sprites of a sprite sheet. The files are Game Studio 2D's asset contracts
-(a `spritesheet` and an `animation`, see [contracts.ts](../../src/assets/contracts.ts), copied
-from the Studio's `@gs2d/contracts`), so art made in the Studio's Pixel and Packer tools loads
-without code changes. The maze itself is still drawn from its tiles.
+animations over the sprites of a sprite sheet. The maze itself is still drawn from its tiles.
 
-- **The skin** ([skin.ts](../../src/assets/skin.ts), a [SkinRegistry](../../src/assets/SkinRegistry.ts))
-  holds the loaded sheets and animations and finds a clip by name. Assets stack: a later one wins
-  for the clips it has, so a skin may replace only some (the player, say) and keep the rest.
+- **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
+  sprites `player.move.left/0`, `/1`, `/2` are the clip `player.move.left`, and a sprite named
+  exactly `fruit.Cherry` is that one-frame clip. Separators `/ _ - .`, a space or `(n)`; numbers
+  may start at 0 or 1, be zero-padded and have gaps, and set the order. The Studio's Packer gives
+  these names from a folder per clip (`player.move.left/0.png`), its Pixel from numbered frame
+  exports (`player.move.left_0`). See `clipsFromSpriteNames` in
+  [Clip.ts](../../src/assets/Clip.ts).
+- **Sheets:** the Studio's `spritesheet` contract ([contracts.ts](../../src/assets/contracts.ts),
+  copied from its `@gs2d/contracts`) or TexturePacker JSON, Hash or Array
+  ([texturePacker.ts](../../src/assets/texturePacker.ts)), read into the same contract and checked
+  by the same validator.
+- **Animation files** (the Studio's `animation` contract) are optional: the clips one names
+  replace the name-derived ones with those names (their drawings and playback).
+- **Timing is the game's, in whole frames.** As on the arcade, a clip's drawing comes from a
+  whole number the game counts, never from clock time, so it shows for an exact number of game
+  frames; durations in the art files are not used. The game's table (`clipTiming` in
+  [skin.ts](../../src/assets/skin.ts)):
+  - the player's mouth follows its position in the tile (closed, half, wide, as the player's
+    mouth frame; a skin with other than 3 mouth drawings has them spread over the 8 pixels of a
+    chomp);
+  - the death is spread over the death phase's 110 frames;
+  - the enemies' two body drawings alternate every `ENEMY_BODY_FRAMES` (8) game frames, an
+    estimate (see [Estimates](./03-arcade-rules.md#estimates-and-open-questions));
+  - which look an enemy has (frightened, the 14-frame white flash, eyes) is the game's rules,
+    not an animation;
+  - everything else is one drawing.
+- **The skin** (`skin` in skin.ts, a [SkinRegistry](../../src/assets/SkinRegistry.ts)) holds the
+  loaded sheets and animation files and finds a clip by name. Assets stack: a later one wins for
+  the clips it has, so a skin may replace only some (the player, say) and keep the rest.
 - **The default skin** ([defaultSkin.ts](../../src/game/render/defaultSkin.ts)) is the original
-  look: drawn with the Canvas API once when the page starts, into a sheet and an animation in the
-  same contracts, and put underneath everything else.
-- **Clip names** are listed in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `player.move.left`,
+  look: drawn with the Canvas API once when the page starts into a sheet whose sprites follow the
+  same naming, and put underneath everything else.
+- **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `player.move.left`,
   `player.death`, `enemy.BLINKY.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
   `enemy.eyes.left`, `fruit.Cherry`, `life`, and optional ones (`player.giant.move.right`,
-  `score.200`, `enemy.frightened.ending`).
+  `score.200`, `enemy.frightened.ending`), each with a fallback.
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
   (the default skin has them for the enemies), then the plain clip.
-- **Which frame:** enemies' clips run on game frames (a sheet can give durations in frames at
-  `timing.fpsBasis` 60.606, or in ms); the player's frame N is mouth frame N (0 closed, 1 half,
-  2 wide), which follows distance moved; the death follows its sequence from start to end.
-- **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of
-  its pixels make one. A sprite is placed by its `pivot` (the centre by default).
-- **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (with
-  its image as a loaded image, a Blob or a URL) or animation, checks it with the Studio's
-  validators, and the next frame shows it, paused or not. A refused asset changes nothing and
-  the error lists every problem. In dev builds it is `window.gameAssets`;
-  `loadSkinFiles(skin, sheetUrl, animationUrl)` loads files written by the tools. How the
-  Studio will send them (its "Send to") is still to be decided on its side.
-- **The default skin as files:** `vp run skin:export` writes it to `exports/default-skin/` as
-  the Studio's tools write a skin (`default-sprites.png`, `default-sprites.sheet.json`,
-  `default-animations.animation.json`): a real sheet to test the tools against, or to start new art
-  from. The fruit are emoji, so they look like the emoji font of the system it runs on.
+- **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
+  pixels make one. A sprite is placed by its `pivot` (the centre by default).
+- **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
+  Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
+  animation file, checks it with the Studio's validators, and the next frame shows it, paused or
+  not. A refused asset changes nothing and the error lists every problem. In dev builds it is
+  `window.gameAssets`; `loadSkinFiles(skin, sheetUrl, animationUrl?)` loads files written by the
+  tools. How the Studio will send them (its "Send to") is still to be decided on its side.
+- **The default skin as files:** `vp run skin:export` writes it to `exports/default-skin/` as the
+  tools write a sheet (`default-sprites.png`, `default-sprites.sheet.json`): a real sheet to test
+  the tools against, or to start new art from. The fruit are emoji, so they look like the emoji
+  font of the system it runs on.
 
 The drawing never touches the simulation: skins change nothing in replays or hashes.
 

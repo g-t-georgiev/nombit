@@ -1,19 +1,21 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { Clip } from "../../src/assets/Clip";
+import { Clip, clipsFromSpriteNames } from "../../src/assets/Clip";
 import { AssetError, SkinRegistry } from "../../src/assets/SkinRegistry";
 import { SpriteSheet } from "../../src/assets/SpriteSheet";
 import { CLIP, REQUIRED_CLIPS, skin } from "../../src/assets/skin";
 import {
   type AnimationAsset,
   type SpriteSheetAsset,
-  validateAnimation,
   validateSpriteSheet,
 } from "../../src/assets/contracts";
+import { isTexturePackerJson, sheetFromTexturePacker } from "../../src/assets/texturePacker";
 import {
   DEFAULT_SHEET_ID,
   bakeDefaultSkin,
   installDefaultSkin,
 } from "../../src/game/render/defaultSkin";
+import { frameFor } from "../../src/game/render/skinDraw";
+import { ENEMY_BODY_FRAMES } from "../../src/game/constants";
 
 /** A canvas that draws nothing (the unit tests have no real canvas). */
 const fakeCanvas = (width: number, height: number) => {
@@ -37,7 +39,7 @@ function sheet(id: string, sprites: string[]): SpriteSheetAsset {
     id,
     name: id,
     image: `${id}.png`,
-    width: sprites.length * 10,
+    width: Math.max(1, sprites.length) * 10,
     height: 10,
     frames: Object.fromEntries(sprites.map((s, i) => [s, { x: i * 10, y: 0, w: 10, h: 10 }])),
   };
@@ -59,43 +61,161 @@ function animation(id: string, sheetId: string, clips: Record<string, string[]>)
   };
 }
 
-describe("Clips", () => {
-  const frames = (n: number) => Array.from({ length: n }, (_, i) => ({ sprite: `f${i}`, ms: 100 }));
-
-  it("loop, once and pingpong pick frames by time", () => {
-    const loop = new Clip({ frames: frames(3) });
-    expect([0, 99, 100, 250, 300, 650].map((ms) => loop.indexAt({ ms }))).toEqual([
-      0, 0, 1, 2, 0, 0,
+describe("Clips from the art tools' frame names", () => {
+  it("a numbered series is a clip, in the numbers' order, whatever the separator and padding", () => {
+    const clips = clipsFromSpriteNames([
+      "player.move.left/2",
+      "player.move.left/0",
+      "player.move.left/1",
+      "walk_0002",
+      "walk_0001",
+      "jump-1",
+      "jump-3", // a gap is fine
+      "spin 0",
+      "spin 1",
+      "fly(1)",
+      "fly(2)",
+      "enemy.BLINKY.move.up.0",
+      "enemy.BLINKY.move.up.1",
     ]);
-    const once = new Clip({ frames: frames(3), playback: "once" });
-    expect([0, 150, 299, 5000].map((ms) => once.indexAt({ ms }))).toEqual([0, 1, 2, 2]);
-    const ping = new Clip({ frames: frames(4), playback: "pingpong" });
-    // 0 1 2 3 2 1 | 0 1 ...
-    expect([0, 100, 200, 300, 400, 500, 600].map((ms) => ping.indexAt({ ms }))).toEqual([
+    expect(clips.get("player.move.left")!.sprites).toEqual([
+      "player.move.left/0",
+      "player.move.left/1",
+      "player.move.left/2",
+    ]);
+    expect(clips.get("walk")!.sprites).toEqual(["walk_0001", "walk_0002"]);
+    expect(clips.get("jump")!.sprites).toEqual(["jump-1", "jump-3"]);
+    expect(clips.get("spin")!.sprites).toEqual(["spin 0", "spin 1"]);
+    expect(clips.get("fly")!.sprites).toEqual(["fly(1)", "fly(2)"]);
+    expect(clips.get("enemy.BLINKY.move.up")!.sprites).toHaveLength(2);
+  });
+
+  it("a sprite is its own one-frame clip; a series wins over a sprite named exactly the same", () => {
+    const clips = clipsFromSpriteNames([
+      "fruit.Cherry",
+      "life",
+      "life/0",
+      "life/1",
+      "score.200",
+      "score.1600",
+    ]);
+    expect(clips.get("fruit.Cherry")!.sprites).toEqual(["fruit.Cherry"]);
+    expect(clips.get("life")!.sprites).toEqual(["life/0", "life/1"]);
+    // score.200 and score.1600 stay their own clips (the series "score" is never asked for)
+    expect(clips.get("score.200")!.sprites).toEqual(["score.200"]);
+    expect(clips.get("score.1600")!.sprites).toEqual(["score.1600"]);
+  });
+});
+
+describe("Clips play on whole numbers the game counts", () => {
+  const clip = (n: number, playback?: "loop" | "once" | "pingpong") =>
+    new Clip(
+      Array.from({ length: n }, (_, i) => `f${i}`),
+      playback
+    );
+
+  it("by step: loop wraps, once holds the last, pingpong goes back without repeating the ends", () => {
+    expect([0, 1, 2, 3, 4, -1].map((s) => clip(3).indexAt(s))).toEqual([0, 1, 2, 0, 1, 0]);
+    expect([0, 2, 9].map((s) => clip(3, "once").indexAt(s))).toEqual([0, 2, 2]);
+    expect([0, 1, 2, 3, 4, 5, 6].map((s) => clip(4, "pingpong").indexAt(s))).toEqual([
       0, 1, 2, 3, 2, 1, 0,
     ]);
   });
 
-  it("durations in frames follow the timing's frame rate", () => {
-    const clip = new Clip(
-      {
-        frames: [
-          { sprite: "a", frames: 6 },
-          { sprite: "b", frames: 6 },
-        ],
-      },
-      { fpsBasis: 60 }
-    );
-    expect(clip.totalMs).toBeCloseTo(200);
-    expect(clip.spriteAt({ ms: 150 })).toBe("b");
+  it("over a timed phase's frames: evenly spread, the last drawing at the end", () => {
+    const death = clip(12);
+    expect(death.spriteOver(0, 110)).toBe("f0");
+    expect(death.spriteOver(55, 110)).toBe("f6");
+    expect(death.spriteOver(109, 110)).toBe("f11");
+    expect(death.spriteOver(500, 110)).toBe("f11");
   });
 
-  it("by index (wrapped, or held for once) and by progress", () => {
-    const loop = new Clip({ frames: frames(3) });
-    expect([0, 2, 3, -1].map((index) => loop.indexAt({ index }))).toEqual([0, 2, 0, 2]);
-    const once = new Clip({ frames: frames(3), playback: "once" });
-    expect(once.indexAt({ index: 7 })).toBe(2);
-    expect([0, 0.34, 0.99, 1].map((progress) => once.indexAt({ progress }))).toEqual([0, 1, 2, 2]);
+  it("the game's timing: the mouth by position, the enemies' body every few frames, the death by phase", () => {
+    // 3 mouth drawings: closed, half, wide, as the player's mouth frame
+    expect(frameFor(CLIP.playerMove("LEFT"), 3, { mouth: { frame: 2, position: 2 } })).toEqual({
+      step: 2,
+    });
+    // 4 drawings (closed, half, wide, half): spread over the chomp's 8 pixels
+    expect(
+      [0, 1, 2, 3, 4, 5, 6, 7].map(
+        (position) =>
+          (
+            frameFor(CLIP.playerMove("LEFT"), 4, { mouth: { frame: 0, position } }) as {
+              step: number;
+            }
+          ).step
+      )
+    ).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    // Before it first moves: the first drawing
+    expect(frameFor(CLIP.playerMove("UP"), 4, { mouth: { frame: 0, position: -1 } })).toEqual({
+      step: 0,
+    });
+    // The enemies' body: the next drawing every ENEMY_BODY_FRAMES game frames
+    const body = (frame: number) =>
+      (frameFor(CLIP.enemyMove("BLINKY", "UP"), 2, { frame }) as { step: number }).step;
+    expect([0, ENEMY_BODY_FRAMES - 1, ENEMY_BODY_FRAMES, 2 * ENEMY_BODY_FRAMES].map(body)).toEqual([
+      0, 0, 1, 2,
+    ]);
+    expect(frameFor(CLIP.playerDeath, 12, { phase: { done: 30, total: 110 } })).toEqual({
+      done: 30,
+      total: 110,
+    });
+    expect(frameFor(CLIP.fruit("Cherry"), 1, { frame: 99 })).toEqual({ step: 0 });
+  });
+});
+
+describe("TexturePacker JSON", () => {
+  const hash = {
+    frames: {
+      "player.move.left/0.png": {
+        frame: { x: 0, y: 0, w: 16, h: 16 },
+        rotated: false,
+        trimmed: false,
+        spriteSourceSize: { x: 0, y: 0, w: 16, h: 16 },
+        sourceSize: { w: 16, h: 16 },
+      },
+      "player.move.left/1.png": {
+        frame: { x: 16, y: 0, w: 12, h: 14 },
+        rotated: true,
+        trimmed: true,
+        spriteSourceSize: { x: 2, y: 1, w: 12, h: 14 },
+        sourceSize: { w: 16, h: 16 },
+        pivot: { x: 0.5, y: 1 },
+      },
+    },
+    meta: { image: "hero.png", size: { w: 32, h: 16 }, scale: "2" },
+  };
+
+  it("reads Hash and Array into the Studio's sheet contract", () => {
+    expect(isTexturePackerJson(hash)).toBe(true);
+    const s = sheetFromTexturePacker(hash);
+    expect(validateSpriteSheet(s)).toEqual({ valid: true, errors: [] });
+    expect(s).toMatchObject({ id: "hero", image: "hero.png", width: 32, height: 16, scale: 2 });
+    expect(s.frames["player.move.left/0"]).toEqual({ x: 0, y: 0, w: 16, h: 16 });
+    expect(s.frames["player.move.left/1"]).toEqual({
+      x: 16,
+      y: 0,
+      w: 12,
+      h: 14,
+      rotated: true,
+      source: { x: 2, y: 1, w: 16, h: 16 },
+      pivot: { x: 0.5, y: 1 },
+    });
+    const array = {
+      frames: Object.entries(hash.frames).map(([filename, f]) => ({ filename, ...f })),
+      meta: hash.meta,
+    };
+    expect(sheetFromTexturePacker(array)).toEqual(s);
+    expect(isTexturePackerJson(sheet("x", ["a"]))).toBe(false); // the Studio's own contract
+  });
+
+  it("is loaded like a sheet: its frame names make the clips", async () => {
+    const r = new SkinRegistry();
+    await r.replace(hash, IMAGE);
+    expect(r.clip("player.move.left")!.clip.sprites).toEqual([
+      "player.move.left/0",
+      "player.move.left/1",
+    ]);
   });
 });
 
@@ -109,6 +229,7 @@ describe("The skin registry", () => {
     } catch (error) {
       expect((error as AssetError).errors.length).toBeGreaterThanOrEqual(2);
     }
+    await expect(r.replace({ hello: "world" }, IMAGE)).rejects.toBeInstanceOf(AssetError);
     r.addSheet(sheet("s", ["a"]), IMAGE);
     expect(() => r.addAnimation(animation("x", "s", { clip: ["missing"] }))).toThrow(
       /isn't on the sheet/
@@ -116,32 +237,35 @@ describe("The skin registry", () => {
     expect(r.version).toBe(1);
   });
 
-  it("later assets win per clip; the default sits underneath; same id replaces in place", () => {
+  it("later sheets win per clip; the default sits underneath; same id replaces in place", () => {
     const r = new SkinRegistry();
-    r.addSheet(sheet("base", ["b1", "b2"]), IMAGE);
-    r.addSheet(sheet("mod", ["m1"]), IMAGE);
-    r.addAnimation(animation("mod-anim", "mod", { player: ["m1"] }));
-    r.addAnimation(animation("base-anim", "base", { player: ["b1"], enemy: ["b2"] }), {
-      underneath: true,
-    });
+    r.addSheet(sheet("mod", ["player/0"]), IMAGE);
+    r.addSheet(sheet("base", ["player/0", "player/1", "enemy/0"]), IMAGE, { underneath: true });
     expect(r.clip("player")!.sheet.id).toBe("mod");
     expect(r.clip("enemy")!.sheet.id).toBe("base");
     // The Studio sends a new version of the mod: it replaces it, still on top
-    r.addSheet(sheet("mod", ["m1", "m2"]), IMAGE);
-    r.addAnimation(animation("mod-anim", "mod", { player: ["m2"] }));
-    expect(r.clip("player")!.clip.sprites).toEqual(["m2"]);
-    r.remove("mod-anim");
+    r.addSheet(sheet("mod", ["player/0", "player/1", "player/2"]), IMAGE);
+    expect(r.clip("player")!.clip.length).toBe(3);
+    r.remove("mod");
     expect(r.clip("player")!.sheet.id).toBe("base");
   });
 
-  it("variants first, then the plain clip; clips without their sheet don't count", () => {
+  it("an animation file overrides the name-derived clips it names (its frames and playback)", () => {
     const r = new SkinRegistry();
-    r.addAnimation(animation("a", "later", { "enemy.X": ["x"] })); // its sheet comes later
-    expect(r.has("enemy.X")).toBe(false);
-    r.addSheet(sheet("later", ["x", "y"]), IMAGE);
-    expect(r.has("enemy.X")).toBe(true);
-    r.addAnimation(animation("b", "later", { "enemy.X.colorblind": ["y"] }));
-    expect(r.clip("enemy.X", "colorblind")!.clip.sprites).toEqual(["y"]);
+    r.addAnimation(animation("a", "later", { walk: ["b", "a"] })); // its sheet comes later
+    expect(r.has("walk")).toBe(false);
+    r.addSheet(sheet("later", ["walk/0", "walk/1", "a", "b"]), IMAGE);
+    // The sheet came after the animation: its own clips win
+    expect(r.clip("walk")!.clip.sprites).toEqual(["walk/0", "walk/1"]);
+    r.addAnimation(animation("a2", "later", { walk: ["b", "a"] }));
+    expect(r.clip("walk")!.clip.sprites).toEqual(["b", "a"]);
+  });
+
+  it("variants first, then the plain clip", () => {
+    const r = new SkinRegistry();
+    r.addSheet(sheet("s", ["enemy.X/0", "enemy.X.colorblind/0"]), IMAGE);
+    expect(r.clip("enemy.X", "colorblind")!.clip.sprites).toEqual(["enemy.X.colorblind/0"]);
+    expect(r.clip("enemy.X")!.clip.sprites).toEqual(["enemy.X/0"]);
     expect(r.clip("enemy.Y", "colorblind")).toBeNull();
     expect(r.missing(["enemy.X", "enemy.Y"])).toEqual(["enemy.Y"]);
   });
@@ -234,22 +358,24 @@ describe("Drawing a sprite", () => {
 describe("The default skin", () => {
   afterEach(() => skin.clear());
 
-  it("is a valid sheet and animation in the Studio's contracts, with every clip the game needs", () => {
-    const { sheet: s, animation: a } = bakeDefaultSkin(fakeCanvas);
+  it("is a valid sheet in the Studio's contract whose sprite names give every clip the game needs", () => {
+    const { sheet: s } = bakeDefaultSkin(fakeCanvas);
     expect(validateSpriteSheet(s)).toEqual({ valid: true, errors: [] });
-    expect(validateAnimation(a, Object.keys(s.frames))).toEqual({ valid: true, errors: [] });
-    const clips = Object.keys(a.clips);
-    expect(REQUIRED_CLIPS.filter((name) => !clips.includes(name))).toEqual([]);
-    // The colorblind palette and reduced flashing have their own looks
-    expect(clips).toContain(`${CLIP.enemyMove("BLINKY", "LEFT")}.colorblind`);
-    expect(clips).toContain(`${CLIP.enemyFrightened}.colorblind`);
-    expect(clips).toContain(CLIP.enemyFrightenedEnding);
-    expect(a.timing?.fpsBasis).toBeCloseTo(60.606, 2);
+    const clips = clipsFromSpriteNames(Object.keys(s.frames));
+    expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
+    // Named as the art tools name frames
+    expect(s.frames[`${CLIP.playerMove("LEFT")}/2`]).toBeDefined();
+    expect(s.frames[CLIP.fruit("Cherry")]).toBeDefined();
+    // The enemies' body is two drawings, as the arcade's; both palettes; reduced flashing's look
+    expect(clips.get(CLIP.enemyMove("BLINKY", "LEFT"))!.length).toBe(2);
+    expect(clips.has(`${CLIP.enemyMove("BLINKY", "LEFT")}.colorblind`)).toBe(true);
+    expect(clips.has(`${CLIP.enemyFrightened}.colorblind`)).toBe(true);
+    expect(clips.has(CLIP.enemyFrightenedEnding)).toBe(true);
+    expect(clips.get(CLIP.playerMove("UP"))!.length).toBe(3);
   });
 
   it("is installed once, underneath a skin that came first", () => {
-    skin.addSheet(sheet("mine", ["p"]), IMAGE);
-    skin.addAnimation(animation("mine-anim", "mine", { [CLIP.life]: ["p"] }));
+    skin.addSheet(sheet("mine", [CLIP.life]), IMAGE);
     installDefaultSkin(skin, fakeCanvas);
     installDefaultSkin(skin, fakeCanvas);
     expect(skin.clip(CLIP.life)!.sheet.id).toBe("mine");

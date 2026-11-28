@@ -5,7 +5,7 @@
  */
 import type { Direction, EnemyType, GameSettings } from "../../types";
 import { CLIP } from "../../assets/skin";
-import { drawClip, gameMs, paletteVariant } from "./skinDraw";
+import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
 
 /** An energizer (or the points table's one) at canvas (x, y): nearly a whole tile. */
 export function drawEnergizerAt(
@@ -34,20 +34,21 @@ export function drawEnemyAt(
   settings: Pick<GameSettings, "colorblindPalette">
 ): void {
   const name = look === "FRIGHTENED" ? CLIP.enemyFrightened : CLIP.enemyMove(look, dir);
-  drawClip(ctx, name, { ms: gameMs(frame) }, x, y, { variant: paletteVariant(settings) });
+  drawClip(ctx, name, { frame }, x, y, { variant: paletteVariant(settings) });
 }
 
 /** The mouth opens and closes as it moves: closed, half, wide, half, every 2 sim pixels. */
 export const MOUTH_CYCLE: ReadonlyArray<0 | 1 | 2> = [0, 1, 2, 1];
 
-/** The mouth frame after moving `moved` sim pixels. */
-export function mouthAfter(moved: number): 0 | 1 | 2 {
-  return MOUTH_CYCLE[Math.floor(Math.abs(moved) / 2) % 4];
+/** The mouth after moving `moved` sim pixels (whole pixels: its frame and its place in the chomp). */
+export function mouthAfter(moved: number): Mouth {
+  const pixels = Math.floor(Math.abs(moved));
+  return { frame: MOUTH_CYCLE[Math.floor(pixels / 2) % 4], position: pixels % 8 };
 }
 
 /**
- * The player at canvas (x, y), facing `dir`, with mouth frame `mouth`. `giant` draws the first
- * intermission's giant (`giantScale` times the size: the skin's giant clip, or the normal one
+ * The player at canvas (x, y), facing `dir`, with its `mouth`. `giantScale` draws the first
+ * intermission's giant (that many times the size: the skin's giant clip, or the normal one
  * scaled up when it has none).
  */
 export function drawPlayerAt(
@@ -55,10 +56,10 @@ export function drawPlayerAt(
   x: number,
   y: number,
   dir: Direction,
-  mouth: 0 | 1 | 2,
+  mouth: Mouth,
   giantScale?: number
 ): void {
-  const select = { index: mouth };
-  if (giantScale !== undefined && drawClip(ctx, CLIP.playerGiant(dir), select, x, y)) return;
-  drawClip(ctx, CLIP.playerMove(dir), select, x, y, { scale: giantScale ?? 1 });
+  const counters = { mouth };
+  if (giantScale !== undefined && drawClip(ctx, CLIP.playerGiant(dir), counters, x, y)) return;
+  drawClip(ctx, CLIP.playerMove(dir), counters, x, y, { scale: giantScale ?? 1 });
 }

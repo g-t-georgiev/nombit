@@ -133,6 +133,13 @@ export const SCATTER_CHASE_LEVELS_5_PLUS: readonly ScatterChaseSchedule[] = [
  */
 export const FRIGHTENED_FLASH_TOGGLE_FRAMES = 14;
 
+/**
+ * Game frames each of the enemies' two body drawings (the skirt) shows before the other one, as
+ * the arcade alternates sprites on a frame count. Estimate: no published source gives it, and it
+ * hasn't been measured on footage yet.
+ */
+export const ENEMY_BODY_FRAMES = 8;
+
 /** Bonus fruit names; which one a level shows is in LEVEL_TABLE (levelTable.ts). */
 export type FruitName =
   | "Cherry"

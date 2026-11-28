@@ -2,9 +2,9 @@
 // Writes the default skin as Game Studio 2D's tools write a skin, for the Studio to test against:
 //   vp run skin:export [-- <out dir>]          (default: exports/default-skin/)
 //
-//   default-sprites.png                the sheet's image
-//   default-sprites.sheet.json         kind "spritesheet"
-//   default-animations.animation.json  kind "animation"
+//   default-sprites.png         the sheet's image
+//   default-sprites.sheet.json  kind "spritesheet": its sprites named by the art tools' frame
+//                               naming ("player.move.left/0"...), so the clips come from the names
 //
 // The default skin is drawn with the Canvas API (src/game/render/defaultSkin.ts), so this bakes it
 // in Chromium (Playwright's, as the e2e tests use): a dev server serves the game's modules, the
@@ -14,8 +14,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite-plus";
-import { validateAnimation, validateSpriteSheet } from "../src/assets/contracts";
-import type { AnimationAsset, SpriteSheetAsset } from "../src/assets/contracts";
+import { type SpriteSheetAsset, validateSpriteSheet } from "../src/assets/contracts";
+import { clipsFromSpriteNames } from "../src/assets/Clip";
+import { REQUIRED_CLIPS } from "../src/assets/skin";
 
 const outDir = resolve(process.argv.slice(2).find((a) => a !== "--") ?? "exports/default-skin");
 
@@ -35,20 +36,20 @@ try {
     const { bakeDefaultSkin } = (await import(/* @vite-ignore */ path)) as {
       bakeDefaultSkin: () => {
         sheet: unknown;
-        animation: unknown;
         image: HTMLCanvasElement;
       };
     };
     await document.fonts.ready;
-    const { sheet, animation, image } = bakeDefaultSkin();
-    return { sheet, animation, png: image.toDataURL("image/png") };
+    const { sheet, image } = bakeDefaultSkin();
+    return { sheet, png: image.toDataURL("image/png") };
   });
 
   const sheet = baked.sheet as SpriteSheetAsset;
-  const animation = baked.animation as AnimationAsset;
   const problems = [
     ...validateSpriteSheet(sheet).errors,
-    ...validateAnimation(animation, Object.keys(sheet.frames)).errors,
+    ...REQUIRED_CLIPS.filter((c) => !clipsFromSpriteNames(Object.keys(sheet.frames)).has(c)).map(
+      (c) => `no sprites for the clip ${c}`
+    ),
   ];
   if (problems.length > 0)
     throw new Error(`The baked skin isn't valid:\n- ${problems.join("\n- ")}`);
@@ -57,13 +58,9 @@ try {
   const png = Buffer.from(baked.png.replace(/^data:image\/png;base64,/, ""), "base64");
   writeFileSync(join(outDir, sheet.image), png);
   writeFileSync(join(outDir, `${sheet.id}.sheet.json`), `${JSON.stringify(sheet, null, 2)}\n`);
-  writeFileSync(
-    join(outDir, `${animation.id}.animation.json`),
-    `${JSON.stringify(animation, null, 2)}\n`
-  );
   console.log(
     `Wrote ${outDir}: ${sheet.image} (${sheet.width}×${sheet.height}, ${Object.keys(sheet.frames).length} sprites), ` +
-      `${sheet.id}.sheet.json, ${animation.id}.animation.json (${Object.keys(animation.clips).length} clips)`
+      `${sheet.id}.sheet.json (gives all ${REQUIRED_CLIPS.length} required clips by name)`
   );
 } finally {
   await browser.close();

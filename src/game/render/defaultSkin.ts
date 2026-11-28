@@ -1,19 +1,20 @@
 /**
  * The default skin: the game's original look, drawn with the Canvas API once at start-up into a
- * sprite sheet, with an animation file over it, both in the Studio's contracts. Everything on the
- * canvas is then drawn from sprites, so a skin made in the Studio (Pixel, Packer) replaces any of
- * these clips without code changes; what it lacks still comes from here.
+ * sprite sheet in the Studio's contract. Its sprites are named by the art tools' frame naming
+ * ("player.move.left/0", "/1", "/2"; a one-frame clip is a sprite with exactly its name), so the
+ * game finds its clips by name in it as in any sheet from Packer or Pixel. Everything on the
+ * canvas is drawn from sprites; a skin made in the Studio replaces any of these clips without code
+ * changes, and what it lacks still comes from here.
  *
  * The sprites are drawn in canvas units (2 per sim pixel) at 2 or 3 sheet pixels each (see
  * sheetPxPerUnit), so the sheet's `scale` (sheet pixels per art pixel, a sim pixel) is 4 or 6. They
  * are the size the game draws them, so the renderer places them 1:1.
  */
-import type { AnimationAsset, AnimationClip, SpriteSheetAsset } from "../../assets/contracts";
+import type { SpriteSheetAsset } from "../../assets/contracts";
 import { CLIP } from "../../assets/skin";
 import type { SkinRegistry } from "../../assets/SkinRegistry";
 import type { Direction, EnemyType, GameSettings } from "../../types";
 import {
-  ARCADE_REFRESH_HZ,
   ENEMY_DRAW_SCALE,
   FRUIT_CATALOG,
   FRUIT_FONT_PX,
@@ -26,7 +27,6 @@ import { enemyBodyColor, frightenedColors } from "../accessibility";
 import { FIRST_INTERMISSION_SCRIPT } from "../intermissions/FirstIntermission";
 
 export const DEFAULT_SHEET_ID = "default-sprites";
-export const DEFAULT_ANIMATION_ID = "default-animations";
 
 /**
  * Sheet pixels per canvas unit: 2 by default; 3 on screens with more device pixels, where the
@@ -35,11 +35,15 @@ export const DEFAULT_ANIMATION_ID = "default-animations";
 export function sheetPxPerUnit(devicePixelRatio = 1): number {
   return Math.min(3, Math.max(2, Math.ceil(devicePixelRatio * 1.5)));
 }
-/** The enemies' skirt: one cycle every 1/0.15 game frames, in this many drawings. */
-const FEET_FRAMES = 6;
-const FEET_FRAME_LENGTH = 1 / 0.15 / FEET_FRAMES;
-/** The death animation's drawings. */
-const DEATH_FRAMES = 12;
+/**
+ * The enemies' body: two drawings, the skirt one way and the other (as the arcade's two sprites),
+ * shown ENEMY_BODY_FRAMES game frames each (see clipTiming).
+ */
+const BODY_DRAWINGS = 2;
+/** Where the skirt's wave is in each body drawing (0 to 1 of its cycle). */
+const SKIRT = [0.25, 0.75];
+/** The death's drawings, spread over the death phase's frames. */
+const DEATH_DRAWINGS = 12;
 
 const DIRECTIONS: Direction[] = ["LEFT", "RIGHT", "UP", "DOWN"];
 const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
@@ -133,19 +137,11 @@ interface Drawing {
   draw: (ctx: CanvasRenderingContext2D) => void;
 }
 
-/** Each frame lasts this many game frames (the sheet's timing is the arcade's 60.606 Hz). */
-const timed = (sprites: string[], frames: number): AnimationClip => ({
-  frames: sprites.map((sprite) => ({ sprite, frames })),
-});
-const still = (sprite: string): AnimationClip => ({ frames: [{ sprite, ms: 1000 }] });
-
-/** The drawings and the clips over them. */
-function defaultSkinParts(): { drawings: Drawing[]; clips: Record<string, AnimationClip> } {
+/** The drawings, named by the art tools' frame naming: "<clip>/<n>", or the clip's name alone. */
+function defaultSkinDrawings(): Drawing[] {
   const drawings: Drawing[] = [];
-  const clips: Record<string, AnimationClip> = {};
   const add = (name: string, size: number, draw: Drawing["draw"]) => {
     drawings.push({ name, size, draw });
-    return name;
   };
   const scaled = (scale: number, rotation: number, draw: Drawing["draw"]): Drawing["draw"] => {
     return (ctx) => {
@@ -155,58 +151,52 @@ function defaultSkinParts(): { drawings: Drawing[]; clips: Record<string, Animat
     };
   };
 
-  // The player: three mouth frames per direction, the death, and the intermission's giant
+  // The player: closed, half and wide open per direction, the death, the intermission's giant
   for (const dir of DIRECTIONS) {
-    const frames = ([0, 1, 2] as const).map((mouth) =>
+    for (const mouth of [0, 1, 2] as const) {
       add(
-        `player/${dir.toLowerCase()}/${mouth}`,
+        `${CLIP.playerMove(dir)}/${mouth}`,
         28,
         scaled(PLAYER_DRAW_SCALE, ROTATION[dir], (ctx) => drawPlayerBody(ctx, mouth))
-      )
-    );
-    clips[CLIP.playerMove(dir)] = { frames: frames.map((sprite) => ({ sprite, ms: 100 })) };
+      );
+    }
   }
   const giant = FIRST_INTERMISSION_SCRIPT.giantPlayer.size;
   for (const dir of ["LEFT", "RIGHT"] as const) {
-    const frames = ([0, 1, 2] as const).map((mouth) =>
+    for (const mouth of [0, 1, 2] as const) {
       add(
-        `player/giant/${dir.toLowerCase()}/${mouth}`,
+        `${CLIP.playerGiant(dir)}/${mouth}`,
         Math.ceil(28 * giant),
         scaled(PLAYER_DRAW_SCALE * giant, ROTATION[dir], (ctx) => drawPlayerBody(ctx, mouth))
-      )
-    );
-    clips[CLIP.playerGiant(dir)] = { frames: frames.map((sprite) => ({ sprite, ms: 100 })) };
+      );
+    }
   }
-  const death = Array.from({ length: DEATH_FRAMES }, (_, i) =>
+  for (let i = 0; i < DEATH_DRAWINGS; i++) {
     add(
-      `player/death/${i}`,
+      `${CLIP.playerDeath}/${i}`,
       28,
-      scaled(PLAYER_DRAW_SCALE, 0, (ctx) => drawPlayerDeath(ctx, i / DEATH_FRAMES))
-    )
-  );
-  clips[CLIP.playerDeath] = { ...timed(death, 8), playback: "once" };
+      scaled(PLAYER_DRAW_SCALE, 0, (ctx) => drawPlayerDeath(ctx, i / DEATH_DRAWINGS))
+    );
+  }
 
   // The enemies, in both palettes: each one's colors looking four ways, the frightened looks
-  // and the eyes
-  const feet = (i: number) => i / FEET_FRAMES;
+  // (two body drawings each, the skirt one way and the other), and the eyes
   for (const colorblind of [false, true]) {
     const settings = { colorblindPalette: colorblind } as GameSettings;
-    const suffix = colorblind ? ".colorblind" : "";
-    const tag = colorblind ? "colorblind/" : "";
+    const variant = colorblind ? ".colorblind" : "";
     for (const type of ENEMIES) {
       const color = enemyBodyColor(type, settings);
       for (const dir of DIRECTIONS) {
-        const frames = Array.from({ length: FEET_FRAMES }, (_, i) =>
+        for (let i = 0; i < BODY_DRAWINGS; i++) {
           add(
-            `enemy/${tag}${type.toLowerCase()}/${dir.toLowerCase()}/${i}`,
+            `${CLIP.enemyMove(type, dir)}${variant}/${i}`,
             38,
             scaled(ENEMY_DRAW_SCALE, 0, (ctx) => {
-              drawEnemyBody(ctx, color, feet(i));
+              drawEnemyBody(ctx, color, SKIRT[i]);
               drawEnemyEyes(ctx, dir);
             })
-          )
-        );
-        clips[CLIP.enemyMove(type, dir) + suffix] = timed(frames, FEET_FRAME_LENGTH);
+          );
+        }
       }
     }
     const fright = frightenedColors(settings);
@@ -216,12 +206,12 @@ function defaultSkinParts(): { drawings: Drawing[]; clips: Record<string, Animat
       [CLIP.enemyFrightenedEnding, fright.body, fright.face, true],
     ];
     for (const [clip, body, face, outlined] of looks) {
-      const frames = Array.from({ length: FEET_FRAMES }, (_, i) =>
+      for (let i = 0; i < BODY_DRAWINGS; i++) {
         add(
-          `${clip.replace(/\./g, "/")}/${tag}${i}`,
+          `${clip}${variant}/${i}`,
           38,
           scaled(ENEMY_DRAW_SCALE, 0, (ctx) => {
-            drawEnemyBody(ctx, body, feet(i));
+            drawEnemyBody(ctx, body, SKIRT[i]);
             if (outlined) {
               // Reduced flashing: a steady white outline instead of the white flash
               ctx.strokeStyle = "#ffffff";
@@ -230,44 +220,37 @@ function defaultSkinParts(): { drawings: Drawing[]; clips: Record<string, Animat
             }
             drawFrightenedFace(ctx, face);
           })
-        )
-      );
-      clips[clip + suffix] = timed(frames, FEET_FRAME_LENGTH);
+        );
+      }
     }
   }
   for (const dir of DIRECTIONS) {
-    clips[CLIP.enemyEyes(dir)] = still(
-      add(
-        `enemy/eyes/${dir.toLowerCase()}`,
-        38,
-        scaled(ENEMY_DRAW_SCALE, 0, (ctx) => drawEnemyEyes(ctx, dir))
-      )
+    add(
+      CLIP.enemyEyes(dir),
+      38,
+      scaled(ENEMY_DRAW_SCALE, 0, (ctx) => drawEnemyEyes(ctx, dir))
     );
   }
 
   // The fruit (its emoji), and a spare life for the HUD
   for (const name of Object.keys(FRUIT_CATALOG) as FruitName[]) {
-    clips[CLIP.fruit(name)] = still(
-      add(`fruit/${name.toLowerCase()}`, 40, (ctx) => {
-        ctx.font = `${FRUIT_FONT_PX}px monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(FRUIT_CATALOG[name].symbol, 0, 0);
-      })
-    );
+    add(CLIP.fruit(name), 40, (ctx) => {
+      ctx.font = `${FRUIT_FONT_PX}px monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(FRUIT_CATALOG[name].symbol, 0, 0);
+    });
   }
-  clips[CLIP.life] = still(
-    add("life", 28, (ctx) => {
-      ctx.fillStyle = "#ffff00";
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, TILE_SIZE * 0.8, Math.PI + 0.6, Math.PI - 0.6);
-      ctx.closePath();
-      ctx.fill();
-    })
-  );
+  add(CLIP.life, 28, (ctx) => {
+    ctx.fillStyle = "#ffff00";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, TILE_SIZE * 0.8, Math.PI + 0.6, Math.PI - 0.6);
+    ctx.closePath();
+    ctx.fill();
+  });
 
-  return { drawings, clips };
+  return drawings;
 }
 
 /** Places the cells in rows (the tallest first), within `maxWidth` sheet pixels. */
@@ -307,19 +290,15 @@ const pageCanvas: CanvasFactory = (width, height) => {
   return canvas;
 };
 
-/**
- * Draws the default skin and returns its sheet (with the drawn image) and animation, in the
- * Studio's contracts.
- */
+/** Draws the default skin and returns its sheet (in the Studio's contract) and the drawn image. */
 export function bakeDefaultSkin(
   makeCanvas: CanvasFactory = pageCanvas,
   pxPerUnit = 2
 ): {
   sheet: SpriteSheetAsset;
   image: HTMLCanvasElement | OffscreenCanvas;
-  animation: AnimationAsset;
 } {
-  const { drawings, clips } = defaultSkinParts();
+  const drawings = defaultSkinDrawings();
   const { places, width, height } = pack(drawings, 512 * pxPerUnit, pxPerUnit);
   const image = makeCanvas(width, height);
   const ctx = image.getContext("2d") as CanvasRenderingContext2D;
@@ -349,15 +328,6 @@ export function bakeDefaultSkin(
       frames,
     },
     image,
-    animation: {
-      version: 1,
-      kind: "animation",
-      id: DEFAULT_ANIMATION_ID,
-      name: "Default animations",
-      sheet: DEFAULT_SHEET_ID,
-      timing: { fpsBasis: ARCADE_REFRESH_HZ },
-      clips,
-    },
   };
 }
 
@@ -371,7 +341,6 @@ export function installDefaultSkin(
   pxPerUnit = 2
 ): void {
   if (registry.hasAsset(DEFAULT_SHEET_ID)) return;
-  const { sheet, image, animation } = bakeDefaultSkin(makeCanvas, pxPerUnit);
-  registry.addSheet(sheet, image);
-  registry.addAnimation(animation, { underneath: true });
+  const { sheet, image } = bakeDefaultSkin(makeCanvas, pxPerUnit);
+  registry.addSheet(sheet, image, { underneath: true });
 }
