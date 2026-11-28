@@ -10,11 +10,6 @@ interface DebugPanelProps {
   runner: GameRunner | undefined;
   /** Redraw and refresh the HUD after a change (the game is held while the Lab is open). */
   onChange: () => void;
-  /** Clip actions shared with the Practice tab: save the last seconds for a bug report. */
-  clips?: {
-    copyLink: (seconds: number) => Promise<string>;
-    download: (seconds: number) => void;
-  };
 }
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -39,14 +34,13 @@ const Button: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({
 /**
  * The one Debug panel (plan M6): every debugging and measuring tool in one place. The debug
  * overlay and its layers, pause and frame stepping, the measurements (speeds against the table,
- * tick rate, input latency), the diagnostics rules (and their live console while playing), and
- * saving a clip for a bug report. The Lab holds the game while open, so live numbers are the
+ * tick rate, input latency), and the diagnostics rules (and their live console while playing).
+ * Clips for a bug report are in the Practice tab. The Lab holds the game while open, so live numbers are the
  * ones measured during play.
  */
-export const DebugPanel: React.FC<DebugPanelProps> = ({ engine, runner, onChange, clips }) => {
+export const DebugPanel: React.FC<DebugPanelProps> = ({ engine, runner, onChange }) => {
   const settings = useEngineSettings(engine);
   const [, rerender] = useState(0);
-  const [clipStatus, setClipStatus] = useState("");
   const update = () => {
     rerender((n) => n + 1);
     onChange();
@@ -222,32 +216,6 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({ engine, runner, onChange
           </Button>
         )}
       </Section>
-
-      {clips && (
-        <Section title="Bug report">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              onClick={() => {
-                clips.download(20);
-                setClipStatus("downloaded the last 20 s");
-              }}
-            >
-              Download last 20 s
-            </Button>
-            <Button
-              onClick={() => {
-                clips
-                  .copyLink(20)
-                  .then(setClipStatus)
-                  .catch(() => setClipStatus("could not copy the link"));
-              }}
-            >
-              Copy link to last 20 s
-            </Button>
-            <span className="text-neutral-400">{clipStatus}</span>
-          </div>
-        </Section>
-      )}
     </div>
   );
 };

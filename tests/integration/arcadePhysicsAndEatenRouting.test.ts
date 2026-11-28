@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { TILE_SIZE } from "../../src/game/constants";
-import { Ghost } from "../../src/core/Ghost";
+import { Enemy } from "../../src/core/Enemy";
 import { MovementController } from "../../src/controllers/MovementController";
 import { getMazeData } from "../../src/game/mazes";
 import { actorsDiagnostics } from "../../src/diagnostics/actorData";
 
 describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () => {
-  it("should trigger collision only when Pac-Man and Ghost occupy the exact same integer tile", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+  it("should trigger collision only when the player and Enemy occupy the exact same integer tile", () => {
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
-    // Place Pac-Man at tile (10, 11)
-    engine.pacman.x = 10 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.y = 11 * TILE_SIZE + TILE_SIZE / 2;
+    // Place the player at tile (10, 11)
+    engine.player.x = 10 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.y = 11 * TILE_SIZE + TILE_SIZE / 2;
 
     // Place Blinky at adjacent tile (11, 11). One frame moves him at most 2 px, so he stays in col 11.
     blinky.x = 11 * TILE_SIZE + 4;
@@ -26,8 +26,8 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
 
     engine.update();
 
-    // Since they occupy different integer tiles (10 vs 11), Pac-Man must NOT die!
-    expect(engine.pacman.isDying).toBe(false);
+    // Since they occupy different integer tiles (10 vs 11), the player must NOT die!
+    expect(engine.player.isDying).toBe(false);
     expect(engine.playState).toBe("PLAYING");
 
     // Now place Blinky in the exact same integer tile (10, 11)
@@ -36,25 +36,25 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
 
     engine.update();
 
-    // Now occupying same integer tile: Pac-Man dies (the freeze before the animation)
+    // Now occupying same integer tile: the player dies (the freeze before the animation)
     expect(engine.phase).toBe("DEATH_FREEZE");
     expect(engine.playState).toBe("DYING");
   });
 
   it("should replicate the authentic arcade pass-through glitch when crossing boundaries on the same frame", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
-    // Pac-Man at tile 10 moving RIGHT towards tile 11 (at the right edge of tile 10)
-    engine.pacman.x = 10 * TILE_SIZE + TILE_SIZE - 1;
-    engine.pacman.y = 11 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.dir = "RIGHT";
-    engine.pacman.nextDir = "RIGHT";
+    // The player at tile 10 moving RIGHT towards tile 11 (at the right edge of tile 10)
+    engine.player.x = 10 * TILE_SIZE + TILE_SIZE - 1;
+    engine.player.y = 11 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.dir = "RIGHT";
+    engine.player.nextDir = "RIGHT";
 
     // Blinky at tile 11 moving LEFT towards tile 10 (at the left edge of tile 11)
     blinky.x = 11 * TILE_SIZE;
@@ -64,79 +64,79 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     blinky.lastOccupiedTile = { col: 11, row: 11 };
 
     // Before update: tile 10 vs tile 11
-    expect(engine.pacman.tileCoord.col).toBe(10);
+    expect(engine.player.tileCoord.col).toBe(10);
     expect(blinky.tileCoord.col).toBe(11);
 
-    // Update 1 frame: Pac-Man steps into tile 11, Blinky steps into tile 10
+    // Update 1 frame: the player steps into tile 11, Blinky steps into tile 10
     // Because they cross each other across the tile boundary, neither occupies the same integer tile!
     engine.update();
 
-    // Pac-Man is now in tile 11 (or beyond) and Blinky is in tile 10 (or before)
-    expect(engine.pacman.isDying).toBe(false);
+    // The player is now in tile 11 (or beyond) and Blinky is in tile 10 (or before)
+    expect(engine.player.isDying).toBe(false);
     expect(engine.playState).toBe("PLAYING");
   });
 
-  it("should freeze Pac-Man movement for 1 frame when eating a normal dot", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+  it("should freeze the player movement for 1 frame when eating a normal dot", () => {
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     // Set dot at (10, 11)
     engine.maze.tiles[11][10] = "DOT";
-    engine.pacman.x = 10 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.y = 11 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.dir = "LEFT";
+    engine.player.x = 10 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.y = 11 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.dir = "LEFT";
 
     // Run collision check by updating
     engine.update();
 
     // Dot eaten: eatingFreezeFrames set to 1
-    expect(engine.pacman.eatingFreezeFrames).toBe(1);
+    expect(engine.player.eatingFreezeFrames).toBe(1);
 
-    const prevX = engine.pacman.x;
-    // Next update: freeze consumes the frame without advancing Pac-Man
+    const prevX = engine.player.x;
+    // Next update: freeze consumes the frame without advancing the player
     engine.update();
-    expect(engine.pacman.x).toBe(prevX);
-    expect(engine.pacman.eatingFreezeFrames).toBe(0);
+    expect(engine.player.x).toBe(prevX);
+    expect(engine.player.eatingFreezeFrames).toBe(0);
   });
 
-  it("should freeze Pac-Man movement for 3 frames when eating an energizer", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+  it("should freeze the player movement for 3 frames when eating an energizer", () => {
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     // Set energizer at (10, 11)
     engine.maze.tiles[11][10] = "ENERGIZER";
-    engine.pacman.x = 10 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.y = 11 * TILE_SIZE + TILE_SIZE / 2;
-    engine.pacman.dir = "LEFT";
+    engine.player.x = 10 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.y = 11 * TILE_SIZE + TILE_SIZE / 2;
+    engine.player.dir = "LEFT";
 
     // Run collision check
     engine.update();
 
     // Energizer eaten: eatingFreezeFrames set to 3
-    expect(engine.pacman.eatingFreezeFrames).toBe(3);
+    expect(engine.player.eatingFreezeFrames).toBe(3);
 
-    const prevX = engine.pacman.x;
+    const prevX = engine.player.x;
     // 3 consecutive frames must freeze movement
     engine.update();
-    expect(engine.pacman.x).toBe(prevX);
-    expect(engine.pacman.eatingFreezeFrames).toBe(2);
+    expect(engine.player.x).toBe(prevX);
+    expect(engine.player.eatingFreezeFrames).toBe(2);
 
     engine.update();
-    expect(engine.pacman.x).toBe(prevX);
-    expect(engine.pacman.eatingFreezeFrames).toBe(1);
+    expect(engine.player.x).toBe(prevX);
+    expect(engine.player.eatingFreezeFrames).toBe(1);
 
     engine.update();
-    expect(engine.pacman.x).toBe(prevX);
-    expect(engine.pacman.eatingFreezeFrames).toBe(0);
+    expect(engine.player.x).toBe(prevX);
+    expect(engine.player.eatingFreezeFrames).toBe(0);
   });
 
   it("should guide eaten Blinky eyes through the door seam into Pinky's slot and revive", () => {
     const movement = new MovementController();
 
     // Blinky reaches doorstep at (13, 14) as EATEN eyes
-    const blinky = new Ghost(
+    const blinky = new Enemy(
       "BLINKY",
       13 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
@@ -162,7 +162,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     const movement = new MovementController();
 
     // Inky reaches doorstep at (13, 14) as EATEN eyes
-    const inky = new Ghost(
+    const inky = new Enemy(
       "INKY",
       13 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
@@ -187,7 +187,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     const movement = new MovementController();
 
     // Clyde reaches doorstep at (14, 14) as EATEN eyes
-    const clyde = new Ghost(
+    const clyde = new Enemy(
       "CLYDE",
       14 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
@@ -209,33 +209,33 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
   });
 
   it("should define dual-candidate starting coordinates for all actors and bonus fruit in maze data", () => {
-    const maze = getMazeData("PACMAN", 1);
+    const maze = getMazeData();
 
-    expect(maze.pacmanSpawn.candidates).toEqual([
+    expect(maze.playerSpawn.candidates).toEqual([
       { col: 13, row: 26 },
       { col: 14, row: 26 },
     ]);
 
-    expect(maze.ghostSpawns.BLINKY.candidates).toEqual([
+    expect(maze.enemySpawns.BLINKY.candidates).toEqual([
       { col: 13, row: 14 },
       { col: 14, row: 14 },
     ]);
-    expect(maze.ghostSpawns.BLINKY.respawnSlot).toEqual([
+    expect(maze.enemySpawns.BLINKY.respawnSlot).toEqual([
       { col: 13, row: 17 },
       { col: 14, row: 17 },
     ]);
 
-    expect(maze.ghostSpawns.PINKY.candidates).toEqual([
+    expect(maze.enemySpawns.PINKY.candidates).toEqual([
       { col: 13, row: 17 },
       { col: 14, row: 17 },
     ]);
 
-    expect(maze.ghostSpawns.INKY.candidates).toEqual([
+    expect(maze.enemySpawns.INKY.candidates).toEqual([
       { col: 11, row: 17 },
       { col: 12, row: 17 },
     ]);
 
-    expect(maze.ghostSpawns.CLYDE.candidates).toEqual([
+    expect(maze.enemySpawns.CLYDE.candidates).toEqual([
       { col: 15, row: 17 },
       { col: 16, row: 17 },
     ]);
@@ -247,15 +247,15 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
   });
 
   it("should evaluate updated diagnostic rules and include tile coords and freeze frames in telemetry", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     const diagData = actorsDiagnostics(engine);
-    // Pac-Man and Blinky start on the 13/14 seam (x = 112), which is in col 14
-    expect(diagData.pacman.tileCol).toBe(14);
-    expect(diagData.pacman.tileRow).toBe(26);
-    expect(diagData.pacman.eatingFreezeFrames).toBe(0);
+    // The player and Blinky start on the 13/14 seam (x = 112), which is in col 14
+    expect(diagData.player.tileCol).toBe(14);
+    expect(diagData.player.tileRow).toBe(26);
+    expect(diagData.player.eatingFreezeFrames).toBe(0);
     expect(diagData.blinky.tileCol).toBe(14);
     expect(diagData.blinky.tileRow).toBe(14);
     expect(diagData.blinky.enteringHousePhase).toBe("NONE");
@@ -268,12 +268,12 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
   });
 
   it("eaten Inky and Clyde target their own slots in the house from the doorstep", () => {
-    const engine = new GameEngine("PACMAN", 0);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(0);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     // 1. INKY eaten eyes at doorstep (col 14, row 14)
-    const inky = engine.ghosts.INKY;
+    const inky = engine.enemies.INKY;
     inky.location = "ACTIVE";
     inky.location = "EYES";
     inky.x = 14 * TILE_SIZE + TILE_SIZE / 2;
@@ -281,26 +281,26 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     inky.enteringHousePhase = "NONE";
 
     // Target calculation should return Inky's designated slot (11, 17)
-    inky.target = engine.ghostAiController.calculateTarget(
+    inky.target = engine.enemyAiController.calculateTarget(
       inky,
-      engine.pacman,
-      engine.ghosts.BLINKY,
+      engine.player,
+      engine.enemies.BLINKY,
       engine.maze
     );
     expect(inky.target).toEqual({ col: 11, row: 17 });
 
     // 2. CLYDE eaten eyes at doorstep (col 13, row 14)
-    const clyde = engine.ghosts.CLYDE;
+    const clyde = engine.enemies.CLYDE;
     clyde.location = "ACTIVE";
     clyde.location = "EYES";
     clyde.x = 13 * TILE_SIZE + TILE_SIZE / 2;
     clyde.y = 14 * TILE_SIZE + TILE_SIZE / 2;
     clyde.enteringHousePhase = "NONE";
 
-    clyde.target = engine.ghostAiController.calculateTarget(
+    clyde.target = engine.enemyAiController.calculateTarget(
       clyde,
-      engine.pacman,
-      engine.ghosts.BLINKY,
+      engine.player,
+      engine.enemies.BLINKY,
       engine.maze
     );
     expect(clyde.target).toEqual({ col: 15, row: 17 });

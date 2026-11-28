@@ -17,13 +17,13 @@ export interface LevelRow {
   speeds: LevelSpeedConfig;
   /** Dots left when Blinky becomes Elroy 1 (Elroy 2 at half). */
   elroy1Dots: number;
-  /** Frightened time in seconds (0: an energizer only reverses the ghosts). */
+  /** Frightened time in seconds (0: an energizer only reverses the enemies). */
   frightSeconds: number;
   /** White flashes before frightened ends. */
   flashes: number;
-  /** Personal dot limits in the ghost house (Dossier "Home Sweet Home"). */
+  /** Personal dot limits in the enemy house (Dossier "Home Sweet Home"). */
   houseDotLimits: { PINKY: number; INKY: number; CLYDE: number };
-  /** Seconds without a dot before the preferred ghost is forced out. */
+  /** Seconds without a dot before the preferred enemy is forced out. */
   houseIdleSeconds: number;
   schedule: readonly ScatterChaseSchedule[];
 }
@@ -33,14 +33,14 @@ const L2 = SCATTER_CHASE_LEVELS_2_TO_4;
 const L5 = SCATTER_CHASE_LEVELS_5_PLUS;
 
 /**
- * One row: level, fruit, then Table A.1's speeds (Pac-Man, Pac-Man frightened, ghost, ghost
- * tunnel, ghost frightened, Elroy 1, Elroy 2), Elroy 1 dots, frightened seconds, flashes, then
+ * One row: level, fruit, then Table A.1's speeds (the player, the player frightened, enemy, enemy
+ * tunnel, enemy frightened, Elroy 1, Elroy 2), Elroy 1 dots, frightened seconds, flashes, then
  * house dot limits (Pinky, Inky, Clyde), idle seconds and the scatter/chase schedule.
  */
 function row(
   level: number,
   fruit: FruitName,
-  [pacmanNormal, pacmanFright, ghostNormal, ghostTunnel, ghostFrightened, elroy1, elroy2]: number[],
+  [playerNormal, playerFright, enemyNormal, enemyTunnel, enemyFrightened, elroy1, elroy2]: number[],
   elroy1Dots: number,
   frightSeconds: number,
   flashes: number,
@@ -52,11 +52,11 @@ function row(
     level,
     fruit,
     speeds: {
-      pacmanNormal,
-      pacmanFright,
-      ghostNormal,
-      ghostTunnel,
-      ghostFrightened,
+      playerNormal,
+      playerFright,
+      enemyNormal,
+      enemyTunnel,
+      enemyFrightened,
       elroy1,
       elroy2,
     },
@@ -123,7 +123,7 @@ export function getFruitDataPerLevel(level: number): FruitInfo {
   return FRUIT_CATALOG[levelRow(level).fruit];
 }
 
-/** Frightened time on a level, in frames (0: an energizer only reverses the ghosts). */
+/** Frightened time on a level, in frames (0: an energizer only reverses the enemies). */
 export function getFrightenedDuration(level: number): number {
   return levelRow(level).frightSeconds * SIM_FPS;
 }

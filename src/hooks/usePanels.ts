@@ -18,12 +18,10 @@ export function usePanels(
   /** The Lab panel (Learn / Practice / Debug tabs), or null when closed. */
   const [lab, setLab] = useState<LabTab | null>(null);
   const [showRestartPanel, setShowRestartPanel] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
   const [showHighScores, setShowHighScores] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
 
-  const anyPanelOpen =
-    lab !== null || showRestartPanel || showMenu || showHighScores || showOptions;
+  const anyPanelOpen = lab !== null || showRestartPanel || showHighScores || showOptions;
   // The keyboard handler is registered once: it reads these through refs
   const anyPanelOpenRef = useRef(anyPanelOpen);
   anyPanelOpenRef.current = anyPanelOpen;
@@ -44,7 +42,6 @@ export function usePanels(
   const closeAllPanels = () => {
     closeLab();
     setShowRestartPanel(false);
-    setShowMenu(false);
     setShowHighScores(false);
     setShowOptions(false);
   };
@@ -85,8 +82,6 @@ export function usePanels(
     setLab,
     showRestartPanel,
     setShowRestartPanel,
-    showMenu,
-    setShowMenu,
     showHighScores,
     setShowHighScores,
     showOptions,

@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
-import { GhostAiController } from "../../src/controllers/GhostAiController";
+import { EnemyAiController } from "../../src/controllers/EnemyAiController";
 import { HouseController, getHouseIdleLimit } from "../../src/controllers/HouseController";
-import { Ghost } from "../../src/core/Ghost";
-import { Pacman } from "../../src/core/Pacman";
+import { Enemy } from "../../src/core/Enemy";
+import { Player } from "../../src/core/Player";
 import { getMazeData } from "../../src/game/mazes";
 import { applyRulesPreset } from "../../src/game/presets";
 import { levelRow } from "../../src/game/levelTable";
 import { PHASE_FRAMES } from "../../src/game/RoundSequencer";
 import { EXTRA_LIFE_SCORE, SIM_FPS, TILE_SIZE } from "../../src/game/constants";
 import { getPixelStepsThisFrame } from "../../src/game/speedMasks";
-import type { Direction, GhostType } from "../../src/types";
+import type { Direction, EnemyType } from "../../src/types";
 import { playHashes, playing, randomInput } from "../helpers";
 
 /**
@@ -35,7 +35,7 @@ describe("Regression: determinism and saved state", () => {
   it("a game saved mid-play and loaded elsewhere continues identically", () => {
     const first = playing(2);
     playHashes(first, 400, randomInput(12, 16));
-    const second = new AgentDriver(new GameEngine("PACMAN", 0));
+    const second = new AgentDriver(new GameEngine(0));
     second.load(first.save());
     expect(playHashes(second, 600, randomInput(13, 16))).toEqual(
       playHashes(first, 600, randomInput(13, 16))
@@ -86,83 +86,83 @@ describe("Regression: speeds (16-frame step masks)", () => {
     }
   });
 
-  it("Pac-Man is faster than the ghosts until level 21, slower from it", () => {
+  it("The player is faster than the enemies until level 21, slower from it", () => {
     for (const level of [1, 2, 5, 20]) {
       const s = levelRow(level).speeds;
-      expect(s.pacmanNormal, `level ${level}`).toBeGreaterThan(s.ghostNormal);
+      expect(s.playerNormal, `level ${level}`).toBeGreaterThan(s.enemyNormal);
     }
     const s21 = levelRow(21).speeds;
-    expect(s21.pacmanNormal).toBeLessThan(s21.ghostNormal);
+    expect(s21.playerNormal).toBeLessThan(s21.enemyNormal);
   });
 });
 
-describe("Regression: ghost targeting", () => {
-  const maze = getMazeData("PACMAN", 1);
-  const ghost = (type: GhostType, col: number, row: number) => {
+describe("Regression: enemy targeting", () => {
+  const maze = getMazeData();
+  const enemy = (type: EnemyType, col: number, row: number) => {
     const p = at(col, row);
-    const g = new Ghost(type, p.x, p.y, "LEFT", false);
+    const g = new Enemy(type, p.x, p.y, "LEFT", false);
     g.wave = "CHASE";
     return g;
   };
-  const pacman = (col: number, row: number, dir: Direction) => {
+  const player = (col: number, row: number, dir: Direction) => {
     const p = at(col, row);
-    return new Pacman(p.x, p.y, dir);
+    return new Player(p.x, p.y, dir);
   };
-  const target = (quirks: boolean, g: Ghost, p: Pacman, blinky: Ghost) =>
-    new GhostAiController(quirks).calculateTarget(g, p, blinky, maze);
+  const target = (quirks: boolean, g: Enemy, p: Player, blinky: Enemy) =>
+    new EnemyAiController(quirks).calculateTarget(g, p, blinky, maze);
 
-  it("Blinky targets Pac-Man's tile", () => {
-    const blinky = ghost("BLINKY", 5, 5);
-    expect(target(true, blinky, pacman(14, 20, "LEFT"), blinky)).toEqual({ col: 14, row: 20 });
+  it("Blinky targets the player's tile", () => {
+    const blinky = enemy("BLINKY", 5, 5);
+    expect(target(true, blinky, player(14, 20, "LEFT"), blinky)).toEqual({ col: 14, row: 20 });
   });
 
   it("Pinky targets 4 tiles ahead; facing up, also 4 left with the arcade overflow", () => {
-    const blinky = ghost("BLINKY", 5, 5);
-    const pinky = ghost("PINKY", 5, 6);
-    expect(target(true, pinky, pacman(14, 20, "LEFT"), blinky)).toEqual({ col: 10, row: 20 });
-    expect(target(true, pinky, pacman(14, 20, "UP"), blinky)).toEqual({ col: 10, row: 16 });
-    expect(target(false, pinky, pacman(14, 20, "UP"), blinky)).toEqual({ col: 14, row: 16 });
+    const blinky = enemy("BLINKY", 5, 5);
+    const pinky = enemy("PINKY", 5, 6);
+    expect(target(true, pinky, player(14, 20, "LEFT"), blinky)).toEqual({ col: 10, row: 20 });
+    expect(target(true, pinky, player(14, 20, "UP"), blinky)).toEqual({ col: 10, row: 16 });
+    expect(target(false, pinky, player(14, 20, "UP"), blinky)).toEqual({ col: 14, row: 16 });
   });
 
-  it("Inky doubles the vector from Blinky to 2 tiles ahead of Pac-Man", () => {
+  it("Inky doubles the vector from Blinky to 2 tiles ahead of the player", () => {
     // 2 ahead of (14, 20) facing left = (12, 20); Blinky (10, 18) to (12, 20), doubled = (14, 22)
-    const blinky = ghost("BLINKY", 10, 18);
-    expect(target(true, ghost("INKY", 5, 6), pacman(14, 20, "LEFT"), blinky)).toEqual({
+    const blinky = enemy("BLINKY", 10, 18);
+    expect(target(true, enemy("INKY", 5, 6), player(14, 20, "LEFT"), blinky)).toEqual({
       col: 14,
       row: 22,
     });
   });
 
-  it("the engine's ghost AI follows the rules preset with no copy to sync (O1)", () => {
-    const e = new GameEngine("PACMAN", 0);
+  it("the engine's enemy AI follows the rules preset with no copy to sync (O1)", () => {
+    const e = new GameEngine(0);
     applyRulesPreset(e, "MODERN");
-    expect(e.ghostAiController.emulateRomQuirks).toBe(false);
+    expect(e.enemyAiController.emulateRomQuirks).toBe(false);
     applyRulesPreset(e, "ARCADE");
-    expect(e.ghostAiController.emulateRomQuirks).toBe(true);
+    expect(e.enemyAiController.emulateRomQuirks).toBe(true);
   });
 
   it("Clyde chases from 8 tiles or more, and heads for his corner when closer", () => {
-    const blinky = ghost("BLINKY", 5, 5);
-    expect(target(true, ghost("CLYDE", 1, 20), pacman(14, 20, "LEFT"), blinky)).toEqual({
+    const blinky = enemy("BLINKY", 5, 5);
+    expect(target(true, enemy("CLYDE", 1, 20), player(14, 20, "LEFT"), blinky)).toEqual({
       col: 14,
       row: 20,
     });
-    expect(target(true, ghost("CLYDE", 12, 20), pacman(14, 20, "LEFT"), blinky)).toEqual(
+    expect(target(true, enemy("CLYDE", 12, 20), player(14, 20, "LEFT"), blinky)).toEqual(
       maze.scatterTargets.CLYDE
     );
   });
 });
 
-describe("Regression: ghost house", () => {
-  const houseGhosts = (): Record<GhostType, Ghost> => ({
-    BLINKY: new Ghost("BLINKY", 0, 0, "LEFT", false),
-    PINKY: new Ghost("PINKY", 112, 140, "UP", true),
-    INKY: new Ghost("INKY", 96, 140, "UP", true),
-    CLYDE: new Ghost("CLYDE", 128, 140, "UP", true),
+describe("Regression: enemy house", () => {
+  const houseEnemies = (): Record<EnemyType, Enemy> => ({
+    BLINKY: new Enemy("BLINKY", 0, 0, "LEFT", false),
+    PINKY: new Enemy("PINKY", 112, 140, "UP", true),
+    INKY: new Enemy("INKY", 96, 140, "UP", true),
+    CLYDE: new Enemy("CLYDE", 128, 140, "UP", true),
   });
-  const inside = (g: Record<GhostType, Ghost>) =>
+  const inside = (g: Record<EnemyType, Enemy>) =>
     (["PINKY", "INKY", "CLYDE"] as const).filter((t) => g[t].location === "HOUSE");
-  const eat = (house: HouseController, g: Record<GhostType, Ghost>, dots: number, level = 1) => {
+  const eat = (house: HouseController, g: Record<EnemyType, Enemy>, dots: number, level = 1) => {
     for (let i = 0; i < dots; i++) {
       house.onDotEaten(g);
       house.update(g, level);
@@ -171,7 +171,7 @@ describe("Regression: ghost house", () => {
 
   it("level 1: Pinky at once, Inky after 30 dots, Clyde after 60 more, in that order", () => {
     const house = new HouseController();
-    const g = houseGhosts();
+    const g = houseEnemies();
     house.update(g, 1);
     expect(inside(g)).toEqual(["INKY", "CLYDE"]);
     eat(house, g, 30);
@@ -182,7 +182,7 @@ describe("Regression: ghost house", () => {
 
   it("after a death the global counter releases Pinky at 7 and Inky at 17", () => {
     const house = new HouseController();
-    const g = houseGhosts();
+    const g = houseEnemies();
     house.onLifeLost();
     eat(house, g, 7);
     expect(inside(g)).toEqual(["INKY", "CLYDE"]);
@@ -224,14 +224,14 @@ describe("Regression: scoring and round flow", () => {
   it("a dot is 10, an energizer 50", () => {
     const agent = playing(1);
     const e = agent.engine;
-    agent.scenario({ pacman: { col: 1, row: 8, dir: "RIGHT" } });
+    agent.scenario({ player: { col: 1, row: 8, dir: "RIGHT" } });
     e.maze.tiles[8][1] = "EMPTY"; // his own tile
     e.maze.tiles[8][2] = "DOT";
     e.maze.tiles[8][3] = "ENERGIZER";
     const score = e.score;
-    agent.runUntil((v) => v.pacman.col === 2, 30);
+    agent.runUntil((v) => v.player.col === 2, 30);
     expect(e.score - score).toBe(10);
-    agent.runUntil((v) => v.pacman.col === 3, 30);
+    agent.runUntil((v) => v.player.col === 3, 30);
     expect(e.score - score).toBe(60);
   });
 
@@ -239,8 +239,8 @@ describe("Regression: scoring and round flow", () => {
     expect(EXTRA_LIFE_SCORE).toBe(10000);
   });
 
-  it("eating a ghost holds the game 1 s; a death freezes 1 s before the animation", () => {
-    expect(PHASE_FRAMES.GHOST_EATEN_PAUSE).toBe(SIM_FPS);
+  it("eating an enemy holds the game 1 s; a death freezes 1 s before the animation", () => {
+    expect(PHASE_FRAMES.ENEMY_EATEN_PAUSE).toBe(SIM_FPS);
     expect(PHASE_FRAMES.DEATH_FREEZE).toBe(SIM_FPS);
   });
 });

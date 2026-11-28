@@ -4,17 +4,14 @@ The **agent driver** ([AgentDriver.ts](../../src/agent/AgentDriver.ts)) plays an
 game frame by frame, the way Playwright drives a web page. It is for AI agents, test code, other
 tools and people at the browser console. Every call returns plain JSON.
 
-> **Renamed (2026-11-18):** `scenario({ phase })` replaces `scenario({ playState })`, and
-> `view().lifeFrame` replaces `view().frame`. The old names still work for one more version.
-
 ## Where it runs
 
-- **In the browser (dev builds):** `window.pacmanAgent` wraps the live game. `pause()` holds it
+- **In the browser (dev builds):** `window.gameAgent` wraps the live game. `pause()` holds it
   (the `agent` pause reason); then frames advance only through `step()`, `runUntil()` and
   `trace()`. Steps go through the real runner, so sounds, the HUD and the diagnostics react as in
   play, and the canvas is redrawn after every call. Steps also work while you or a panel hold
   the game; `view().pausedBy` says who does. `resume()` releases only the agent's hold.
-- **Headless (tests, scripts, Node):** `new AgentDriver(new GameEngine("PACMAN", 0))` drives
+- **Headless (tests, scripts, Node):** `new AgentDriver(new GameEngine(0))` drives
   `engine.update()` directly; no browser, no clock. The browser-only calls (`watchReplay`,
   `latency`, `measureTickRate`) throw there.
 
@@ -22,7 +19,7 @@ tools and people at the browser console. Every call returns plain JSON.
 import GameEngine from "./src/game/GameEngine";
 import { AgentDriver } from "./src/agent/AgentDriver";
 
-const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+const agent = new AgentDriver(new GameEngine(0));
 agent.scenario({ level: 1, phase: "PLAYING" });
 agent.input("UP");
 const { events, view } = agent.step(60);
@@ -32,16 +29,17 @@ const { events, view } = agent.step(60);
 
 ### Running
 
-| Call                        | Returns                             | What it does                                                                            |
-| :-------------------------- | :---------------------------------- | :-------------------------------------------------------------------------------------- |
-| `pause()`                   | view                                | Hold the game for the agent (browser). Other holds stay.                                |
-| `resume()`                  | —                                   | Release the agent's hold.                                                               |
-| `setSpeed(x)`               | —                                   | Practice speed of the real-time loop (0.25 = slow motion).                              |
-| `input(dir)`                | view                                | Buffer a direction (`"UP"`, `"DOWN"`, `"LEFT"`, `"RIGHT"`, `"NONE"`), like a key press. |
-| `step(n = 1)`               | `{ frames, events, view }`          | Run exactly `n` frames.                                                                 |
-| `advance(n = 1)`            | —                                   | Run `n` frames without building a result (fast loops).                                  |
-| `runUntil(pred, max = 600)` | `{ reached, frames, events, view }` | Run until `pred(view)` is true, checked after every frame, or `max` frames.             |
-| `trace(n, pick?)`           | array                               | Run `n` frames, recording `pick(view)` (default: the whole view) after each.            |
+| Call                        | Returns                             | What it does                                                                                                                                              |
+| :-------------------------- | :---------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pause()`                   | view                                | Hold the game for the agent (browser). Other holds stay.                                                                                                  |
+| `resume()`                  | —                                   | Release the agent's hold.                                                                                                                                 |
+| `setSpeed(x)`               | —                                   | Practice speed of the real-time loop (0.25 = slow motion).                                                                                                |
+| `playerRules()`             | —                                   | The player's rules (turbo, the targeting quirk, invincibility): during the attract demo or a watched replay, the ones the live game gets back afterwards. |
+| `input(dir)`                | view                                | Buffer a direction (`"UP"`, `"DOWN"`, `"LEFT"`, `"RIGHT"`, `"NONE"`), like a key press.                                                                   |
+| `step(n = 1)`               | `{ frames, events, view }`          | Run exactly `n` frames.                                                                                                                                   |
+| `advance(n = 1)`            | —                                   | Run `n` frames without building a result (fast loops).                                                                                                    |
+| `runUntil(pred, max = 600)` | `{ reached, frames, events, view }` | Run until `pred(view)` is true, checked after every frame, or `max` frames.                                                                               |
+| `trace(n, pick?)`           | array                               | Run `n` frames, recording `pick(view)` (default: the whole view) after each.                                                                              |
 
 ### Setting up
 
@@ -57,8 +55,8 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 | `frightened`             | Start frightened mode, as an energizer would                                                                             |
 | `prngIndex`              | The frightened PRNG's position (0-8191)                                                                                  |
 | `randomSeed`             | Seed of the other random stream (fruit timer)                                                                            |
-| `pacman`                 | `{ col, row, dir? }`: placed on the tile's center                                                                        |
-| `ghosts`                 | `{ BLINKY: { col, row, dir?, location?, frightened? }, ... }`; `location` defaults to `"ACTIVE"`                         |
+| `player`                 | `{ col, row, dir? }`: placed on the tile's center                                                                        |
+| `enemies`                | `{ BLINKY: { col, row, dir?, location?, frightened? }, ... }`; `location` defaults to `"ACTIVE"`                         |
 
 | Call          | Returns     | What it does                                              |
 | :------------ | :---------- | :-------------------------------------------------------- |
@@ -68,12 +66,12 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 
 ### Looking
 
-| Call                  | Returns                                                                                                                                                                                                                                                                                                                                                                                               |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `view()`              | `lifeFrame`, `playState`, `pausedBy`, `phase`, `phaseFramesLeft`, `level`, `score`, `lives`, `dotsRemaining`, `wave`, `waveIndex`, `waveTimer`, `frightenedFrames`, `pacman` (position, tile, `dir`, `nextDir`, `cornerTarget`), `ghosts` (each: position, tile, `dir`, `location`, `mode`, `frightened`, `target`, `elroyStage`, `reversalPrimed`), `house` (counters, idle frames, Elroy suspended) |
-| `events()`            | The sim events since the last call: `DOT_EATEN`, `ENERGIZER_EATEN`, `GHOST_EATEN`, `FRUIT_EATEN`, `PACMAN_DIED`, `EXTRA_LIFE`, `LEVEL_CLEARED`, `GAME_OVER`, `SCORE_CHANGED`, ...                                                                                                                                                                                                                     |
-| `diagnostics(n = 10)` | The invariant rules that have failed, and the last `n` log entries                                                                                                                                                                                                                                                                                                                                    |
-| `debug(layers?)`      | Show (`true`) or hide (`false`) the debug overlay, or switch layers (`{ targets: true }`); returns the layers                                                                                                                                                                                                                                                                                         |
+| Call                  | Returns                                                                                                                                                                                                                                                                                                                                                                                                |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `view()`              | `lifeFrame`, `playState`, `pausedBy`, `phase`, `phaseFramesLeft`, `level`, `score`, `lives`, `dotsRemaining`, `wave`, `waveIndex`, `waveTimer`, `frightenedFrames`, `player` (position, tile, `dir`, `nextDir`, `cornerTarget`), `enemies` (each: position, tile, `dir`, `location`, `mode`, `frightened`, `target`, `elroyStage`, `reversalPrimed`), `house` (counters, idle frames, Elroy suspended) |
+| `events()`            | The sim events since the last call: `DOT_EATEN`, `ENERGIZER_EATEN`, `ENEMY_EATEN`, `FRUIT_EATEN`, `PLAYER_DIED`, `EXTRA_LIFE`, `LEVEL_CLEARED`, `GAME_OVER`, `SCORE_CHANGED`, ...                                                                                                                                                                                                                      |
+| `diagnostics(n = 10)` | The invariant rules that have failed, and the last `n` log entries                                                                                                                                                                                                                                                                                                                                     |
+| `debug(layers?)`      | Show (`true`) or hide (`false`) the debug overlay, or switch layers (`{ decisions: true }`); returns the layers                                                                                                                                                                                                                                                                                        |
 
 ### Replays
 
@@ -103,21 +101,21 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 Set up Elroy, die, and check that he is suspended until Clyde leaves:
 
 ```js run
-const a = pacmanAgent;
+const a = gameAgent;
 a.pause();
 a.scenario({ level: 3, phase: "PLAYING", dotsRemaining: 15 });
 a.step(1); // the stage is worked out each frame
-a.view().ghosts.BLINKY.elroyStage; // 2: 15 dots left is under level 3's Elroy 2 threshold (20)
+a.view().enemies.BLINKY.elroyStage; // 2: 15 dots left is under level 3's Elroy 2 threshold (20)
 
-const b = a.view().ghosts.BLINKY;
-a.scenario({ pacman: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Blinky
+const b = a.view().enemies.BLINKY;
+a.scenario({ player: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Blinky
 a.runUntil((v) => v.phase === "DEATH_FREEZE", 60);
 a.runUntil((v) => v.phase === "PLAYING", 600); // after the death and READY
-a.view().ghosts.BLINKY.elroyStage; // 0: suspended
-a.engine.pacman.invincible = true; // so he doesn't die again while we wait
-a.runUntil((v) => v.ghosts.CLYDE.location !== "HOUSE", 3000); // ~720 frames: the idle timer, 3 times
+a.view().enemies.BLINKY.elroyStage; // 0: suspended
+a.engine.player.invincible = true; // so it doesn't die again while we wait
+a.runUntil((v) => v.enemies.CLYDE.location !== "HOUSE", 3000); // ~720 frames: the idle timer, 3 times
 a.step(1);
-a.view().ghosts.BLINKY.elroyStage; // 2 again
+a.view().enemies.BLINKY.elroyStage; // 2 again
 a.diagnostics().failing; // []
 a.resume();
 ```
@@ -125,7 +123,7 @@ a.resume();
 Save and restore a moment:
 
 ```js run
-const a = pacmanAgent;
+const a = gameAgent;
 a.scenario({ level: 1, phase: "PLAYING" });
 const saved = a.save();
 const before = a.hash();
@@ -138,7 +136,7 @@ a.hash() === before; // true
 
 The game is meant to be driven and observed from outside:
 
-- **The agent driver** is the main interface: in a page, `window.pacmanAgent` (dev builds); in
+- **The agent driver** is the main interface: in a page, `window.gameAgent` (dev builds); in
   Node or tests, construct it on an engine.
 - **The engine** itself is plain TypeScript with no browser dependencies: `new GameEngine(mode)`,
   `setInputDirection(dir)`, `update()`, `getState()` / `setState()`, `drainEvents()`. A bot or a
@@ -152,7 +150,7 @@ The game is meant to be driven and observed from outside:
   to: sounds, scores, deaths, level clears.
 - **Replays** are the exchange format: a JSON file with a start state, inputs and hashes. A tool
   can record one, send it, and anyone can play it back and check it on their build. See
-  [Replays, rewind and versions](./05-replays-and-versions.md).
+  [Replays and rewind](./05-replays-and-rewind.md).
 - **Share links** carry a replay in the URL: `#replay=...` opens the viewer.
 - **Deep links into this manual**: `#docs/<chapter>/<section>`.
 

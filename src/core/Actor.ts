@@ -1,9 +1,9 @@
 import type { Direction, MazeData, Point, TileCoord } from "../types";
 import { TILE_SIZE } from "../game/constants";
-import { getDirectionVector } from "../game/ghostAiUtils";
+import { getDirectionVector } from "../game/enemyAiUtils";
 
 /**
- * Base Actor class for all moving entities in the game (Pac-Man & Ghosts).
+ * Base Actor class for all moving entities in the game (the player & Enemies).
  * Positions are sim pixels of the actor's center; its tile is the one that pixel is in.
  */
 export class Actor {
@@ -92,6 +92,6 @@ export class Actor {
     }
 
     const tile = maze.tiles[row][col];
-    return tile !== "WALL" && tile !== "GATE" && tile !== "GHOST_HOUSE";
+    return tile !== "WALL" && tile !== "GATE" && tile !== "ENEMY_HOUSE";
   }
 }

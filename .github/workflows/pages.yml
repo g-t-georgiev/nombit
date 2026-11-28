@@ -1,7 +1,6 @@
-# One GitHub Pages build per branch (see the manual, "The live site and branch previews"):
-#   https://g-t-georgiev.github.io/pacman/            main: the released game
-#   https://g-t-georgiev.github.io/pacman/<branch>/   every other branch (dev, feature-x, ...)
-#   https://g-t-georgiev.github.io/pacman/branches/   a list of them
+# One GitHub Pages build per branch (see the manual, "The live site and branch builds"):
+#   https://g-t-georgiev.github.io/pacman/            the list of builds, one per branch
+#   https://g-t-georgiev.github.io/pacman/<branch>/   each branch's build (main, dev, feature-x, ...)
 # Every push builds its branch into its folder; deleting a branch removes its folder. The whole
 # site is kept in the gh-pages branch (storage only) and published with the Pages actions.
 # Needs: Settings → Pages → Source "GitHub Actions", and Settings → Environments →
@@ -54,10 +53,10 @@ jobs:
 
       - name: Build the branch for that path
         if: github.event_name != 'delete'
-        run: |
-          # Preview builds show their branch in the footer; main's (the release) doesn't
-          if [ "$BRANCH" != "main" ]; then export VITE_BUILD_BRANCH="$BRANCH"; fi
-          vp build --base "${{ steps.site.outputs.base }}"
+        env:
+          # Every build shows its branch in the footer
+          VITE_BUILD_BRANCH: ${{ env.BRANCH }}
+        run: vp build --base "${{ steps.site.outputs.base }}"
 
       - name: Fetch the site
         run: |
@@ -69,7 +68,12 @@ jobs:
 
       - name: Put the build on the site
         if: github.event_name != 'delete'
-        run: vpx ./scripts/pagesSite.ts publish --site site --dist dist --branch "$BRANCH" --sha "$GITHUB_SHA" --root "$ROOT"
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          vpx ./scripts/pagesSite.ts publish --site site --dist dist --branch "$BRANCH" \
+            --sha "$GITHUB_SHA" --subject "$(git log -1 --format=%s)" --root "$ROOT" \
+            --repo "$REPO_URL"
 
       - name: Take the deleted branch's build off the site
         if: github.event_name == 'delete'

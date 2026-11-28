@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Play trace of every golden replay: what a player could see, every second (60 ticks): phase,
-// score, lives, level, dots left, Pac-Man's and each ghost's position, direction, mode and place.
+// score, lives, level, dots left, the player's and each enemy's position, direction, mode and place.
 //
 // It proves a change plays identically even when the saved state's format changes (and with it
 // every checkpoint hash). Run it before and after, then compare:
@@ -20,17 +20,17 @@ if (!outFile) {
 const traces: Record<string, string[]> = {};
 for (const file of readdirSync("tests/golden").filter((n) => n.endsWith(".json"))) {
   const replay = JSON.parse(readFileSync(`tests/golden/${file}`, "utf8")) as Replay;
-  const e = new GameEngine(replay.start.mode, 0);
+  const e = new GameEngine(0);
   const rows: string[] = [];
   playReplay(e, replay, () => {
     e.drainEvents();
     if (e.tick % 60 !== 0) return;
-    const ghosts = Object.values(e.ghosts)
+    const enemies = Object.values(e.enemies)
       .map((g) => `${g.type}:${g.x},${g.y},${g.dir},${g.mode},${g.location}`)
       .join(" ");
     rows.push(
       `${e.tick} ${e.phase} s${e.score} l${e.lives} L${e.level} d${e.dotsRemaining} ` +
-        `p${e.pacman.x},${e.pacman.y},${e.pacman.dir} ${ghosts}`
+        `p${e.player.x},${e.player.y},${e.player.dir} ${enemies}`
     );
   });
   traces[file] = rows;

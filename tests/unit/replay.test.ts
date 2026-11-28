@@ -65,7 +65,7 @@ describe("Replay log (T4)", () => {
     const replay = agent.saveReplay();
     const target = agent.hash();
 
-    const other = new AgentDriver(new GameEngine("PACMAN", 0));
+    const other = new AgentDriver(new GameEngine(0));
     const loaded = other.loadReplay(replay);
     expect(loaded.matched).toBe(true);
     expect(other.hash()).toBe(target);

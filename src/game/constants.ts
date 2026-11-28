@@ -1,4 +1,4 @@
-import type { DualTileCoord, GameMode, GhostType, ScatterChaseSchedule, TileCoord } from "../types";
+import type { DualTileCoord, EnemyType, ScatterChaseSchedule, TileCoord } from "../types";
 
 /**
  * Frames per second used to turn the Dossier's seconds into frame counts. Every timer in the sim
@@ -28,7 +28,7 @@ export const CANVAS_WIDTH = MAZE_COLS * RENDER_TILE_SIZE; // 448px
 export const CANVAS_HEIGHT = MAZE_ROWS * RENDER_TILE_SIZE; // 576px
 
 /**
- * Pac-Man's turn window around a turn's center pixel (Dossier, "Cornering"). Pac-Man may start a
+ * The player's turn window around a turn's center pixel (Dossier, "Cornering"). The player may start a
  * turn while he is within CORNER_WINDOW_LOW pixels on the low-coordinate side of the center
  * (left / above) or CORNER_WINDOW_HIGH pixels on the high side (right / below). So entering from
  * the left or top gives 3 pre-turn and 4 post-turn pixels, and from the right or bottom 4 and 3.
@@ -41,7 +41,7 @@ export const CORNER_WINDOW_HIGH = TILE_SIZE - 1 - CORNER_WINDOW_LOW;
 /*
  * Per-level values (speeds, Elroy, frightened time, flashes, fruit, house limits) live in
  * LEVEL_TABLE (levelTable.ts). Speeds are percentages: 100% = 75.7576 arcade px/s = 1.25 px per
- * frame at 60.606 Hz (Dossier, Table A.1); Pac-Man's slower "eating" speeds come from the 1- and
+ * frame at 60.606 Hz (Dossier, Table A.1); the player's slower "eating" speeds come from the 1- and
  * 3-frame stalls, not from separate entries.
  */
 
@@ -49,12 +49,12 @@ export const CORNER_WINDOW_HIGH = TILE_SIZE - 1 - CORNER_WINDOW_LOW;
  * The eyes' speed on their way home: a key into SPEED_MASKS (2 px every frame). The Dossier gives
  * none; footage of the original shows about 2 px per frame.
  */
-export const GHOST_EATEN_SPEED_PCT = 200;
+export const ENEMY_EATEN_SPEED_PCT = 200;
 /**
- * Speed inside the ghost house (bobbing and leaving). Not in the Dossier: measured on footage of
+ * Speed inside the enemy house (bobbing and leaving). Not in the Dossier: measured on footage of
  * the original, a full bob every 0.53 s on levels 1 and 2, about 0.5 px per frame.
  */
-export const GHOST_HOUSE_SPEED_PCT = 40;
+export const ENEMY_HOUSE_SPEED_PCT = 40;
 
 /**
  * Energizers blink: this many frames on, then as many off (about 0.17 s each, measured on footage
@@ -163,30 +163,22 @@ export const FRUIT_CATALOG: Record<FruitName, FruitInfo> = {
   Key: { name: "Key", points: 5000, symbol: "🗝️", color: "#00ddff" },
 };
 
-export const DEFAULT_SCATTER_TARGETS: Record<GameMode, Record<GhostType, TileCoord>> = {
-  PACMAN: {
-    BLINKY: { col: 25, row: 0 },
-    PINKY: { col: 2, row: 0 },
-    INKY: { col: 27, row: 35 },
-    CLYDE: { col: 0, row: 35 },
-  },
-  MS_PACMAN: {
-    BLINKY: { col: 25, row: 0 },
-    PINKY: { col: 2, row: 0 },
-    INKY: { col: 27, row: 35 },
-    CLYDE: { col: 0, row: 35 },
-  },
+export const DEFAULT_SCATTER_TARGETS: Record<EnemyType, TileCoord> = {
+  BLINKY: { col: 25, row: 0 },
+  PINKY: { col: 2, row: 0 },
+  INKY: { col: 27, row: 35 },
+  CLYDE: { col: 0, row: 35 },
 } as const;
 
-export const GHOST_COLORS: Record<GhostType, { body: string; name: string; msName?: string }> = {
-  BLINKY: { body: "#FF0000", name: "Blinky", msName: "Blinky" },
-  PINKY: { body: "#FFB8FF", name: "Pinky", msName: "Pinky" },
-  INKY: { body: "#00FFFF", name: "Inky", msName: "Inky" },
-  CLYDE: { body: "#FFB852", name: "Clyde", msName: "Sue" },
+export const ENEMY_COLORS: Record<EnemyType, { body: string; name: string }> = {
+  BLINKY: { body: "#FF0000", name: "Blinky" },
+  PINKY: { body: "#FFB8FF", name: "Pinky" },
+  INKY: { body: "#00FFFF", name: "Inky" },
+  CLYDE: { body: "#FFB852", name: "Clyde" },
 } as const;
 
-export const DEFAULT_SPAWN_CANDIDATES: Record<"PACMAN" | "FRUIT" | GhostType, DualTileCoord> = {
-  PACMAN: [
+export const DEFAULT_SPAWN_CANDIDATES: Record<"PLAYER" | "FRUIT" | EnemyType, DualTileCoord> = {
+  PLAYER: [
     { col: 13, row: 26 },
     { col: 14, row: 26 },
   ] as const,
@@ -236,9 +228,9 @@ export const arcadeFont = (px: number): string => `${px}px "Emulogic", "Courier 
  */
 /** Half the sprite box, in canvas pixels (one tile). */
 export const SPRITE_HALF = RENDER_TILE_SIZE;
-/** Pac-Man's body: ~13 of 16 arcade px across. Drawn with radius 9, so scaled 13 / 9. */
-export const PACMAN_DRAW_SCALE = (13 * RENDER_SCALE) / 2 / 9;
-/** A ghost: ~14 of 16 arcade px wide. Drawn one tile (16 canvas px) wide, so scaled 28 / 16. */
-export const GHOST_DRAW_SCALE = (14 * RENDER_SCALE) / RENDER_TILE_SIZE;
+/** The player's body: ~13 of 16 arcade px across. Drawn with radius 9, so scaled 13 / 9. */
+export const PLAYER_DRAW_SCALE = (13 * RENDER_SCALE) / 2 / 9;
+/** An enemy: ~14 of 16 arcade px wide. Drawn one tile (16 canvas px) wide, so scaled 28 / 16. */
+export const ENEMY_DRAW_SCALE = (14 * RENDER_SCALE) / RENDER_TILE_SIZE;
 /** The bonus fruit, drawn as an emoji about two tiles tall. */
 export const FRUIT_FONT_PX = Math.round(RENDER_TILE_SIZE * 1.75);

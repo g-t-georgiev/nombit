@@ -2,7 +2,15 @@ import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { HouseController } from "../../src/controllers/HouseController";
-import { sendGhostsHome } from "../../src/game/practiceActions";
+import {
+  frightenEnemies,
+  practiceBlockedBy,
+  sendEnemiesHome,
+  spawnFruitNow,
+} from "../../src/game/practiceActions";
+import { GameRunner } from "../../src/game/GameRunner";
+import { playReplay } from "../../src/game/replay";
+import { applyRulesPresetTo } from "../../src/game/presets";
 import { faceBlinky, playing, randomInput } from "../helpers";
 import { live } from "../helpers";
 
@@ -10,6 +18,12 @@ import { live } from "../helpers";
  * Regression suite (plan T6), part 2: one test per bug fixed so far, named after what went
  * wrong, so it can't come back unnoticed. Every new bug fix adds its test here.
  */
+
+/** An engine with its real-time shell, as the page makes it (the cabinet in a game). */
+function liveCabinet(): { engine: GameEngine; runner: GameRunner } {
+  const engine = new GameEngine(0);
+  return { engine, runner: new GameRunner(engine) };
+}
 
 /** Random play with one life until game over; returns the tick of the fatal collision. */
 function playToGameOver(agent: AgentDriver): number {
@@ -27,21 +41,21 @@ function playToGameOver(agent: AgentDriver): number {
 }
 
 describe("Fixed bugs (regression)", () => {
-  it("2026-11-11: ghosts (and Pac-Man) reappeared at game over", () => {
+  it("2026-11-11: enemies (and the player) reappeared at game over", () => {
     const agent = playing(1);
     agent.engine.lives = 1;
     faceBlinky(agent);
     agent.runUntil((v) => v.phase === "GAME_OVER", 600);
     agent.advance(120);
-    expect(agent.engine.ghostsVisible).toBe(false);
-    expect(agent.engine.pacmanVisible).toBe(false);
+    expect(agent.engine.enemiesVisible).toBe(false);
+    expect(agent.engine.playerVisible).toBe(false);
   });
 
   it("2026-11-12: setting playState or starting a game released the agent's hold", () => {
     const { engine, runner, agent } = live();
     agent.pause();
     agent.scenario({ phase: "PLAYING" });
-    engine.initGame("PACMAN", 1);
+    engine.initGame(1);
     const tick = engine.tick;
     for (let i = 0; i < 30; i++) runner.tick();
     expect(engine.tick).toBe(tick);
@@ -84,13 +98,13 @@ describe("Fixed bugs (regression)", () => {
   });
 
   it("2026-11-12: house releases follow the Dossier: in order, one per frame, no door wait", () => {
-    const e = new GameEngine("PACMAN", 0);
-    e.initGame("PACMAN", 3); // every dot limit is 0
+    const e = new GameEngine(0);
+    e.initGame(3); // every dot limit is 0
     const order: Array<[string, number]> = [];
     for (let i = 0; i < 400 && order.length < 3; i++) {
       e.update();
       for (const g of ["PINKY", "INKY", "CLYDE"] as const) {
-        if (e.ghosts[g].location !== "HOUSE" && !order.some(([n]) => n === g)) {
+        if (e.enemies[g].location !== "HOUSE" && !order.some(([n]) => n === g)) {
           order.push([g, e.tick]);
         }
       }
@@ -109,7 +123,7 @@ describe("Fixed bugs (regression)", () => {
   });
 
   it("2026-11-11: a paused flag in the saved state broke exact restores", () => {
-    expect(Object.keys(new GameEngine("PACMAN", 0).getState())).not.toContain("paused");
+    expect(Object.keys(new GameEngine(0).getState())).not.toContain("paused");
   });
 
   it("2026-11-09: paused frames advanced the frame counter and shifted the speed masks", () => {
@@ -121,24 +135,24 @@ describe("Fixed bugs (regression)", () => {
     expect(e.lifeFrame).toBe(frame);
   });
 
-  it("2026-11-12: the eyes siren played over the eat-ghost sound during the eat pause", () => {
+  it("2026-11-12: the eyes siren played over the eat-enemy sound during the eat pause", () => {
     const agent = playing(1);
     agent.scenario({
       frightened: true,
-      pacman: { col: 6, row: 8, dir: "LEFT" },
-      ghosts: { BLINKY: { col: 6, row: 8, dir: "RIGHT" } },
+      player: { col: 6, row: 8, dir: "LEFT" },
+      enemies: { BLINKY: { col: 6, row: 8, dir: "RIGHT" } },
     });
     agent.engine.update();
-    expect(agent.engine.phase).toBe("GHOST_EATEN_PAUSE");
+    expect(agent.engine.phase).toBe("ENEMY_EATEN_PAUSE");
     expect(agent.engine.getSirenState()).toEqual({ kind: "OFF" });
   });
 
-  it("2026-11-12: Pac-Man started each life half open (he starts as a closed circle)", () => {
+  it("2026-11-12: the player started each life half open (it starts as a closed circle)", () => {
     const agent = playing(1);
     agent.advance(30);
     faceBlinky(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
-    expect(agent.engine.pacman.mouthFrame).toBe(0);
+    expect(agent.engine.player.mouthFrame).toBe(0);
   });
 
   it("2026-11-12: the start tune is for fresh starts only, not after a death", () => {
@@ -148,10 +162,10 @@ describe("Fixed bugs (regression)", () => {
     expect(events.map((ev) => ev.type)).not.toContain("INTRO");
   });
 
-  it("2026-11-17: 'send ghosts home' edited the game without restarting the recording", () => {
+  it("2026-11-17: 'send enemies home' edited the game without restarting the recording", () => {
     const agent = playing(1);
     agent.advance(240);
-    sendGhostsHome(agent.engine);
+    sendEnemiesHome(agent.engine);
     agent.advance(120);
     // A clip across the edit would replay from before it: the recording must start at the edit
     expect(agent.verifyReplay(agent.saveReplay()).matched).toBe(true);
@@ -159,7 +173,7 @@ describe("Fixed bugs (regression)", () => {
 
   it("2026-11-17: the fruit's floating points vanished at once when the agent stepped", () => {
     const { engine, runner, agent } = live(3);
-    agent.scenario({ pacman: { col: 11, row: 20, dir: "RIGHT" } });
+    agent.scenario({ player: { col: 11, row: 20, dir: "RIGHT" } });
     engine.spawnFruit();
     agent.pause();
     let eaten = false;
@@ -172,39 +186,159 @@ describe("Fixed bugs (regression)", () => {
     expect(runner.popups.count).toBe(1);
   });
 
-  it("2026-11-11: ghosts inside the house didn't turn blue on an energizer (F8)", () => {
+  it("2026-11-11: enemies inside the house didn't turn blue on an energizer (F8)", () => {
     const agent = playing(1);
     agent.scenario({ frightened: true });
-    const inside = Object.values(agent.engine.ghosts).filter((g) => g.inHouse);
+    const inside = Object.values(agent.engine.enemies).filter((g) => g.inHouse);
     expect(inside.length).toBeGreaterThan(0);
     for (const g of inside) expect(g.mode).toBe("FRIGHTENED");
   });
 
   // Footage of the original: Pinky faces down, Inky and Clyde face up
   // and bob up first. A first fix the same day had it the other way round.
-  it("2026-11-19: the ghosts waiting in the house didn't face the original's ways (Pinky down, Inky and Clyde up)", () => {
-    for (const mode of ["PACMAN", "MS_PACMAN"] as const) {
-      // A level start: every waiting ghost faces its own way from the first frame
-      const agent = new AgentDriver(new GameEngine(mode, 0));
-      agent.scenario({ level: 1 });
-      const dirs = () => {
-        const g = agent.view().ghosts;
-        return [g.PINKY.dir, g.INKY.dir, g.CLYDE.dir];
-      };
-      expect(dirs(), mode).toEqual(["DOWN", "UP", "UP"]);
+  it("2026-11-19: the enemies waiting in the house didn't face the original's ways (Pinky down, Inky and Clyde up)", () => {
+    // A level start: every waiting enemy faces its own way from the first frame
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.scenario({ level: 1 });
+    const dirs = () => {
+      const g = agent.view().enemies;
+      return [g.PINKY.dir, g.INKY.dir, g.CLYDE.dir];
+    };
+    expect(dirs()).toEqual(["DOWN", "UP", "UP"]);
 
-      // ...and moves that way when play starts (Inky and Clyde wait on level 1; Pinky leaves)
-      const y = () => [agent.view().ghosts.INKY.y, agent.view().ghosts.CLYDE.y];
-      agent.scenario({ phase: "PLAYING" });
-      const [inky0, clyde0] = y();
-      agent.step(4);
-      expect(y()[0], mode).toBeLessThan(inky0);
-      expect(y()[1], mode).toBeLessThan(clyde0);
+    // ...and moves that way when play starts (Inky and Clyde wait on level 1; Pinky leaves)
+    const y = () => [agent.view().enemies.INKY.y, agent.view().enemies.CLYDE.y];
+    agent.scenario({ phase: "PLAYING" });
+    const [inky0, clyde0] = y();
+    agent.step(4);
+    expect(y()[0]).toBeLessThan(inky0);
+    expect(y()[1]).toBeLessThan(clyde0);
 
-      // A new life starts the same way
-      faceBlinky(agent);
-      agent.runUntil((v) => v.phase === "READY", 600);
-      expect(dirs(), `${mode} after a death`).toEqual(["DOWN", "UP", "UP"]);
+    // A new life starts the same way
+    faceBlinky(agent);
+    agent.runUntil((v) => v.phase === "READY", 600);
+    expect(dirs(), "after a death").toEqual(["DOWN", "UP", "UP"]);
+  });
+});
+
+describe("Options, toggles and game states that contradicted each other (2026-11-28)", () => {
+  it("2026-11-28: a direction pressed while the Lab showed a rewound frame was played but not recorded", () => {
+    const agent = playing(1);
+    const engine = agent.engine;
+    agent.step(150);
+    engine.timeline.rewindSeconds(1); // the Lab shows a frame a second back
+    engine.setInputDirection("UP"); // the player presses a direction meanwhile
+    engine.timeline.resume();
+    agent.step(90);
+    // The recording must reproduce what was played since its oldest keyframe
+    const replay = engine.replayLog.export(engine);
+    expect(playReplay(new GameEngine(0), replay).matched).toBe(true);
+  });
+
+  it("2026-11-28: Practice's frighten and fruit actions weren't recorded, so a clip across them played differently", () => {
+    for (const act of [frightenEnemies, spawnFruitNow]) {
+      const agent = playing(1);
+      const engine = agent.engine;
+      agent.step(150);
+      act(engine);
+      agent.step(120);
+      const replay = engine.replayLog.export(engine, 10);
+      expect(playReplay(new GameEngine(0), replay).matched, act.name).toBe(true);
     }
+  });
+
+  it("2026-11-28: turbo or a rules preset changed during the attract demo was undone when the demo ended", () => {
+    const { runner, engine } = liveCabinet();
+    runner.cabinet.enterAttract();
+    for (let i = 0; i < 2000 && !runner.cabinet.inDemo; i++) runner.tick();
+    expect(runner.cabinet.inDemo).toBe(true);
+    runner.changeRules({ turbo: true });
+    applyRulesPresetTo(runner, "MODERN");
+    expect(engine.rules.turbo).toBe(false); // the demo keeps its recording's rules
+    for (let i = 0; i < 6000 && runner.cabinet.inDemo; i++) runner.tick();
+    expect(runner.cabinet.inDemo).toBe(false);
+    expect(engine.rules.turbo).toBe(true);
+    expect(engine.rules.emulateRomQuirks).toBe(false);
+  });
+
+  it("2026-11-28: turbo changed while watching a replay made the clip diverge, then was lost on leaving", () => {
+    const { runner, engine } = liveCabinet();
+    runner.cabinet.pressStart(1);
+    for (let i = 0; i < 400; i++) runner.tick();
+    runner.viewer.start(engine.replayLog.export(engine, 5));
+    runner.changeRules({ turbo: true });
+    for (let i = 0; i < 400 && runner.viewer.state.playing; i++) runner.tick();
+    expect(runner.viewer.state.divergedAt).toBeNull();
+    runner.viewer.stop();
+    expect(engine.rules.turbo).toBe(true);
+  });
+
+  it("2026-11-28: a display option changed while watching a replay was undone on leaving it", () => {
+    const { runner, engine } = liveCabinet();
+    runner.cabinet.pressStart(1);
+    for (let i = 0; i < 200; i++) runner.tick();
+    runner.viewer.start(engine.replayLog.export(engine, 2));
+    engine.settings.reducedFlash = true; // Options → Reduce flashing, while watching
+    runner.viewer.stop();
+    expect(engine.settings.reducedFlash).toBe(true);
+  });
+
+  it("2026-11-28: the Practice tab acted on the attract demo and on watched replays", () => {
+    const { runner, engine } = liveCabinet();
+    runner.cabinet.enterAttract();
+    expect(practiceBlockedBy(runner)).not.toBeNull();
+    runner.cabinet.pressStart(1);
+    expect(practiceBlockedBy(runner)).toBeNull();
+    for (let i = 0; i < 200; i++) runner.tick();
+    runner.viewer.start(engine.replayLog.export(engine, 2));
+    expect(practiceBlockedBy(runner)).not.toBeNull();
+  });
+});
+
+describe("Practice aids and the high score table (2026-11-28)", () => {
+  it("2026-11-28: Reset Enemies during frightened time left the fright timer, its siren and the score chain running", () => {
+    const agent = playing(1);
+    agent.step(300);
+    frightenEnemies(agent.engine);
+    agent.step(30);
+    sendEnemiesHome(agent.engine);
+    expect(agent.engine.frightenedGlobalTimer).toBe(0);
+    expect(agent.engine.eatenEnemiesInEnergizer).toBe(0);
+  });
+
+  it("2026-11-28: a game played with invincibility, a rewind, slow motion, a Practice action or a continue could enter the high score table", () => {
+    const fresh = () => {
+      const agent = playing(1);
+      agent.engine.initGame(1);
+      agent.scenario({ phase: "PLAYING" });
+      return agent;
+    };
+    let agent = fresh();
+    agent.step(60);
+    expect(agent.engine.practiceAssisted).toBe(false);
+
+    agent.engine.settings.gameSpeed = 0.5;
+    agent.step(1);
+    expect(agent.engine.practiceAssisted, "slow motion").toBe(true);
+
+    agent = fresh();
+    agent.step(120);
+    agent.engine.timeline.rewindSeconds(1);
+    agent.engine.timeline.resume();
+    expect(agent.engine.practiceAssisted, "rewind").toBe(true);
+    // A rewind can't clear it: it isn't part of the saved state
+    agent.engine.timeline.rewindSeconds(1);
+    agent.engine.timeline.resume();
+    expect(agent.engine.practiceAssisted).toBe(true);
+
+    agent = fresh();
+    spawnFruitNow(agent.engine);
+    expect(agent.engine.practiceAssisted, "practice action").toBe(true);
+
+    agent = fresh();
+    agent.engine.restartLevel();
+    expect(agent.engine.practiceAssisted, "restart level").toBe(true);
+    agent.engine.initGame(1); // a new game starts clean
+    expect(agent.engine.practiceAssisted).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "eat-ghost",
-  "name": "Eat Ghost",
+  "id": "eat-enemy",
+  "name": "Eat Enemy",
   "kind": "sequence",
   "durationSec": 0.55,
   "tracks": [

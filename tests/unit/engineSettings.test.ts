@@ -5,13 +5,13 @@ import { setSetting } from "../../src/hooks/useEngineSettings";
 
 describe("Panels and engine settings (O2)", () => {
   it("setSetting writes the engine's setting and tells the panels", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     let heard = 0;
     const listener = () => heard++;
     GameEvents.on("SETTINGS_CHANGED", listener);
     try {
-      setSetting(engine, "showGrid", true);
-      expect(engine.settings.showGrid).toBe(true);
+      setSetting(engine, "showTargets", true);
+      expect(engine.settings.showTargets).toBe(true);
       expect(heard).toBe(1);
     } finally {
       GameEvents.off("SETTINGS_CHANGED", listener);

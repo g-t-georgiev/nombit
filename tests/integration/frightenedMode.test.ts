@@ -3,31 +3,31 @@ import GameEngine from "../../src/game/GameEngine";
 import { TILE_SIZE } from "../../src/game/constants";
 
 describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
-  it("should turn ghosts into FRIGHTENED mode with positive duration on Level 1", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should turn enemies into FRIGHTENED mode with positive duration on Level 1", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     // Set Blinky and Pinky outside pen in CHASE
-    engine.ghosts.BLINKY.location = "ACTIVE";
-    engine.ghosts.BLINKY.wave = "CHASE";
-    engine.ghosts.PINKY.location = "ACTIVE";
-    engine.ghosts.PINKY.wave = "CHASE";
+    engine.enemies.BLINKY.location = "ACTIVE";
+    engine.enemies.BLINKY.wave = "CHASE";
+    engine.enemies.PINKY.location = "ACTIVE";
+    engine.enemies.PINKY.wave = "CHASE";
 
     engine.triggerFrightenedMode();
 
     expect(engine.frightenedGlobalTimer).toBeGreaterThan(0);
-    expect(engine.ghosts.BLINKY.mode).toBe("FRIGHTENED");
-    expect(engine.ghosts.BLINKY.wave).toBe("CHASE"); // the mode to return to
-    expect(engine.ghosts.PINKY.mode).toBe("FRIGHTENED");
+    expect(engine.enemies.BLINKY.mode).toBe("FRIGHTENED");
+    expect(engine.enemies.BLINKY.wave).toBe("CHASE"); // the mode to return to
+    expect(engine.enemies.PINKY.mode).toBe("FRIGHTENED");
   });
 
   it("should only reverse direction without becoming frightened on Level 17 (0 duration)", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 17);
+    const engine = new GameEngine(10000);
+    engine.initGame(17);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
     blinky.dir = "LEFT";
@@ -37,7 +37,7 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
 
     engine.triggerFrightenedMode();
 
-    // Duration is 0 in arcade Pac-Man for level 17
+    // Duration is 0 in arcade the player for level 17
     expect(engine.frightenedGlobalTimer).toBe(0);
     // Mode should stay CHASE
     expect(blinky.mode).toBe("CHASE");
@@ -54,17 +54,17 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
     expect(blinky.reversalPrimed).toBe(false);
   });
 
-  it("should cleanly revert ghosts to previous wave mode when frightened timer expires", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should cleanly revert enemies to previous wave mode when frightened timer expires", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
     engine.timerController.waveIndex = 1; // CHASE wave
 
-    engine.ghosts.BLINKY.location = "ACTIVE";
-    engine.ghosts.BLINKY.wave = "CHASE";
+    engine.enemies.BLINKY.location = "ACTIVE";
+    engine.enemies.BLINKY.wave = "CHASE";
 
     engine.triggerFrightenedMode();
-    expect(engine.ghosts.BLINKY.mode).toBe("FRIGHTENED");
+    expect(engine.enemies.BLINKY.mode).toBe("FRIGHTENED");
 
     // Fast-forward frightened timer to expiry
     engine.frightenedGlobalTimer = 3; // frames
@@ -73,43 +73,43 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
     }
 
     expect(engine.frightenedGlobalTimer).toBe(0);
-    expect(engine.ghosts.BLINKY.mode).toBe("CHASE");
+    expect(engine.enemies.BLINKY.mode).toBe("CHASE");
   });
 
-  it("should put ghost into EATEN mode (eyes only) when colliding with Pac-Man during frightened mode", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should put enemy into EATEN mode (eyes only) when colliding with the player during frightened mode", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
     engine.triggerFrightenedMode();
     expect(blinky.mode).toBe("FRIGHTENED");
 
-    // Position Pac-Man right on top of Blinky
-    engine.pacman.x = blinky.x;
-    engine.pacman.y = blinky.y;
+    // Position the player right on top of Blinky
+    engine.player.x = blinky.x;
+    engine.player.y = blinky.y;
 
     // Run one update frame to trigger checkCollisions()
     engine.update();
 
     // Blinky should transition to EATEN (eyes only)
     expect(blinky.mode).toBe("EATEN");
-    expect(engine.eatenGhostsInEnergizer).toBe(1);
-    expect(engine.score).toBe(200); // 200 pts for first ghost
+    expect(engine.eatenEnemiesInEnergizer).toBe(1);
+    expect(engine.score).toBe(200); // 200 pts for first enemy
     // The action pauses while Blinky's score is shown in his place
-    expect(engine.phase).toBe("GHOST_EATEN_PAUSE");
-    expect(engine.sequencer.state).toMatchObject({ eatenGhost: "BLINKY", eatenPoints: 200 });
+    expect(engine.phase).toBe("ENEMY_EATEN_PAUSE");
+    expect(engine.sequencer.state).toMatchObject({ eatenEnemy: "BLINKY", eatenPoints: 200 });
   });
 
   it("should prime reversal upon entering fright mode and reverse when crossing tile boundary", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
     // Place Blinky in horizontal corridor (row 11), moving RIGHT towards boundary
@@ -126,7 +126,7 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
     expect(blinky.dir).toBe("RIGHT"); // Still RIGHT until boundary
 
     // Advance frames until Blinky reaches the center of col 11
-    // Note: Frightened ghosts move at ~50% speed, so 10px takes ~20 frames
+    // Note: Frightened enemies move at ~50% speed, so 10px takes ~20 frames
     for (let f = 0; f < 30; f++) {
       engine.update();
       if (!blinky.reversalPrimed) break;
@@ -138,20 +138,20 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
   });
 
   it("eaten eyes head for the doorstep at once", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const inky = engine.ghosts.INKY;
+    const inky = engine.enemies.INKY;
     inky.location = "ACTIVE";
     inky.frightened = true;
     // Place Inky in lower maze (row 29)
     inky.x = 9 * TILE_SIZE + TILE_SIZE / 2;
     inky.y = 29 * TILE_SIZE + TILE_SIZE / 2;
 
-    // Simulate Pac-Man eating Inky
-    engine.pacman.x = inky.x;
-    engine.pacman.y = inky.y;
+    // Simulate the player eating Inky
+    engine.player.x = inky.x;
+    engine.player.y = inky.y;
     engine.update();
 
     expect(inky.mode).toBe("EATEN");
@@ -159,12 +159,12 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
     expect(inky.target).toEqual({ col: 13, row: 14 });
   });
 
-  it("should NOT transition eaten ghosts back to frightened when another energizer is eaten", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should NOT transition eaten enemies back to frightened when another energizer is eaten", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const inky = engine.ghosts.INKY;
+    const inky = engine.enemies.INKY;
     inky.location = "ACTIVE";
     inky.location = "EYES";
     inky.x = 10 * TILE_SIZE + TILE_SIZE / 2;
@@ -178,12 +178,12 @@ describe("Layer 2 Integration Tests: Frightened Mode Mechanics", () => {
     expect(inky.reversalPrimed).toBe(false);
   });
 
-  it("should guide eaten eyes down through the doorstep gate into the ghost house to respawn", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should guide eaten eyes down through the doorstep gate into the enemy house to respawn", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.location = "EYES";
     // Position Blinky eyes approaching doorstep from the left in row 14 moving RIGHT

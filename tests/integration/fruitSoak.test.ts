@@ -15,11 +15,11 @@ describe("Bonus fruit in long play", () => {
     [true, 1],
     [false, 3], // reaches 70 dots before dying out
   ])("invincible=%s seed=%i", (invincible, seed) => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const agent = new AgentDriver(engine);
     engine.rules.invincible = invincible;
     agent.scenario({ level: 1, phase: "PLAYING" });
-    engine.pacman.invincible = invincible;
+    engine.player.invincible = invincible;
     const rng = new SimRandom();
     rng.reset(seed);
     const dirs: Direction[] = ["UP", "DOWN", "LEFT", "RIGHT"];

@@ -25,7 +25,7 @@ describe("Practice tools (Phase 5)", () => {
     const { engine, runner } = live(2);
     for (let i = 0; i < 90; i++) runner.tick();
     const frame = engine.lifeFrame;
-    const at = { x: engine.pacman.x, y: engine.pacman.y };
+    const at = { x: engine.player.x, y: engine.player.y };
     expect(runner.practice.savePattern(engine)).toBe(frame + 1);
     const route = runner.practice.pattern(engine)!;
     expect([route[frame * 2], route[frame * 2 + 1]]).toEqual([at.x, at.y]);

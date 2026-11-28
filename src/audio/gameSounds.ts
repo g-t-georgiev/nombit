@@ -1,7 +1,7 @@
 import coinJson from "./sounds/coin.sound.json";
 import deathJson from "./sounds/death.sound.json";
 import eatFruitJson from "./sounds/eat-fruit.sound.json";
-import eatGhostJson from "./sounds/eat-ghost.sound.json";
+import eatEnemyJson from "./sounds/eat-enemy.sound.json";
 import extraLifeJson from "./sounds/extra-life.sound.json";
 import introJson from "./sounds/intro.sound.json";
 import sirenEyesJson from "./sounds/siren-eyes.sound.json";
@@ -38,7 +38,7 @@ export const GAME_SOUNDS = {
   intro: asSequence(introJson),
   wakaWa: asSequence(wakaWaJson),
   wakaKa: asSequence(wakaKaJson),
-  eatGhost: asSequence(eatGhostJson),
+  eatEnemy: asSequence(eatEnemyJson),
   eatFruit: asSequence(eatFruitJson),
   death: asSequence(deathJson),
   coin: asSequence(coinJson),

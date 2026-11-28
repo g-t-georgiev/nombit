@@ -5,28 +5,25 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 ## Top level
 
-| File                                       | What it is                                                                                                                           |
-| :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                 |
-| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                        |
-| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                    |
-| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                |
-| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                            |
-| `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                 |
-| `README.md`                                | The landing page: what it is, the manual's chapters, commands, versions                                                              |
-| `CHANGELOG.md`                             | Every release's notes, newest first (written by `vp run release`)                                                                    |
-| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the versions check, the regression suite                        |
-| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                       |
-| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build; the release check on pull requests into main |
-| `.github/workflows/release.yml`            | After a merge into main: tag the version, and a GitHub Release for a minor or major one                                              |
-| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (main at /pacman/, others at /pacman/<branch>/)                |
-| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                   |
-| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                       |
-| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                      |
-| `.github/workflows/release-dev.yml`        | The release button: `vp run release` on dev from the Actions tab (a dry run by default)                                              |
-| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                              |
-| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                |
-| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                         |
+| File                                       | What it is                                                                                                                                |
+| :----------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                      |
+| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                             |
+| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                         |
+| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                     |
+| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                 |
+| `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                      |
+| `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                             |
+| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                 |
+| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                            |
+| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                    |
+| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /pacman/<branch>/, the list of builds at /pacman/) |
+| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                        |
+| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                            |
+| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                           |
+| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                   |
+| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                     |
+| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                              |
 
 ## Scripts
 
@@ -42,60 +39,48 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `test:unit`        | `vp test --project unit`                  | The headless tests                                                                        |
 | `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                         |
 | `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                |
-| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays, bumping versions as needed                                  |
+| `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
 | `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                             |
 | `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |
 | `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                          |
-| `docs:versions`    | `scripts/versions.ts`                     | Rewrite the versions in the README and the manual's introduction                          |
-| `docs:check`       | `scripts/versions.ts --check`             | Are those versions up to date? (pre-commit, and a test)                                   |
-| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner); then the above |
+| `deps:sync`        | `scripts/syncDeps.ts`                     | Match the pins that follow Vite+ (its Vite core, Vitest's browser runner)                 |
 | `deps:check`       | `scripts/syncDeps.ts --check`             | Do those pins match the installed Vite+? (CI)                                             |
-| `release`          | `scripts/release.ts`                      | Make a release on dev (`-- --dry-run` to see it first, `-- --version x.y.z` to choose)    |
-| `release:check`    | `scripts/release.ts --check`              | Does the version cover the changes since the last tag? (CI, pull requests into main)      |
-| `release:tag`      | `scripts/release.ts --tag`                | Tag the version, once (CI, after a merge into main)                                       |
 | `prepare`          | `vp config`                               | Installs the git hooks after `vp install`                                                 |
 
 Run them with `vp run <script>` (`vp test`, `vp build` and `vp dev` are also Vite+ built-ins).
 
 The files in `scripts/`:
 
-- `update-golden.ts`: records every scenario in `tests/golden/scenarios.ts`, decides version
-  bumps, writes the JSON files.
-- `check-golden.ts`: replays every golden and checks its versions.
-- `play-trace.ts`: the play trace (see [Replays, rewind and versions](./05-replays-and-versions.md)).
-- `goldenVersions.ts`: shared by the two above: where the goldens live, comparing state shapes,
-  bumping a version constant in its source file.
-- `versions.ts`: the versions shown in the README and the manual (the game, the rules,
-  the saved state, the replay format, the tools), generated from their sources.
+- `update-golden.ts`: records every scenario in `tests/golden/scenarios.ts` and writes the JSON
+  files.
+- `check-golden.ts`: replays every golden and checks every checkpoint hash.
+- `play-trace.ts`: the play trace (see [Replays and rewind](./05-replays-and-rewind.md)).
 - `syncDeps.ts`: the pins that must follow the installed Vite+ (the `vite` alias to its Vite
   core, Vitest's browser runner to its Vitest); fixes them, or checks them in CI.
-- `release.ts`: releases: works out the next version, writes it, the changelog and a commit;
-  checks a pull request; tags after a merge.
-- `releaseBump.ts`: how much a release bumps the version, from the commits and files (pure,
-  unit-tested).
 - `check-commit-msg.ts`: the commit-msg hook's check.
 - `pagesSite.ts`: the GitHub Pages site with one build per branch: where each is served, putting
-  a build on the site or taking it off, the list page.
+  a build on the site or taking it off, the front page listing them.
 
 ## src/
 
 ### Entry and app
 
-| File                     | Owns                                                             |
-| :----------------------- | :--------------------------------------------------------------- |
-| `main.tsx`               | Mounts the app                                                   |
-| `version.ts`             | The game's versions, shown in the footer and the manual's header |
-| `App.tsx`                | The root component (the cabinet)                                 |
-| `index.css`              | Tailwind, the Emulogic font face, base styles                    |
-| `styles/transitions.css` | Panel open and close animations                                  |
-| `styles/docs.css`        | The manual's page styles and code colors                         |
+| File                     | Owns                                                  |
+| :----------------------- | :---------------------------------------------------- |
+| `main.tsx`               | Mounts the app                                        |
+| `buildInfo.ts`           | The branch a build was made from, shown in the footer |
+| `brand.ts`               | The game's name and tagline, in one place             |
+| `App.tsx`                | The root component (the cabinet)                      |
+| `index.css`              | Tailwind, the Emulogic font face, base styles         |
+| `styles/transitions.css` | Panel open and close animations                       |
+| `styles/docs.css`        | The manual's page styles and code colors              |
 
 ### agent/
 
-| File                     | Owns                                                                                          |
-| :----------------------- | :-------------------------------------------------------------------------------------------- |
-| `agent/AgentDriver.ts`   | The agent driver: `window.pacmanAgent` and the headless driver ([chapter](./08-agent-api.md)) |
-| `agent/SpeedRecorder.ts` | Records how far each actor moves per frame, by speed source                                   |
+| File                     | Owns                                                                                        |
+| :----------------------- | :------------------------------------------------------------------------------------------ |
+| `agent/AgentDriver.ts`   | The agent driver: `window.gameAgent` and the headless driver ([chapter](./08-agent-api.md)) |
+| `agent/SpeedRecorder.ts` | Records how far each actor moves per frame, by speed source                                 |
 
 ### audio/
 
@@ -107,25 +92,24 @@ The files in `scripts/`:
 
 ### components/
 
-| File                                    | Owns                                                                                    |
-| :-------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `components/ArcadeCabinet.tsx`          | The page: header, button bar, canvas, panels, the manual; creates the engine and runner |
-| `components/HUD.tsx`                    | The button bar above the screen                                                         |
-| `components/LabPanel.tsx`               | The Lab panel and its tabs                                                              |
-| `components/LearnModeOverlay.tsx`       | The Learn tab: the ghost AI explained                                                   |
-| `components/PracticePanel.tsx`          | The Practice tab: rewind, speed, toggles, patterns, clips                               |
-| `components/DebugPanel.tsx`             | The Debug tab: overlay, stepping, measurements, diagnostics, bug report                 |
-| `components/ReplayBar.tsx`              | The replay viewer's controls                                                            |
-| `components/RestartPanel.tsx`           | Restart Level, New Game, Change Mode; game over                                         |
-| `components/ModeSelector.tsx`           | Game Modes: Pac-Man / Ms. Pac-Man, rules preset, joystick feel                          |
-| `components/OptionsPanel.tsx`           | Options: key remapping, reduce flashing, colorblind colors                              |
-| `components/HighScoresModal.tsx`        | The high score table (local storage)                                                    |
-| `components/DocsPage.tsx`               | This manual's page                                                                      |
-| `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload             |
-| `components/PanelTransitionWrapper.tsx` | A panel's backdrop and open/close transition                                            |
-| `components/VirtualDpad.tsx`            | The on-screen D-pad                                                                     |
-| `components/learn/GhostCard.tsx`        | One ghost's card in the Learn tab                                                       |
-| `components/ui/ToggleCard.tsx`          | The toggle cards of the Practice tab                                                    |
+| File                                    | Owns                                                                                               |
+| :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `components/ArcadeCabinet.tsx`          | The page: header, button bar, canvas, panels, the manual; creates the engine and runner            |
+| `components/HUD.tsx`                    | The button bar above the screen                                                                    |
+| `components/LabPanel.tsx`               | The Lab panel and its tabs                                                                         |
+| `components/LearnPanel.tsx`             | The Learn tab: the enemy AI explained, and the Targets and Enemy paths overlays' switches          |
+| `components/PracticePanel.tsx`          | The Practice tab: rewind, speed, invincibility, actions, patterns, clips                           |
+| `components/DebugPanel.tsx`             | The Debug tab: overlay, stepping, measurements, diagnostics                                        |
+| `components/ReplayBar.tsx`              | The replay viewer's controls                                                                       |
+| `components/RestartPanel.tsx`           | Restart Level, New Game, Change Mode; game over                                                    |
+| `components/OptionsPanel.tsx`           | Options: rules preset, key remapping, joystick feel, reduce flashing, colorblind colors, coin mode |
+| `components/HighScoresModal.tsx`        | The high score table (local storage)                                                               |
+| `components/DocsPage.tsx`               | This manual's page                                                                                 |
+| `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload                        |
+| `components/PanelTransitionWrapper.tsx` | A panel's backdrop and open/close transition                                                       |
+| `components/VirtualDpad.tsx`            | The on-screen D-pad                                                                                |
+| `components/learn/EnemyCard.tsx`        | One enemy's card in the Learn tab                                                                  |
+| `components/ui/ToggleCard.tsx`          | The toggle cards of the Practice tab                                                               |
 
 ### config/
 
@@ -140,17 +124,17 @@ The files in `scripts/`:
 | `controllers/GameLoopController.ts` | The fixed-timestep real-time loop                               |
 | `controllers/TimerController.ts`    | Scatter/chase waves and frightened time                         |
 | `controllers/MovementController.ts` | Moving actors: speed masks, cornering, tunnels, the house paths |
-| `controllers/GhostAiController.ts`  | Targets, Elroy, ghost decisions                                 |
-| `controllers/HouseController.ts`    | Ghost house releases                                            |
+| `controllers/EnemyAiController.ts`  | Targets, Elroy, enemy decisions                                 |
+| `controllers/HouseController.ts`    | Enemy house releases                                            |
 
 ### core/
 
 | File                | Owns                                                                   |
 | :------------------ | :--------------------------------------------------------------------- |
 | `core/Actor.ts`     | Position, direction, speed; the tile from the center point             |
-| `core/Pacman.ts`    | Buffered turns, eating stalls, the mouth, death                        |
-| `core/Ghost.ts`     | The ghost's state machine (documented in full in its comment)          |
-| `core/PRNG.ts`      | The frightened ghosts' random numbers                                  |
+| `core/Player.ts`    | Buffered turns, eating stalls, the mouth, death                        |
+| `core/Enemy.ts`     | The enemy's state machine (documented in full in its comment)          |
+| `core/PRNG.ts`      | The frightened enemies' random numbers                                 |
 | `core/SimRandom.ts` | The simulation's other random stream (xorshift32), saved with the game |
 | `core/EventBus.ts`  | The UI event bus                                                       |
 
@@ -175,41 +159,40 @@ The files in `scripts/`:
 | File                                           | Owns                                                                                                     |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
 | `game/GameEngine.ts`                           | The simulation: one frame per `update()`, the round flow ([Architecture](./04-architecture.md))          |
-| `game/sim/movement.ts`                         | Moving Pac-Man and the ghosts in a frame                                                                 |
-| `game/sim/collisions.ts`                       | Eating dots, energizers, ghosts and fruit; deaths; level clear                                           |
+| `game/sim/movement.ts`                         | Moving the player and the enemies in a frame                                                             |
+| `game/sim/collisions.ts`                       | Eating dots, energizers, enemies and fruit; deaths; level clear                                          |
 | `game/sim/fruit.ts`                            | When fruit appears and goes                                                                              |
 | `game/sim/spawn.ts`                            | New actors on their spawn points                                                                         |
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                           |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                          |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                            |
-| `game/render/actors.ts`                        | Draws Pac-Man, ghosts, eyes, fruit                                                                       |
+| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit                                                                   |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                |
-| `game/render/playerOverlay.ts`                 | The Learn and Practice drawings on the maze                                                              |
+| `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                   |
 | `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                             |
 | `game/intermissions/Intermission.ts`           | The base class every intermission extends: its length, the HUD rows it keeps, a placeholder screen       |
 | `game/intermissions/FirstIntermission.ts`      | The intermission after level 2: its scene, as measured on footage                                        |
 | `game/intermissions/IntermissionController.ts` | Which intermission follows which level                                                                   |
 | `game/cabinet/Cabinet.ts`                      | The layer above the game: the attract loop while nobody plays, start, back to the loop after a game over |
 | `game/cabinet/AttractScreen.ts`                | The base class of an attract-loop screen: its length and how it draws                                    |
-| `game/cabinet/IntroScreen.ts`                  | The intro: the ghosts' roll-call and the chase, on the clock measured on footage                         |
+| `game/cabinet/IntroScreen.ts`                  | The intro: the enemies' roll-call and the chase, on the clock measured on footage                        |
 | `game/cabinet/StartScreen.ts`                  | The start screen (coin mode): PUSH START BUTTON, the bonus life, the keys to press                       |
 | `game/cabinet/demo.json`                       | The demo game the attract loop plays: a replay (made by `vp run demo:record`)                            |
 | `game/debugOverlay.ts`                         | The debug overlay's layers                                                                               |
 | `game/arcadeHud.ts`                            | Scores, lives and fruit in the maze's blank rows                                                         |
-| `game/ghostLooks.ts`                           | How each ghost looks this frame (colors, flashing, eyes)                                                 |
+| `game/enemyLooks.ts`                           | How each enemy looks this frame (colors, flashing, eyes)                                                 |
 | `game/scorePopups.ts`                          | The floating points when fruit is eaten                                                                  |
 | `game/accessibility.ts`                        | The colorblind-safe palette and reduced flashing                                                         |
 | `game/constants.ts`                            | Tile size, rates, schedules, fruit, spawn points, colors                                                 |
 | `game/levelTable.ts`                           | The per-level table (Table A.1)                                                                          |
 | `game/speedMasks.ts`                           | The 16-frame speed patterns                                                                              |
 | `game/speedSource.ts`                          | Which speed applies to an actor this frame, and why                                                      |
-| `game/ghostAiUtils.ts`                         | Ghost decisions: closest exit, tie order, no-up tiles, frightened turns                                  |
+| `game/enemyAiUtils.ts`                         | Enemy decisions: closest exit, tie order, no-up tiles, frightened turns                                  |
 | `game/mazes.ts`                                | The mazes, as text maps with metadata                                                                    |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                          |
-| `game/rulesets.ts`                             | What differs per mode                                                                                    |
 | `game/presets.ts`                              | The Arcade and Modern rules presets                                                                      |
 | `game/settings.ts`                             | The default rules and settings                                                                           |
-| `game/gameState.ts`                            | The saved state: shape, version, hash, capture and restore                                               |
+| `game/gameState.ts`                            | The saved state: shape, hash, capture and restore                                                        |
 | `game/simEvents.ts`                            | The sim event types                                                                                      |
 | `game/siren.ts`                                | Which siren plays                                                                                        |
 | `game/replay.ts`                               | Recording, replays, `RULES_VERSION`                                                                      |
@@ -219,7 +202,7 @@ The files in `scripts/`:
 | `game/measurements.ts`                         | Speed recording and tick rate                                                                            |
 | `game/latencyMeter.ts`                         | Input latency                                                                                            |
 | `game/practiceTools.ts`                        | Patterns and the first-death heatmap                                                                     |
-| `game/practiceActions.ts`                      | Practice actions that change the game (invincibility, fruit, ghosts home)                                |
+| `game/practiceActions.ts`                      | The Practice tab's actions (each restarts the recording), and when the tab is blocked                    |
 
 ### hooks/
 

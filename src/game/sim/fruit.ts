@@ -19,17 +19,13 @@ export function spawnFruit(engine: GameEngine): void {
     duration: FRUIT_MIN_FRAMES + engine.simRandom.nextInt(FRUIT_EXTRA_FRAMES),
     color: fruitMeta.color,
     symbol: fruitMeta.symbol,
-    bouncing: engine.ruleset.fruitBounces,
-    bounceY: 0,
-    bounceDir: 1,
   };
 }
 
-/** One play frame of the fruit: its time runs out (Ms. Pac-Man's bounces in place). */
+/** One play frame of the fruit: its time runs out. */
 export function updateFruit(engine: GameEngine): void {
   const fruit = engine.fruit;
   if (!fruit || !fruit.active) return;
   fruit.duration--;
-  if (fruit.bouncing) fruit.bounceY = Math.sin(fruit.duration / 9) * 2;
   if (fruit.duration <= 0) fruit.active = false;
 }

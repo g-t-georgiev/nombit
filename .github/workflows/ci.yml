@@ -19,9 +19,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          # The whole history and its tags: the release check reads the commits since the last tag
-          fetch-depth: 0
       # Installs Vite+, Node.js and the project's package manager (bun), then `vp install`
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -48,9 +45,6 @@ jobs:
           fi
       # Unit, integration, fidelity, regression and golden replay tests, then the e2e tests
       - run: vp test
-      # The golden replays still match this build (versions bumped when the rules change)
+      # The golden replays still play back exactly on this build
       - run: vp run golden:check
       - run: vp build
-      # A pull request into main must carry the version its changes need (vp run release on dev)
-      - if: github.event_name == 'pull_request' && github.base_ref == 'main'
-        run: vp run release:check

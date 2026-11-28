@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { getElroyDotThresholds } from "../../src/game/levelTable";
-import { getElroyStage } from "../../src/controllers/GhostAiController";
+import { getElroyStage } from "../../src/controllers/EnemyAiController";
 
 describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
   it("should increase Blinky speed tier when dots remaining reach Elroy 1 and Elroy 2 thresholds", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
-    const blinky = engine.ghosts.BLINKY;
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
@@ -26,13 +26,13 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     expect(elroy2SpeedPct).toBeGreaterThan(elroy1SpeedPct);
   });
 
-  it("Cruise Elroy Blinky keeps chasing Pac-Man during a scatter wave", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("Cruise Elroy Blinky keeps chasing the player during a scatter wave", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.ghosts.BLINKY;
-    const pinky = engine.ghosts.PINKY;
+    const blinky = engine.enemies.BLINKY;
+    const pinky = engine.enemies.PINKY;
     blinky.location = "ACTIVE";
     pinky.location = "ACTIVE";
     blinky.wave = "CHASE";
@@ -52,9 +52,9 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     // Both follow the global wave into SCATTER...
     expect(pinky.mode).toBe("SCATTER");
     expect(blinky.mode).toBe("SCATTER");
-    // ...but Elroy Blinky keeps targeting Pac-Man instead of his corner (Dossier, Blinky)
-    const pac = engine.pacman.tileCoord;
-    expect(blinky.target).toEqual({ col: pac.col, row: pac.row });
+    // ...but Elroy Blinky keeps targeting the player instead of his corner (Dossier, Blinky)
+    const playerTile = engine.player.tileCoord;
+    expect(blinky.target).toEqual({ col: playerTile.col, row: playerTile.row });
     expect(pinky.target).toEqual(engine.maze.scatterTargets.PINKY);
   });
 
@@ -87,11 +87,11 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
   });
 
   it("suspends Elroy after a death until Clyde starts leaving the house (F13)", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 3); // level 3: every dot limit is 0
+    const engine = new GameEngine(10000);
+    engine.initGame(3); // level 3: every dot limit is 0
     engine.enterPhase("PLAYING");
     engine.dotsRemaining = 15; // deep in Elroy 2 territory
-    let blinky = engine.ghosts.BLINKY;
+    let blinky = engine.enemies.BLINKY;
 
     engine.update();
     expect(blinky.elroyStage).toBe(2);
@@ -101,21 +101,21 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     for (let f = 0; f < 400 && engine.playState === "DYING"; f++) engine.update();
     expect(engine.playState).toBe("READY");
     engine.enterPhase("PLAYING");
-    blinky = engine.ghosts.BLINKY; // actors are recreated on respawn
+    blinky = engine.enemies.BLINKY; // actors are recreated on respawn
 
     // Global counter: nobody leaves until 7 dots (or the idle timer), so Clyde stays in
     engine.update();
-    expect(engine.ghosts.CLYDE.location).toBe("HOUSE");
+    expect(engine.enemies.CLYDE.location).toBe("HOUSE");
     expect(blinky.elroyStage).toBe(0);
-    expect(blinky.getSpeedPercentage(engine.maze, 3)).toBe(85); // normal level 3 ghost speed
+    expect(blinky.getSpeedPercentage(engine.maze, 3)).toBe(85); // normal level 3 enemy speed
 
     // Clyde heads for the door: Elroy is back
-    engine.ghosts.CLYDE.location = "HOUSE";
+    engine.enemies.CLYDE.location = "HOUSE";
     engine.houseController.state.globalCounterActive = false; // personal limit 0 releases him
-    engine.ghosts.PINKY.location = "ACTIVE";
-    engine.ghosts.INKY.location = "ACTIVE";
+    engine.enemies.PINKY.location = "ACTIVE";
+    engine.enemies.INKY.location = "ACTIVE";
     engine.update();
-    expect(engine.ghosts.CLYDE.location).toBe("LEAVING");
+    expect(engine.enemies.CLYDE.location).toBe("LEAVING");
     expect(blinky.elroyStage).toBe(2);
   });
 });

@@ -1,17 +1,15 @@
 import React from "react";
-import type { GameMode } from "../types";
 import { getFruitDataPerLevel } from "../game/levelTable";
-import { RULESETS } from "../game/rulesets";
 
 interface RestartPanelProps {
   score: number;
   highScore: number;
   level: number;
-  mode: GameMode;
   isGameOver: boolean;
+  /** The game had practice aids: its score isn't entered in the high score table. */
+  practiceAssisted?: boolean;
   onRestartLevel: () => void;
   onNewGame: () => void;
-  onChangeMode: () => void;
   onClose: () => void;
 }
 
@@ -19,16 +17,13 @@ export const RestartPanel: React.FC<RestartPanelProps> = ({
   score,
   highScore,
   level,
-  mode,
   isGameOver,
+  practiceAssisted = false,
   onRestartLevel,
   onNewGame,
-  onChangeMode,
   onClose,
 }) => {
   const fruitMeta = getFruitDataPerLevel(level);
-
-  const modeName = RULESETS[mode].title;
 
   return (
     <div className="w-full max-w-[420px] bg-neutral-950/95 border-2 border-red-600/80 rounded-2xl p-6 text-white shadow-2xl backdrop-blur-md font-sans flex flex-col gap-5 select-none ring-1 ring-red-500/30">
@@ -40,7 +35,6 @@ export const RestartPanel: React.FC<RestartPanelProps> = ({
             <h2 className="text-xl font-black tracking-widest text-red-500 font-mono">
               {isGameOver ? "GAME OVER" : "RESTART GAME"}
             </h2>
-            <span className="text-xs text-neutral-400 font-mono">{modeName}</span>
           </div>
         </div>
 
@@ -80,6 +74,13 @@ export const RestartPanel: React.FC<RestartPanelProps> = ({
         </div>
       </div>
 
+      {practiceAssisted && (
+        <p className="text-[11px] text-amber-300 font-mono leading-snug -mt-2">
+          🛠️ Practice game: invincibility, slow motion, a rewind, a Practice action or a restarted
+          level helped, so this score isn't entered in the high score table.
+        </p>
+      )}
+
       {/* Action Buttons */}
       <div className="flex flex-col gap-2.5 font-mono text-sm">
         <button
@@ -95,13 +96,6 @@ export const RestartPanel: React.FC<RestartPanelProps> = ({
           className="w-full py-2.5 px-4 rounded-xl bg-neutral-850 hover:bg-neutral-800 border border-neutral-750 font-semibold text-neutral-200 hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>🔄 Restart Level {level}</span>
-        </button>
-
-        <button
-          onClick={onChangeMode}
-          className="w-full py-2.5 px-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 font-medium text-neutral-300 hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <span>🎮 Change Game Mode</span>
         </button>
 
         {!isGameOver && (

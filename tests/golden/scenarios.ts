@@ -1,7 +1,7 @@
 import GameEngine from "../../src/game/GameEngine";
 import { SimRandom } from "../../src/core/SimRandom";
 import { type Replay, recordReplay } from "../../src/game/replay";
-import type { Direction, GameMode } from "../../src/types";
+import type { Direction } from "../../src/types";
 import { getElroyDotThresholds } from "../../src/game/levelTable";
 import type { Coverage } from "./coverage";
 import { playing } from "../helpers";
@@ -31,23 +31,23 @@ function randomInput(seed: number, every: number): (tick: number) => Direction |
 }
 
 function newGame(level: number, invincible: boolean): GameEngine {
-  const engine = new GameEngine("PACMAN", 0);
-  engine.initGame("PACMAN", level);
+  const engine = new GameEngine(0);
+  engine.initGame(level);
   engine.rules.invincible = invincible;
-  engine.pacman.invincible = invincible;
+  engine.player.invincible = invincible;
   return engine;
 }
 
 /**
- * Level 2, energizer just eaten, four blue ghosts coming down Pac-Man's corridor: he eats two
+ * Level 2, energizer just eaten, four blue enemies coming down the player's corridor: he eats two
  * (the eat pause, score chain and eyes going home), then random play to game over.
  */
-function eatGhosts(mode: GameMode): Replay {
-  const agent = playing(2, mode);
+function eatEnemies(): Replay {
+  const agent = playing(2);
   agent.scenario({
     frightened: true,
-    pacman: { col: 12, row: 8, dir: "LEFT" },
-    ghosts: {
+    player: { col: 12, row: 8, dir: "LEFT" },
+    enemies: {
       BLINKY: { col: 9, row: 8, dir: "RIGHT" },
       PINKY: { col: 7, row: 8, dir: "RIGHT" },
       INKY: { col: 5, row: 8, dir: "RIGHT", location: "ACTIVE" },
@@ -58,24 +58,24 @@ function eatGhosts(mode: GameMode): Replay {
   return recordReplay(agent.engine, 4800, (tick) => (tick <= 60 ? null : later(tick)));
 }
 
-/** Level 17: Pac-Man walks up into the top-left energizer; it only reverses the ghosts. */
+/** Level 17: the player walks up into the top-left energizer; it only reverses the enemies. */
 function energizerNoBlue(): Replay {
   const agent = playing(17);
-  agent.scenario({ pacman: { col: 1, row: 7, dir: "UP" } }); // the energizer is at (1, 6)
+  agent.scenario({ player: { col: 1, row: 7, dir: "UP" } }); // the energizer is at (1, 6)
   const later = randomInput(17, 22);
   return recordReplay(agent.engine, 3600, (tick) => (tick < 30 ? "UP" : later(tick)));
 }
 
-/** Level 3: a fruit on screen and Pac-Man on its row, heading for it. */
+/** Level 3: a fruit on screen and the player on its row, heading for it. */
 function fruitEaten(): Replay {
   const agent = playing(3);
-  agent.scenario({ pacman: { col: 10, row: 20, dir: "RIGHT" } });
+  agent.scenario({ player: { col: 10, row: 20, dir: "RIGHT" } });
   agent.engine.spawnFruit();
   const later = randomInput(3, 24);
   return recordReplay(agent.engine, 3600, (tick) => (tick < 60 ? null : later(tick)));
 }
 
-/** Level 1 with one dot left, Pac-Man on it: the clear, the maze flash, then level 2. */
+/** Level 1 with one dot left, the player on it: the clear, the maze flash, then level 2. */
 function levelClear(): Replay {
   const agent = playing(1);
   agent.scenario({ dotsRemaining: 1 });
@@ -86,7 +86,7 @@ function levelClear(): Replay {
       if (t === "DOT" || t === "ENERGIZER") last = { col: c, row: r };
     })
   );
-  agent.scenario({ pacman: last });
+  agent.scenario({ player: last });
   return recordReplay(e, 3600, randomInput(2, 28));
 }
 
@@ -103,7 +103,7 @@ export const GOLDEN_SCENARIOS: GoldenScenario[] = [
   {
     name: "l1-random-play",
     description: "Level 1 from READY, random input: dots, deaths, game over.",
-    covers: ["PACMAN_DIED", "GAME_OVER"],
+    covers: ["PLAYER_DIED", "GAME_OVER"],
     record: () => recordReplay(newGame(1, false), 4800, randomInput(1, 30)),
   },
   {
@@ -113,46 +113,40 @@ export const GOLDEN_SCENARIOS: GoldenScenario[] = [
     record: () => recordReplay(newGame(5, true), 6000, randomInput(5, 24)),
   },
   {
-    name: "l2-eat-ghosts",
+    name: "l2-eat-enemies",
     description:
-      "Level 2: two blue ghosts eaten (eat pause, score chain, eyes home), deaths, game over.",
-    covers: ["GHOST_EATEN", "FRIGHTENED", "PACMAN_DIED", "GAME_OVER"],
-    record: () => eatGhosts("PACMAN"),
-  },
-  {
-    name: "ms-l2-eat-ghosts",
-    description: "Ms. Pac-Man's maze and tunnels, the same setup: ghosts eaten, deaths, game over.",
-    covers: ["MS_PACMAN", "GHOST_EATEN", "FRIGHTENED", "PACMAN_DIED", "GAME_OVER"],
-    record: () => eatGhosts("MS_PACMAN"),
+      "Level 2: two blue enemies eaten (eat pause, score chain, eyes home), deaths, game over.",
+    covers: ["ENEMY_EATEN", "FRIGHTENED", "PLAYER_DIED", "GAME_OVER"],
+    record: eatEnemies,
   },
   {
     name: "l17-energizer-no-blue",
-    description: "Level 17: energizers only reverse the ghosts (no frightened time), game over.",
-    covers: ["ENERGIZER_NO_BLUE", "PACMAN_DIED", "GAME_OVER"],
+    description: "Level 17: energizers only reverse the enemies (no frightened time), game over.",
+    covers: ["ENERGIZER_NO_BLUE", "PLAYER_DIED", "GAME_OVER"],
     record: energizerNoBlue,
   },
   {
     name: "l21-random-play",
-    description: "Level 21: Pac-Man 90%, ghosts 95% (they gain on him), deaths, game over.",
-    covers: ["PACMAN_DIED", "GAME_OVER"],
+    description: "Level 21: the player 90%, enemies 95% (they gain on him), deaths, game over.",
+    covers: ["PLAYER_DIED", "GAME_OVER"],
     record: () => recordReplay(newGame(21, false), 4800, randomInput(21, 26)),
   },
   {
     name: "l3-fruit-eaten",
     description: "Level 3: the bonus fruit eaten (points, popup), then random play to game over.",
-    covers: ["FRUIT_EATEN", "PACMAN_DIED", "GAME_OVER"],
+    covers: ["FRUIT_EATEN", "PLAYER_DIED", "GAME_OVER"],
     record: fruitEaten,
   },
   {
     name: "l1-clear-to-l2",
     description: "Level 1's last dot: the clear and maze flash, then level 2 from READY.",
-    covers: ["LEVEL_CLEARED", "PACMAN_DIED", "GAME_OVER"],
+    covers: ["LEVEL_CLEARED", "PLAYER_DIED", "GAME_OVER"],
     record: levelClear,
   },
   {
     name: "l5-elroy-collisions",
     description: "Level 5, Elroy 2 with collisions on: deaths suspend him until Clyde leaves.",
-    covers: ["ELROY_2", "ELROY_RESUMED", "PACMAN_DIED", "GAME_OVER"],
+    covers: ["ELROY_2", "ELROY_RESUMED", "PLAYER_DIED", "GAME_OVER"],
     record: elroyChase,
   },
 ];

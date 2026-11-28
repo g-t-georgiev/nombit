@@ -51,7 +51,7 @@ describe("One pause owner (T11)", () => {
       runner.setPaused("user", false);
       expect(seen).toEqual([]);
 
-      // Walk Pac-Man into Blinky: a death is a round change
+      // Walk the player into Blinky: a death is a round change
       faceBlinky(agent);
       agent.runUntil((v) => v.playState === "DYING", 30);
       expect(seen).toContain("DYING");
@@ -66,7 +66,7 @@ describe("The runner's holds win over engine calls (T11)", () => {
     const { runner, agent, engine } = live();
     agent.pause();
     agent.scenario({ phase: "PLAYING" }); // clears the engine's own flag...
-    engine.initGame("PACMAN", 1); // ...and so does a new game
+    engine.initGame(1); // ...and so does a new game
     const tick = engine.tick;
     for (let i = 0; i < 30; i++) runner.tick(); // the real-time loop
     expect(engine.tick).toBe(tick); // still held by the agent

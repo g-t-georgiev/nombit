@@ -5,7 +5,7 @@ import { arcadeFont } from "./constants";
 /**
  * The floating points shown when the fruit is eaten (plan P2: they used to live in the game state,
  * though nothing in the game depends on them). Owned by the runner and built from sim events.
- * A ghost's points are drawn by the renderer from the eat pause itself (`sequencer.state`).
+ * An enemy's points are drawn by the renderer from the eat pause itself (`sequencer.state`).
  */
 interface Popup {
   text: string;

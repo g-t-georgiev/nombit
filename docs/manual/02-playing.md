@@ -3,7 +3,7 @@
 ## Starting a game
 
 The game opens on its **attract loop**, as the arcade machine does when nobody plays: an intro
-(the ghosts' roll-call, then a short chase: Pac-Man eats an energizer and the four ghosts, as on
+(the enemies' roll-call, then a short chase: the player eats an energizer and the four enemies, as on
 the original's, on its clock), then a **demo game** that plays itself ("DEMO PLAY" where READY!
 was, the score held at 00, silent), round and round, with "FREE PLAY" at the bottom. The bottom of the intro says what to press. Press **1** or **Enter** (or click
 or tap the game, or press Start or A on a gamepad) to start a game, or **2** for two players. A
@@ -41,8 +41,8 @@ Above the screen is the button bar:
 | ⏸ / ▶   | Pause and resume (Space); the tooltip says what holds the game                      |
 | 🔊 / 🔇 | Sound on and off                                                                    |
 
-The top bar has **📖 Manual** (this page), **🎮 Game Modes** (mode and rules), **⚙️ Options**
-(keys and display) and **🏆 Scores** (the high score table, kept in this browser).
+The top bar has **📖 Manual** (this page), **⚙️ Options** (rules, controls, display and the
+cabinet) and **🏆 Scores** (the high score table, kept in this browser).
 
 Every panel holds the game while it is open, and so does this manual: close it and the game
 goes on from the exact frame it stopped on. A death, a new READY, a level clear or a game over
@@ -68,7 +68,7 @@ closes any open panel, so a panel never hides the board when something happens.
 Movement keys come first: if you bind a letter such as T to a direction, it steers and no longer
 toggles turbo. Space, Escape, F1, `.`, `>`, Tab and Enter are reserved and can't be bound.
 
-A direction is **buffered**: press it a little before a turn and Pac-Man takes the turn when he
+A direction is **buffered**: press it a little before a turn and the player takes the turn when it
 gets there. You don't need to hold the key.
 
 ## Remapping the keys
@@ -87,30 +87,30 @@ directions. **Reset** restores the arrows and W A S D. The mapping is saved in t
   the browser doesn't map the standard way may not work yet, and their buttons can't be
   remapped: that's planned ([the input-devices plan](../plans/input-devices.md)).
 
-## Game modes and rules presets
+## Rules presets and joystick feel
 
-**🎮 Game Modes** picks the game and its rules:
+**⚙️ Options → Rules** picks the rules, and **⚙️ Options → Movement keys** has the joystick feel:
 
-- **Pac-Man** or **Ms. Pac-Man.**
 - **Rules: Arcade** (default) or **Modern.**
-  - **Arcade** keeps the original's targeting overflow (when Pac-Man faces up, Pinky and Inky
+  - **Arcade** keeps the original's targeting overflow (when the player faces up, Pinky and Inky
     aim further left as well, a bug in the 1980 code) and runs at the arcade's 60.606 Hz.
   - **Modern** aims where the rules say, without the overflow, and runs at an even 60 Hz to
     match most displays.
 - **Joystick feel.** With it on, letting go of a direction cancels a turn you queued and haven't
-  reached yet, like centering an arcade stick. Pac-Man keeps going straight. This is how the
+  reached yet, like centering an arcade stick. The player keeps going straight. This is how the
   original plays: it has no turn buffer, so you hold the stick in the new direction until the
   turn (seen when playing it). Off (default), a queued turn stays queued, the way keyboard
   players expect.
 
-The preset and joystick feel are saved in this browser.
+The preset and joystick feel are saved in this browser. Changing the preset mid-game applies from
+the next frame and starts a new recording, so rewind and clips never mix two sets of rules.
 
 ## Speed: turbo and practice speed
 
 - **Turbo** (T) moves every actor 1.6 times as far per frame. The rules don't change, only
   everyone's speed. Replays record it.
 - **Practice speed** (Lab → Practice) slows the whole game down or speeds it up, from 0.1× to
-  2× (quick buttons 0.25×, 0.5×, 1×, 2×). It changes how many frames run per second, never what
+  2× (quick buttons 0.25×, 0.5×, 1×, 1.5×). It changes how many frames run per second, never what
   a frame does, so the game plays exactly the same, only slower or faster.
 
 ## Display options
@@ -118,9 +118,9 @@ The preset and joystick feel are saved in this browser.
 **⚙️ Options → Display:**
 
 - **Reduce flashing.** No strobing: the maze stays a steady pale color on a level clear,
-  energizers stop blinking, and frightened ghosts get a steady white outline instead of blinking
+  energizers stop blinking, and frightened enemies get a steady white outline instead of blinking
   when their time runs out.
-- **Colorblind-safe colors.** Ghost colors that stay apart with red-green or blue-yellow color
+- **Colorblind-safe colors.** Enemy colors that stay apart with red-green or blue-yellow color
   blindness, and a darker frightened blue.
 
 Both are saved in this browser. **CRT** (button bar) adds scanlines and glow; it isn't saved.
@@ -132,21 +132,21 @@ free play.
 
 The sounds are made live with the Web Audio API, modeled on the arcade's: the start tune, the
 chomp, the siren (five stages that rise as you clear the maze, plus the frightened and eyes
-sounds), eating a ghost or fruit, the extra life and death. 🔊 turns them off. Browsers start
+sounds), eating an enemy or fruit, the extra life and death. 🔊 turns them off. Browsers start
 audio only after you have pressed a key or clicked, so the first sound may wait for that.
 
 ## Lives, scores and fruit
 
 - You start with 3 lives (the one in play and 2 spares) and get one extra life at 10,000 points.
-- Dot 10, energizer 50, ghosts 200 / 400 / 800 / 1,600 per energizer, fruit 100 to 5,000 by level.
-- A fruit appears below the ghost house after 70 and after 170 dots, for 9 to 10 seconds.
+- Dot 10, energizer 50, enemies 200 / 400 / 800 / 1,600 per energizer, fruit 100 to 5,000 by level.
+- A fruit appears below the enemy house after 70 and after 170 dots, for 9 to 10 seconds.
 - The high score table keeps the top 10 per browser; a score good enough is offered to it after a
   game over.
 
 ## When the game is over
 
 The board stays in view, then the Restart panel opens: **Restart Level** (same level, score
-kept, everything else as on a fresh start), **Start New Game**, or **Change Game Mode**. Press
+kept, everything else as on a fresh start), or **Start New Game**. Press
 **R** first to go back to about 2 seconds before the fatal collision and play it again from
 there; the game holds until you press Space. Once GAME OVER has stood for 5.5 s with no panel
 open, the attract loop comes back, as on the arcade.

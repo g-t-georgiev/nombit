@@ -1,6 +1,6 @@
 import type GameEngine from "../GameEngine";
 import type { GameState } from "../gameState";
-import type { Direction, GameMode, RuleSettings } from "../../types";
+import type { Direction, RuleSettings } from "../../types";
 import { type Replay, checkReplayFile } from "../replay";
 import type { AttractScreen } from "./AttractScreen";
 import { IntroScreen, START_HINT } from "./IntroScreen";
@@ -50,7 +50,6 @@ export const DEMO_REPLAY = demoFile as unknown as Replay;
 
 /** What a demo borrows from the engine and gives back when it ends. */
 interface Borrowed {
-  mode: GameMode;
   highScore: number;
   rules: RuleSettings;
 }
@@ -188,6 +187,14 @@ export class Cabinet {
     return this.demo !== null;
   }
 
+  /**
+   * The rules the demo gives back when it ends (the player's), or null without a demo. A rule the
+   * player changes during the demo goes here: the demo keeps playing by its recording's rules.
+   */
+  public get rulesAfterDemo(): RuleSettings | null {
+    return this.demo?.borrowed.rules ?? null;
+  }
+
   /** The high score to show while the demo plays: the player's, not the demo's. */
   public get shownHighScore(): number {
     return this.demo?.borrowed.highScore ?? this.engine.highScore;
@@ -227,7 +234,7 @@ export class Cabinet {
     }
     this.endDemo();
     this.endTurns();
-    this.engine.initGame(this.engine.mode, 1);
+    this.engine.initGame(1);
     this.gameNumber = this.engine.gameNumber;
     this.players = players;
     if (players === 2) {
@@ -336,14 +343,14 @@ export class Cabinet {
     this.screenIndex++;
     if (this.screenIndex < this.screens.length) return;
     this.screenIndex = 0;
-    this.startDemo(); // after the last screen, the demo (when there is one for this game)
+    this.startDemo(); // after the last screen, the demo
   }
 
   private demoTick(held: boolean): void {
     const demo = this.demo!;
     // A new game began some other way (a button): its frame count started again from 0
     if (this.engine.tick < demo.lastTick) {
-      this.endDemo({ keepMode: true }); // the new game chose its own mode
+      this.endDemo();
       this.state = "GAME";
       return;
     }
@@ -364,10 +371,9 @@ export class Cabinet {
   /** Starts the demo: the replay's start state, its rules, and its inputs from now on. */
   private startDemo(): void {
     const replay = this.demoReplay;
-    if (!replay || replay.start.mode !== this.engine.mode) return; // no demo for this game
+    if (!replay) return;
     const engine = this.engine;
     const borrowed: Borrowed = {
-      mode: engine.mode,
       highScore: engine.highScore,
       rules: { ...engine.rules },
     };
@@ -381,15 +387,13 @@ export class Cabinet {
   }
 
   /**
-   * Ends the demo, giving back what it borrowed: the high score, the rules and (unless a new game
-   * already set its own) the mode.
+   * Ends the demo, giving back what it borrowed: the high score and the rules.
    */
-  private endDemo({ keepMode = false }: { keepMode?: boolean } = {}): void {
+  private endDemo(): void {
     const demo = this.demo;
     if (!demo) return;
     const engine = this.engine;
     engine.watchingReplay = false;
-    if (!keepMode) engine.mode = demo.borrowed.mode;
     engine.highScore = demo.borrowed.highScore;
     Object.assign(engine.rules, demo.borrowed.rules);
     engine.drainEvents();

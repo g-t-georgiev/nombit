@@ -19,7 +19,7 @@ function frame(cabinet: Cabinet, engine: GameEngine, held = false): void {
 
 describe("The cabinet (attract loop)", () => {
   it("the attract loop idles the engine and shows the intro, looping it", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine, null); // no demo: the intro alone
     cabinet.enterAttract();
     expect(cabinet.state).toBe("ATTRACT");
@@ -39,7 +39,7 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("start begins a one-player game from the loop, and only from there", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
     expect(cabinet.pressStart(1)).toBe(true);
@@ -51,16 +51,16 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("follows a game started some other way (a button, the agent driver)", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
-    engine.initGame("PACMAN", 3);
+    engine.initGame(3);
     frame(cabinet, engine);
     expect(cabinet.state).toBe("GAME");
   });
 
   it("goes back to the loop once GAME OVER has stood 5.5 s unheld", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
     cabinet.pressStart(1);
@@ -78,12 +78,12 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("the demo replay still plays exactly as recorded (else: vp run demo:record)", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const result = playReplay(engine, DEMO_REPLAY);
     expect(result.matched, "the demo no longer plays as recorded: run vp run demo:record").toBe(
       true
     );
-    // It ends after Pac-Man is caught, as the original's does, in under a minute
+    // It ends after the player is caught, as the original's does, in under a minute
     expect(engine.phase).toBe("GAME_OVER");
     const seconds = (DEMO_REPLAY.endTick - DEMO_REPLAY.start.tick) / 60.606;
     expect(seconds).toBeGreaterThan(30);
@@ -91,7 +91,7 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("after the intro, the demo plays (the player can't steer it), then the intro again", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.highScore = 12345;
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
@@ -113,7 +113,7 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("start during the demo begins a game, with the player's mode and high score", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.highScore = 500;
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
@@ -128,22 +128,22 @@ describe("The cabinet (attract loop)", () => {
   });
 
   it("a game started another way during the demo takes over", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine);
     cabinet.enterAttract();
     for (let i = 0; i < cabinet.screens[0].frames + 300; i++) frame(cabinet, engine);
     expect(cabinet.inDemo).toBe(true);
-    engine.initGame("MS_PACMAN", 1); // e.g. Game Modes → Ms. Pac-Man
+    engine.initGame(3); // e.g. a restart from the Restart panel, or the agent driver
     frame(cabinet, engine);
     expect(cabinet.state).toBe("GAME");
     expect(cabinet.inDemo).toBe(false);
-    expect(engine.mode).toBe("MS_PACMAN");
+    expect(engine.level).toBe(3);
   });
 });
 
 describe("The cabinet in coin mode", () => {
   function coinCabinet(): { engine: GameEngine; cabinet: Cabinet } {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine);
     cabinet.freePlay = false;
     cabinet.enterAttract();
@@ -174,7 +174,7 @@ describe("The cabinet in coin mode", () => {
     expect(cabinet.credits).toBe(MAX_CREDITS);
     expect(cabinet.insertCoin()).toBe(false);
 
-    const free = new Cabinet(new GameEngine("PACMAN", 0));
+    const free = new Cabinet(new GameEngine(0));
     free.enterAttract();
     expect(free.insertCoin()).toBe(false);
     expect(free.credits).toBe(0);

@@ -7,6 +7,7 @@ import {
   keyLabel,
   rebind,
 } from "../utils/keyBindings";
+import { RULES_PRESETS, type RulesPreset } from "../game/presets";
 
 interface OptionsPanelProps {
   bindings: KeyBindings;
@@ -17,6 +18,10 @@ interface OptionsPanelProps {
   onToggleColorblindPalette: () => void;
   coinMode: boolean;
   onToggleCoinMode: () => void;
+  rulesPreset: RulesPreset;
+  onSelectPreset: (preset: RulesPreset) => void;
+  releaseClears: boolean;
+  onToggleReleaseClears: () => void;
   onClose: () => void;
 }
 
@@ -28,8 +33,9 @@ const DIRECTIONS: Array<{ dir: MoveDirection; label: string }> = [
 ];
 
 /**
- * Player options (Phase 5, accessibility): movement keys, reduced flashing, colorblind-safe
- * colors. Remembered in this browser. Like every panel, it holds the game while open.
+ * Player options: the rules preset (Arcade or Modern), the controls (movement keys, joystick
+ * feel), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
+ * Remembered in this browser. Like every panel, it holds the game while open.
  */
 export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   bindings,
@@ -40,6 +46,10 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   onToggleColorblindPalette,
   coinMode,
   onToggleCoinMode,
+  rulesPreset,
+  onSelectPreset,
+  releaseClears,
+  onToggleReleaseClears,
   onClose,
 }) => {
   /** The slot waiting for a key press, if any. */
@@ -84,8 +94,41 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
     <div className="relative w-full max-w-[480px] bg-neutral-950 border border-neutral-800 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 text-white font-mono">
       <div className="text-center">
         <h2 className="text-xl font-bold tracking-widest text-cyan-300">OPTIONS</h2>
-        <p className="text-xs text-neutral-400">Controls and display, saved in this browser</p>
+        <p className="text-xs text-neutral-400">
+          Rules, controls and display, saved in this browser
+        </p>
       </div>
+
+      <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
+        <span className="font-bold text-xs text-cyan-300">RULES</span>
+        <div className="grid grid-cols-2 gap-2">
+          {(Object.keys(RULES_PRESETS) as RulesPreset[]).map((id) => {
+            const p = RULES_PRESETS[id];
+            const on = rulesPreset === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelectPreset(id)}
+                aria-pressed={on}
+                className={`p-2 rounded-lg border text-left transition-all ${
+                  on
+                    ? "bg-cyan-950/60 border-cyan-500/70 ring-2 ring-cyan-400/30"
+                    : "bg-neutral-950/60 border-neutral-800 hover:border-neutral-700"
+                }`}
+              >
+                <div className="font-bold text-xs text-white">{p.title}</div>
+                <div className="text-[10px] text-neutral-400 leading-snug mt-0.5">
+                  {p.description}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[10px] text-neutral-500 leading-snug">
+          In a game, a change applies from the next frame and starts a new recording (rewind and
+          clips keep one set of rules). During the attract demo or a replay, it waits for your game.
+        </p>
+      </section>
 
       <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
         <span className="font-bold text-xs text-cyan-300">MOVEMENT KEYS</span>
@@ -138,6 +181,12 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           Reserved: {[...RESERVED_KEYS].map((k) => (k === " " ? "Space" : k)).join(", ")}. Movement
           keys take priority over the letter shortcuts (T, L, P, R).
         </p>
+        {toggle(
+          releaseClears,
+          onToggleReleaseClears,
+          "Joystick feel",
+          "Letting go of a direction cancels a turn you queued but haven't reached yet, as an arcade stick returning to center does. Off: a queued turn waits until it can be taken."
+        )}
       </section>
 
       <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-3">
@@ -146,13 +195,13 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           reducedFlash,
           onToggleReducedFlash,
           "Reduce flashing",
-          "No strobing: the maze stays a steady pale color when a level is cleared, energizers stop blinking, and frightened ghosts get a steady white outline instead of blinking near the end."
+          "No strobing: the maze stays a steady pale color when a level is cleared, energizers stop blinking, and frightened enemies get a steady white outline instead of blinking near the end."
         )}
         {toggle(
           colorblindPalette,
           onToggleColorblindPalette,
           "Colorblind-safe colors",
-          "Ghost colors that stay distinct with red-green or blue-yellow color blindness, and a darker frightened blue."
+          "Enemy colors that stay distinct with red-green or blue-yellow color blindness, and a darker frightened blue."
         )}
       </section>
 

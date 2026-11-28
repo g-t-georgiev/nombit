@@ -3,12 +3,12 @@
  * missing or blocked (private windows, previews): every read and write is guarded, and the game
  * falls back to its defaults.
  */
-export const PREF_PRESET = "pacman.rulesPreset";
-export const PREF_RELEASE = "pacman.releaseClearsBuffer";
-export const PREF_REDUCED_FLASH = "pacman.reducedFlash";
-export const PREF_COLORBLIND = "pacman.colorblindPalette";
+export const PREF_PRESET = "game.rulesPreset";
+export const PREF_RELEASE = "game.releaseClearsBuffer";
+export const PREF_REDUCED_FLASH = "game.reducedFlash";
+export const PREF_COLORBLIND = "game.colorblindPalette";
 /** Coin mode (credits, the start screen) instead of free play. */
-export const PREF_COIN_MODE = "pacman.coinMode";
+export const PREF_COIN_MODE = "game.coinMode";
 
 export function loadPreference<T>(key: string): T | null {
   try {

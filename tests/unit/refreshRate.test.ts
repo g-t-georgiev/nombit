@@ -11,13 +11,13 @@ function ticksIn(runner: GameRunner, seconds: number): number {
 
 describe("Real-time loop rate (F5)", () => {
   it("runs at the arcade's 60.606 Hz by default", () => {
-    const runner = new GameRunner(new GameEngine("PACMAN", 0));
+    const runner = new GameRunner(new GameEngine(0));
     expect(runner.ticksPerSecond).toBeCloseTo(60.606, 3);
     expect(ticksIn(runner, 10)).toBe(606);
   });
 
   it("runs at a plain 60 Hz with the setting off, scaled by the practice speed", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.settings.arcadeRefreshRate = false;
     const runner = new GameRunner(engine);
     expect(ticksIn(runner, 10)).toBe(600);

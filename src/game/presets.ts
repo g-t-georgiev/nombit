@@ -1,5 +1,6 @@
 import type { GameSettings, RuleSettings } from "../types";
 import type GameEngine from "./GameEngine";
+import type { GameRunner } from "./GameRunner";
 
 /**
  * Rules presets (Phase 5). Arcade keeps everything the original does; Modern drops its quirks.
@@ -30,8 +31,17 @@ export const RULES_PRESETS: Record<
   },
 };
 
-/** Applies a preset to the engine (the ghost AI reads its rules directly). */
+/** Applies a preset to the engine (the enemy AI reads its rules directly). */
 export function applyRulesPreset(engine: GameEngine, preset: RulesPreset): void {
   Object.assign(engine.rules, RULES_PRESETS[preset].settings.rules);
   Object.assign(engine.settings, RULES_PRESETS[preset].settings.settings);
+}
+
+/**
+ * Applies a preset to the player's game through the runner: during the attract demo or a
+ * watched replay its rule waits for the live game (see `GameRunner.changeRules`).
+ */
+export function applyRulesPresetTo(runner: GameRunner, preset: RulesPreset): void {
+  runner.changeRules(RULES_PRESETS[preset].settings.rules);
+  Object.assign(runner.engine.settings, RULES_PRESETS[preset].settings.settings);
 }

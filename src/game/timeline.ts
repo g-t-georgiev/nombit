@@ -30,7 +30,7 @@ export class Timeline {
   }
 
   /**
-   * Steps back to `seconds` before Pac-Man last died: past the death sequence (freeze, animation,
+   * Steps back to `seconds` before the player last died: past the death sequence (freeze, animation,
    * game over) to the last frame he was alive, then `seconds` more. For a quick retry after a
    * death or a game over, where a plain 2 s rewind would land inside the death animation.
    */
@@ -41,7 +41,7 @@ export class Timeline {
     engine.showRecordedFrame(target);
     const alive = () => {
       const phase = engine.sequencer.phase;
-      return phase === "PLAYING" || phase === "GHOST_EATEN_PAUSE" || phase === "READY";
+      return phase === "PLAYING" || phase === "ENEMY_EATEN_PAUSE" || phase === "READY";
     };
     while (!alive() && target > oldest) {
       target = Math.max(oldest, target - 30);

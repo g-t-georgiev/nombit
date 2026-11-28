@@ -1,4 +1,4 @@
-# Testing
+# Testing and CI
 
 Tests run with **Vitest**, through Vite+ (`vp test`), in two projects:
 
@@ -19,15 +19,14 @@ vp test tests/unit/replay.test.ts          # one file
 vp test -t "Elroy"                         # tests whose name matches
 vp test --project unit --sequence.shuffle  # random order: catches tests that leak state
 vp run golden:check           # do the golden replays still match this build?
-vp run golden:update          # re-record them after an intended change (bumps versions)
+vp run golden:update          # re-record them after an intended change
 ```
 
 **On every commit** the pre-commit hook (`.vite-hooks/pre-commit`) formats and lints the staged
-files, runs the golden check, the versions check (the versions shown in the README and the
-manual are current; `vp run docs:versions` updates them) and the regression suite; the `commit-msg` hook checks the message starts with its type
-(`feat`, `fix`, ...; see [Releases](./05-replays-and-versions.md#releases)). **On every push** CI
-(`.github/workflows/ci.yml`) runs `vp check`, all tests, the golden check and the build; on a
-pull request into `main` also the release check.
+files, runs the golden check and the regression suite; the `commit-msg` hook checks the message
+starts with its type (`feat`, `fix`, `docs(manual)`, ...: Conventional Commits). **On every push**
+CI (`.github/workflows/ci.yml`) runs the Vite+ pins check, `vp check`, all tests, the golden check
+and the build.
 
 ## The suites
 
@@ -49,21 +48,21 @@ and `playHashes`.
 A golden replay is a recorded game that must play back **hash for hash**. If any behavior
 changes, the first checkpoint that differs fails the test, with its tick.
 
-There are 9, each started from a set-up moment and then played with seeded random input so it
+There are 8, each started from a set-up moment and then played with seeded random input so it
 reliably reaches its subject:
 
-| Golden                              | Covers                                             |
-| :---------------------------------- | :------------------------------------------------- |
-| `l1-random-play`                    | A level 1 game with deaths                         |
-| `l5-invincible`                     | Level 5 speeds and timers, a long run              |
-| `l2-eat-ghosts`, `ms-l2-eat-ghosts` | Energizers and eating ghosts, in both modes        |
-| `l17-energizer-no-blue`             | Level 17: energizers that only reverse             |
-| `l21-random-play`                   | Level 21+ values                                   |
-| `l3-fruit-eaten`                    | Fruit, and a game over                             |
-| `l1-clear-to-l2`                    | A level clear and the next level                   |
-| `l5-elroy-collisions`               | Elroy 2, deaths, Elroy resuming after Clyde leaves |
+| Golden                  | Covers                                             |
+| :---------------------- | :------------------------------------------------- |
+| `l1-random-play`        | A level 1 game with deaths                         |
+| `l5-invincible`         | Level 5 speeds and timers, a long run              |
+| `l2-eat-enemies`        | Energizers and eating enemies                      |
+| `l17-energizer-no-blue` | Level 17: energizers that only reverse             |
+| `l21-random-play`       | Level 21+ values                                   |
+| `l3-fruit-eaten`        | Fruit, and a game over                             |
+| `l1-clear-to-l2`        | A level clear and the next level                   |
+| `l5-elroy-collisions`   | Elroy 2, deaths, Elroy resuming after Clyde leaves |
 
-Each scenario lists what it **covers** (`PACMAN_DIED`, `GHOST_EATEN`, `LEVEL_CLEARED`, `ELROY_2`,
+Each scenario lists what it **covers** (`PLAYER_DIED`, `ENEMY_EATEN`, `LEVEL_CLEARED`, `ELROY_2`,
 ...); the golden test plays it and checks the list ([coverage.ts](../../tests/golden/coverage.ts)),
 so a golden can't quietly stop covering its subject.
 
@@ -71,20 +70,22 @@ so a golden can't quietly stop covering its subject.
 input function, a length, its `covers` list), run `vp run golden:update`, and commit the new
 JSON file.
 
-**When one fails:** if you changed the game on purpose, run `vp run golden:update` (it bumps the
-rules version) and commit the new files. If you didn't, the message names the first tick that
+**When one fails:** if you changed the game on purpose, run `vp run golden:update` and commit the
+new files. If you didn't, the message names the first tick that
 differs: load the golden with the agent driver (`loadReplay(replay, tick)`) to look at that
-frame. See [Replays, rewind and versions](./05-replays-and-versions.md).
+frame. See [Replays and rewind](./05-replays-and-rewind.md); to show that a refactor which
+changes every hash still plays the same, compare play traces
+([Proving a refactor changes nothing](./05-replays-and-rewind.md#proving-a-refactor-changes-nothing)).
 
 ## Soak tests and invariants
 
-The soak tests (`tests/integration/ghostSoak.test.ts`, `fruitSoak.test.ts`) play tens of
-thousands of frames with random input and check, every frame, that ghosts never stand in a wall,
+The soak tests (`tests/integration/enemySoak.test.ts`, `fruitSoak.test.ts`) play tens of
+thousands of frames with random input and check, every frame, that enemies never stand in a wall,
 never get stuck, only reverse at tile boundaries, that eaten eyes head for the door and Elroy
 chases during scatter, and that no runtime invariant fails.
 
 **Runtime invariants** ([rules.ts](../../src/diagnostics/rules.ts)) are states that must never
-happen: actors sharing a tile without a collision, Pac-Man outside the maze, eyes off the door's
+happen: actors sharing a tile without a collision, the player outside the maze, eyes off the door's
 line, an eating stall out of range. They run in the soak tests, and live in dev builds (see
 [Debugging and tools](./07-debugging-tools.md)). Behavior is tested by tests, not by these.
 
@@ -103,15 +104,15 @@ import { describe, expect, it } from "vite-plus/test";
 import { playing } from "../helpers";
 
 describe("Pinky", () => {
-  it("aims 4 tiles ahead of Pac-Man", () => {
+  it("aims 4 tiles ahead of the player", () => {
     const agent = playing(1);
     agent.scenario({
       waveIndex: 1, // a chase wave
-      pacman: { col: 6, row: 26, dir: "LEFT" },
-      ghosts: { PINKY: { col: 21, row: 26, location: "ACTIVE" } },
+      player: { col: 6, row: 26, dir: "LEFT" },
+      enemies: { PINKY: { col: 21, row: 26, location: "ACTIVE" } },
     });
     agent.step(1);
-    expect(agent.engine.ghosts.PINKY.target).toEqual({ col: 2, row: 26 });
+    expect(agent.engine.enemies.PINKY.target).toEqual({ col: 2, row: 26 });
   });
 });
 ```
@@ -147,3 +148,162 @@ there, so wait with `expect.poll(...)` rather than fixed sleeps.
 `tests/unit/manual.test.ts` checks this manual like code: every link between chapters and every
 section anchor exists, every repository file it links to exists, and every `src/` file appears
 in the [files reference](./10-files-and-scripts.md).
+
+## Keeping dev in step with main
+
+Work goes into `dev`, and `dev` goes into `main` by pull request. Merging one leaves a merge
+commit on `main` that `dev` doesn't have, so the **Sync dev** workflow
+([sync-dev.yml](../../.github/workflows/sync-dev.yml)) brings `dev` up to `main` right after (a
+fast-forward, or a merge if `dev` moved on meanwhile). It runs by hand too (Actions → Sync dev →
+Run workflow).
+
+**The token.** While `dev` is unprotected it pushes with the workflow's own token. Once `dev` is
+protected (a ruleset), it needs a token allowed past it:
+
+1. Create a fine-grained personal access token: this repository only, "Contents: Read and write".
+2. Settings → Secrets and variables → Actions → New repository secret `SYNC_TOKEN`: the token.
+3. In the ruleset protecting `dev` (and `main`), put **Repository admin** on the bypass list.
+
+Nothing ever pushes to `main` except your own pull-request merges.
+
+## Dependency updates
+
+### What Dependabot does here
+
+[Dependabot](https://docs.github.com/en/code-security/dependabot) keeps the packages and the
+GitHub Actions current: once a week it opens a pull request into `dev` for each update. Each one
+is small and points at its package, so when something breaks you know what did it; CI checks it
+like any other pull request. Nothing is merged without you.
+
+### The setup
+
+[dependabot.yml](../../.github/dependabot.yml) sets it up, for two kinds of updates:
+
+| Setting        | bun packages (`package.json`, `bun.lock`)                          | GitHub Actions (the `uses:` versions) |
+| :------------- | :----------------------------------------------------------------- | :------------------------------------ |
+| When           | Mondays, weekly                                                    | Mondays, weekly                       |
+| Into           | `dev`                                                              | `dev`                                 |
+| Open at once   | up to 5 pull requests                                              | up to 5                               |
+| Grouped        | React with its types; Tailwind and its plugin                      | none                                  |
+| Left out       | `vite` and `@vitest/browser-playwright`: they follow Vite+ (below) | none                                  |
+| Commit message | `chore(deps): ...`, or `chore(deps-dev): ...` for a dev dependency | `chore(deps): ...`                    |
+| Branch         | `dependabot/bun/dev/<package>-<version>`                           | `dependabot/github_actions/dev/...`   |
+
+- **Grouped packages** must move together (a version of one only works with the same version of
+  the other), so they come in one pull request.
+- **No Pages preview:** [pages.yml](../../.github/workflows/pages.yml) skips `dependabot/**`
+  branches (its runs can't write to the site anyway).
+
+### Where it fits
+
+```text
+ Dependabot ──PR──▶ dependabot/bun/dev/... ──Dependabot sync──▶ CI ──merge──▶ dev ──PR──▶ main
+```
+
+1. Dependabot opens the pull request into `dev`.
+2. For a bun update, the **Dependabot sync** workflow fixes what Dependabot can't (below) and
+   pushes it to the pull request.
+3. CI runs: the pins, `vp check`, all the tests, the golden check, the build.
+4. You review it and merge it into `dev`.
+5. It goes to `main` with the next pull request from `dev`.
+
+### What Dependabot can't do: the Vite+ pins
+
+Vite+ ships its own Vite core and Vitest, and two of our pins must follow it:
+
+| Pin in `package.json`        | Must be                                                             | Dependabot, left to itself     |
+| :--------------------------- | :------------------------------------------------------------------ | :----------------------------- |
+| `vite`                       | the alias Vite+ itself uses, `npm:@voidzero-dev/vite-plus-core@...` | doesn't update an `npm:` alias |
+| `@vitest/browser-playwright` | the Vitest version Vite+ ships                                      | moves it to the newest Vitest  |
+
+Out of step, the tests warn about mixed Vitest versions and can misbehave. So Dependabot is told
+to leave both alone (`ignore` in dependabot.yml) and proposes Vite+ alone; `deps:sync` then sets
+the two from the new Vite+. (Before that, it proposed the runner by itself, one Vitest version
+ahead of Vite+'s, and the sync could only pin it back: a pull request that changed nothing.)
+
+Two commands fix and check it ([syncDeps.ts](../../scripts/syncDeps.ts)):
+
+| Command             | What it does                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| `vp run deps:sync`  | Sets both pins from the installed Vite+, reinstalls (updating `bun.lock`)              |
+| `vp run deps:check` | Fails if a pin doesn't match the installed Vite+, saying what to run (CI's first step) |
+
+**On Dependabot's pull requests it happens by itself:**
+[dependabot-sync.yml](../../.github/workflows/dependabot-sync.yml) runs on each of its bun pull
+requests, runs `vp run deps:sync`, and if anything changed, commits it to the pull request as
+`chore(deps-dev): keep the Vite+ pins in step`. It runs only for
+Dependabot's own pushes, so its commit doesn't start it again. **When you update Vite+ yourself**
+(`vp update vite-plus`, or by hand), run `vp run deps:sync` before you commit.
+
+### The secret it needs
+
+Workflows that Dependabot starts can't read the repository's Actions secrets, only the separate
+Dependabot secrets. And a push made with the workflow's own token starts no new workflow runs, so
+CI would never check the synced commit. So the sync workflow pushes with the same `SYNC_TOKEN` as
+Sync dev (see [Keeping dev in step with main](#keeping-dev-in-step-with-main)), saved twice:
+
+| Where                                             | Name         | Used by         |
+| :------------------------------------------------ | :----------- | :-------------- |
+| Settings → Secrets and variables → **Actions**    | `SYNC_TOKEN` | Sync dev        |
+| Settings → Secrets and variables → **Dependabot** | `SYNC_TOKEN` | Dependabot sync |
+
+Both hold the same fine-grained token (this repository only, "Contents: Read and write").
+Without the Dependabot one, the sync still pushes with the workflow's own token, but CI doesn't
+run on that commit: close and reopen the pull request to run it.
+
+### Working with its pull requests
+
+- **Review:** read the release notes Dependabot puts in the description, above all for a major
+  version (the first number goes up, as `@types/node` 22 → 26 did). Wait for CI.
+- **Merge** with a merge commit, as other pull requests into `dev`. Dependabot deletes its branch
+  afterwards.
+- **Several at once:** most touch `bun.lock`, so merging one puts the others in conflict.
+  Dependabot rebases its own pull requests by itself, but not one that has anyone else's commit,
+  and that includes the sync workflow's. For one of those, comment `@dependabot recreate` on it:
+  it starts over from the current `dev`, and the sync runs again. (`@dependabot rebase` works only
+  while the pull request has Dependabot's commits alone.)
+- **`bun.lock` noise:** Dependabot's bun writes the lockfile without the `libc` fields that ours
+  (bun 1.4.5, in `packageManager`) writes, so its pull requests change those lines too. It's
+  harmless: the next `vp install` on your machine writes them back.
+- **Fixing one by hand:** check its branch out, `vp install`, change what's needed, run
+  `vp run deps:sync`, commit and push. Dependabot then leaves that pull request to you.
+- **Not now:** comment `@dependabot ignore this major version` (or `ignore this minor version`, or
+  `ignore this dependency`) and it closes the pull request and won't propose that again;
+  `@dependabot unignore` undoes it. Or just close it: a later run proposes a newer version.
+
+### When CI fails on one
+
+| CI says                                      | Why, and what to do                                                                                                   |
+| :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| "These pins don't match the installed Vite+" | The sync didn't run, or failed: see its run under Actions → Dependabot sync. Or run `vp run deps:sync` on the branch. |
+| No CI run on the sync's commit               | No `SYNC_TOKEN` Dependabot secret: add it (above), then close and reopen the pull request.                            |
+| The tests, the types or the build            | A real change in the package. Read its release notes; fix it on the branch, or ignore that version for now.           |
+
+## The live site and branch builds
+
+Every branch is built and published on GitHub Pages, each at its own address, on every push:
+
+| Address                                                                 | What                                                      |
+| :---------------------------------------------------------------------- | :-------------------------------------------------------- |
+| [g-t-georgiev.github.io/pacman](https://g-t-georgiev.github.io/pacman/) | the list of builds: every branch, with its last commit    |
+| `g-t-georgiev.github.io/pacman/<branch>/`                               | that branch's build: `/pacman/main/`, `/pacman/dev/`, ... |
+
+- The front page lists `main` first, then the other branches, the most recently built first.
+  Each entry shows the branch's last commit (its message, and a link to it on GitHub), when it
+  was built, and a link to the branch's source. Click a branch to load its build.
+- A branch's name becomes its folder: lowercase, with anything but letters, digits, dots and
+  dashes turned into a dash (`refactor/pass-2` → `/pacman/refactor-pass-2/`).
+- Every build shows its branch in the footer ("build: dev").
+- Deleting a branch takes its build off the site.
+- The old address of the list, `/pacman/branches/`, sends the browser on to the front page.
+- The whole site is kept in the `gh-pages` branch, as one commit that each run replaces, and
+  published with GitHub's Pages actions. Don't push to it by hand.
+- If a run fails at its deploy step (GitHub sometimes can't find the upload it just made), re-run
+  it: each attempt uploads under its own name, so a re-run doesn't trip over the failed one's.
+  Or let it be: `gh-pages` was already updated, and the next Pages run deploys the whole site.
+
+The site's address follows the repository's name (`/pacman/`); renaming the repository moves it.
+The workflow is [pages.yml](../../.github/workflows/pages.yml); the site's layout and its front
+page come from [pagesSite.ts](../../scripts/pagesSite.ts). It needs Settings → Pages → Source
+"GitHub Actions", and Settings → Environments → github-pages → Deployment branches "No
+restriction", so that any branch may publish its build.

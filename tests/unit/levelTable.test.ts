@@ -9,14 +9,14 @@ import {
 
 /**
  * The Dossier's Table A.1, typed in independently of LEVEL_TABLE (plan A3), one row per level:
- * bonus points, Pac-Man %, ghost %, ghost tunnel %, Elroy 1 dots, Elroy 1 %, Elroy 2 dots,
- * Elroy 2 %, frightened Pac-Man %, frightened ghost %, frightened seconds, flashes.
+ * bonus points, the player %, enemy %, enemy tunnel %, Elroy 1 dots, Elroy 1 %, Elroy 2 dots,
+ * Elroy 2 %, frightened the player %, frightened enemy %, frightened seconds, flashes.
  * Level 21 stands for 21 and beyond. Frightened speeds on levels with no frightened time are
  * unused, so the table gives "-" there; they are null here.
  */
 // prettier-ignore
 const TABLE_A1: Array<[number, number, number, number, number, number, number, number, number, number | null, number | null, number, number]> = [
-  // lvl pts   pac ghost tun e1dots e1%  e2dots e2%  frPac frGhost frSec flashes
+  // lvl pts   pac enemy tun e1dots e1%  e2dots e2%  frPac frEnemy frSec flashes
   [1,  100,  80, 75, 40,  20,  80,  10,  85,  90,  50,  6, 5],
   [2,  300,  90, 85, 45,  30,  90,  15,  95,  95,  55,  5, 5],
   [3,  500,  90, 85, 45,  40,  90,  20,  95,  95,  55,  4, 5],
@@ -43,21 +43,21 @@ const TABLE_A1: Array<[number, number, number, number, number, number, number, n
 describe("LEVEL_TABLE matches the Dossier's Table A.1 (A3)", () => {
   it.each(TABLE_A1)(
     "level %i",
-    (level, pts, pac, ghost, tunnel, e1dots, e1, e2dots, e2, frPac, frGhost, frSec, flashes) => {
+    (level, pts, pac, enemy, tunnel, e1dots, e1, e2dots, e2, frPac, frEnemy, frSec, flashes) => {
       const row = levelRow(level);
       expect(row.level).toBe(level);
       expect(FRUIT_CATALOG[row.fruit].points).toBe(pts);
       expect(row.speeds).toMatchObject({
-        pacmanNormal: pac,
-        ghostNormal: ghost,
-        ghostTunnel: tunnel,
+        playerNormal: pac,
+        enemyNormal: enemy,
+        enemyTunnel: tunnel,
         elroy1: e1,
         elroy2: e2,
       });
       expect(row.elroy1Dots).toBe(e1dots);
       expect(row.elroy1Dots / 2).toBe(e2dots);
-      if (frPac !== null) expect(row.speeds.pacmanFright).toBe(frPac);
-      if (frGhost !== null) expect(row.speeds.ghostFrightened).toBe(frGhost);
+      if (frPac !== null) expect(row.speeds.playerFright).toBe(frPac);
+      if (frEnemy !== null) expect(row.speeds.enemyFrightened).toBe(frEnemy);
       expect(row.frightSeconds).toBe(frSec);
       expect(row.flashes).toBe(flashes);
     }

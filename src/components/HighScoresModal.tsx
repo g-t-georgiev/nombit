@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import type { GameMode, HighScoreRecord } from "../types";
+import type { HighScoreRecord } from "../types";
 
-const STORAGE_KEY = "arcade_pacman_high_scores_v1";
+const STORAGE_KEY = "game.highScores";
 
 const DEFAULT_SCORES: HighScoreRecord[] = [
-  { id: "1", name: "PAC", score: 10000, mode: "PACMAN", level: 3, date: "1980-05-22" },
-  { id: "2", name: "MID", score: 8400, mode: "MS_PACMAN", level: 2, date: "1982-01-13" },
-  { id: "5", name: "ARC", score: 3200, mode: "PACMAN", level: 1, date: "1980-06-01" },
+  { id: "1", name: "LAB", score: 10000, level: 3, date: "1980-05-22" },
+  { id: "5", name: "ARC", score: 3200, level: 1, date: "1980-06-01" },
 ];
 
 export function getStoredHighScores(): HighScoreRecord[] {
@@ -44,7 +43,6 @@ interface HighScoresModalProps {
   /** A score to enter (the first of the queue: a two-player game offers each player's). */
   pendingNewScore?: {
     score: number;
-    mode: GameMode;
     level: number;
     player?: 1 | 2;
     players?: 1 | 2;
@@ -58,8 +56,7 @@ export const HighScoresModal: React.FC<HighScoresModalProps> = ({
   onScoreSubmitted,
 }) => {
   const [scores, setScores] = useState<HighScoreRecord[]>(getStoredHighScores());
-  const [filterMode, setFilterMode] = useState<GameMode | "ALL">("ALL");
-  const [initials, setInitials] = useState<string>("PAC");
+  const [initials, setInitials] = useState<string>("AAA");
 
   const handleSaveNewScore = (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,7 +66,6 @@ export const HighScoresModal: React.FC<HighScoresModalProps> = ({
     const updated = saveHighScore({
       name: trimmed,
       score: pendingNewScore.score,
-      mode: pendingNewScore.mode,
       level: pendingNewScore.level,
       players: pendingNewScore.players ?? 1,
       ...(pendingNewScore.players === 2 ? { player: pendingNewScore.player } : {}),
@@ -88,8 +84,6 @@ export const HighScoresModal: React.FC<HighScoresModalProps> = ({
     }
     setScores(DEFAULT_SCORES);
   };
-
-  const filtered = filterMode === "ALL" ? scores : scores.filter((s) => s.mode === filterMode);
 
   return (
     <div className="w-full max-w-md bg-neutral-950 border border-yellow-500/60 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 font-mono text-white">
@@ -140,23 +134,6 @@ export const HighScoresModal: React.FC<HighScoresModalProps> = ({
         </form>
       )}
 
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-neutral-900 rounded-lg text-[10px]">
-        {(["ALL", "PACMAN", "MS_PACMAN"] as const).map((m) => (
-          <button
-            key={m}
-            onClick={() => setFilterMode(m)}
-            className={`px-2 py-1 rounded transition-colors whitespace-nowrap ${
-              filterMode === m
-                ? "bg-yellow-500 text-black font-bold"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            {m === "ALL" ? "ALL" : m === "PACMAN" ? "PAC-MAN" : "MS. PAC"}
-          </button>
-        ))}
-      </div>
-
       {/* Score Table */}
       <div className="flex flex-col gap-1 max-h-56 overflow-y-auto pr-1">
         <div className="grid grid-cols-12 text-[10px] text-neutral-500 font-semibold px-2 pb-1 border-b border-neutral-800">
@@ -166,10 +143,10 @@ export const HighScoresModal: React.FC<HighScoresModalProps> = ({
           <span className="col-span-3 text-right">LEVEL</span>
         </div>
 
-        {filtered.length === 0 ? (
+        {scores.length === 0 ? (
           <div className="text-center text-neutral-500 py-6 text-xs">No records yet.</div>
         ) : (
-          filtered.map((record, idx) => {
+          scores.map((record, idx) => {
             const isTop = idx === 0;
             return (
               <div

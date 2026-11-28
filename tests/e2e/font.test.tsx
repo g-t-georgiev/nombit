@@ -24,9 +24,9 @@ describe("e2e: the canvas pixel font", () => {
   it("a font that failed to load is loaded again once its file is reachable", async () => {
     // Bug seen 2026-11-18: the font request failed once (the dev server was restarting) and the
     // browser never retried it, so every canvas text stayed in a thin fallback font
-    expect(await ensureFont("PacTestFont", "fonts/missing.ttf", [])).toBe(false);
-    expect(fontLoaded("PacTestFont")).toBe(false);
-    expect(await ensureFont("PacTestFont", "fonts/Emulogic.ttf", [])).toBe(true);
-    expect(fontLoaded("PacTestFont")).toBe(true);
+    expect(await ensureFont("GameTestFont", "fonts/missing.ttf", [])).toBe(false);
+    expect(fontLoaded("GameTestFont")).toBe(false);
+    expect(await ensureFont("GameTestFont", "fonts/Emulogic.ttf", [])).toBe(true);
+    expect(fontLoaded("GameTestFont")).toBe(true);
   });
 });

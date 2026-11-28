@@ -501,7 +501,7 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
     await deathPromise;
 
     // Remaining cues
-    engine.playEatGhost();
+    engine.playEatEnemy();
     engine.playEatFruit();
     engine.playCoin();
     const beforeExtra = mock.oscs.length;

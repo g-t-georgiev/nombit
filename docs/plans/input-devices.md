@@ -20,7 +20,7 @@ hard-coded mapping expects. Today:
 - **Only movement can be remapped,** and only on the keyboard. Everything else is fixed: start,
   start two players, coin, pause, skipping an intermission, and moving through the panels and
   menus.
-- **One pad drives everything:** every connected pad steers the same Pac-Man. With two players
+- **One pad drives everything:** every connected pad steers the same the player. With two players
   taking turns that still works, but there is no notion of "player two's pad".
 
 ## What it should do

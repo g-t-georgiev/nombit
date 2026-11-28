@@ -7,7 +7,7 @@ import type { DiagnosticData } from "../../src/diagnostics/DiagnosticController"
 
 describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
   it("GameRunner drives the engine: pre-update hook, one frame per tick, start and stop", () => {
-    const engine = new GameEngine("PACMAN", 5000);
+    const engine = new GameEngine(5000);
     const runner = new GameRunner(engine);
 
     let preUpdateCalled = false;
@@ -26,7 +26,7 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
   });
 
   it("EventBus emits SCORE_CHANGED, LIVES_CHANGED and DIAGNOSTICS_TICK", () => {
-    const engine = new GameEngine("PACMAN", 5000);
+    const engine = new GameEngine(5000);
     engine.enterPhase("PLAYING");
 
     let diagReceived!: DiagnosticData;
@@ -56,11 +56,11 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
   });
 
   it("Blinky adheres to Cruise Elroy Scatter Immunity when dotsRemaining <= 20", () => {
-    const engine = new GameEngine("PACMAN", 5000);
+    const engine = new GameEngine(5000);
     engine.enterPhase("PLAYING");
     engine.dotsRemaining = 20; // level 1 Elroy 1 threshold
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
@@ -79,24 +79,24 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
     // Blinky must remain in CHASE
     expect(blinky.mode).toBe("CHASE");
 
-    // ...so he targets Pac-Man's tile
-    const pac = engine.pacman.tileCoord;
-    expect(blinky.target).toEqual({ col: pac.col, row: pac.row });
+    // ...so it targets the player's tile
+    const playerTile = engine.player.tileCoord;
+    expect(blinky.target).toEqual({ col: playerTile.col, row: playerTile.row });
   });
 
-  it("Ghosts exit house and turn into the maze corridors rather than staying on row 14", () => {
-    const engine = new GameEngine("PACMAN", 5000);
+  it("Enemies exit house and turn into the maze corridors rather than staying on row 14", () => {
+    const engine = new GameEngine(5000);
     engine.enterPhase("PLAYING");
 
     // Pinky has a dot limit of 0, so the house releases him on the first playing frame
-    const pinky = engine.ghosts.PINKY;
+    const pinky = engine.enemies.PINKY;
 
     // Run 200 frames of updates
     for (let f = 0; f < 200; f++) {
       engine.update();
     }
 
-    // Ghost should have emerged and navigated out of the central doorstep row (row 14)
+    // Enemy should have emerged and navigated out of the central doorstep row (row 14)
     const pinkyRow = Math.floor(pinky.y / TILE_SIZE);
     expect(pinky.inHouse).toBe(false);
     // Pinky must have navigated up or into the maze corridors (row < 14 or row > 14)

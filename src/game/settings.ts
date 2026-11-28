@@ -15,16 +15,14 @@ export function defaultRules(): RuleSettings {
 
 export function defaultSettings(): GameSettings {
   return {
-    learnVisualsEnabled: false,
-    activeGhostVisuals: {
+    showTargets: false,
+    showEnemyPaths: false,
+    overlayEnemies: {
       BLINKY: true,
       PINKY: true,
       INKY: true,
       CLYDE: true,
     },
-    showGrid: false,
-    showGhostPaths: false,
-    showTargetLines: false,
     gameSpeed: 1.0,
     arcadeRefreshRate: true,
     releaseClearsBuffer: false,
@@ -37,7 +35,6 @@ export function defaultSettings(): GameSettings {
     debugLayers: {
       grid: true,
       occupiedTiles: true,
-      targets: true,
       decisions: true,
       zones: false,
       intersections: false,

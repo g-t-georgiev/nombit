@@ -4,7 +4,7 @@ import { GameRunner } from "../../src/game/GameRunner";
 
 describe("Frame stepping while paused (T3)", () => {
   function pausedRunner(): GameRunner {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.enterPhase("PLAYING");
     engine.paused = true;
     return new GameRunner(engine);

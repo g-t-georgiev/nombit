@@ -4,6 +4,7 @@ import type GameEngine from "../game/GameEngine";
 import type { GameRunner } from "../game/GameRunner";
 import type { Direction } from "../types";
 import type { LabTab } from "../components/LabPanel";
+import { practiceBlockedBy } from "../game/practiceActions";
 import { type KeyBindings, directionForKey } from "../utils/keyBindings";
 
 /** What the keys do besides moving; read through a ref so the handler is registered once. */
@@ -191,6 +192,8 @@ export function useGameInput(
           break;
         case "r":
         case "R":
+          // Rewind is for a game being played: not the demo, not a watched replay
+          if (practiceBlockedBy(runnerRef.current ?? undefined)) break;
           if (act.labOpen()) {
             // In the Lab: scrub back 2 s; "Resume from Here" (or closing the Lab) plays on
             engine.timeline.rewindSeconds(2);

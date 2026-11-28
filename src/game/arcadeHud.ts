@@ -67,7 +67,7 @@ export function formatScore(score: number): string {
 
 /**
  * Lives shown at the bottom, up to the display limit: the spare lives, beyond the one being
- * played. During a new game's PLAYER ONE stage, before Pac-Man appears, the life about to be
+ * played. During a new game's PLAYER ONE stage, before the player appears, the life about to be
  * played is still shown (3 icons, then 2 as the actors appear; seen on footage of the original).
  */
 export function livesShown(lives: number, beforeFirstLife = false): number {
@@ -159,7 +159,7 @@ function renderScoreRows(
 
 function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   const L = HUD_LAYOUT;
-  // Bottom left: spare lives as 2x2-tile Pac-Man icons facing left
+  // Bottom left: spare lives as 2x2-tile the player icons facing left
   const iconY = (L.iconRow + 1) * T;
   ctx.fillStyle = "#ffff00";
   for (let i = 0; i < livesShown(engine.lives, engine.phase === "PLAYER_ONE"); i++) {

@@ -1,14 +1,12 @@
 # Dependabot: one pull request per dependency update, into dev, once a week, so a breaking change
 # points at its package (see the manual, "Dependency updates"). Packages that must move together
 # are grouped: React with its types, Tailwind with its Vite plugin. Commit messages follow
-# Conventional Commits as `chore(deps): ...` (or `chore(deps-dev): ...`), which the release script
-# counts as no version bump.
+# Conventional Commits as `chore(deps): ...` (or `chore(deps-dev): ...`).
 #
 # Two packages follow Vite+ and are left out here: the `vite` alias (Vite+'s own Vite core) and
 # Vitest's browser runner (the Vitest Vite+ ships, which can be older than the newest). Dependabot
 # can't move them right, so it only proposes Vite+ itself; on that pull request (and every bun
-# one), dependabot-sync.yml runs `vp run deps:sync`, which sets both from the new Vite+ and
-# rewrites the versions shown in the README and the manual.
+# one), dependabot-sync.yml runs `vp run deps:sync`, which sets both from the new Vite+.
 #
 # Its branches (dependabot/...) get no Pages preview: see pages.yml.
 version: 2

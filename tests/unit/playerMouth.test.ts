@@ -5,40 +5,40 @@ import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { faceBlinky } from "../helpers";
 
-describe("Pac-Man's mouth (sprite frames)", () => {
-  it("is a closed circle through PLAYER ONE and READY, and until he first moves", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+describe("The player's mouth (sprite frames)", () => {
+  it("is a closed circle through PLAYER ONE and READY, and until it first moves", () => {
+    const agent = new AgentDriver(new GameEngine(0));
     const e = agent.engine;
     expect(e.phase).toBe("PLAYER_ONE");
     const frames = new Set<number>();
     while (e.playState === "READY") {
-      frames.add(e.pacman.mouthFrame);
+      frames.add(e.player.mouthFrame);
       e.update();
     }
     expect([...frames]).toEqual([0]);
-    expect(e.pacman.hasMoved).toBe(false);
-    const { x } = e.pacman;
-    agent.runUntil(() => e.pacman.x !== x, 10);
-    expect(e.pacman.hasMoved).toBe(true);
+    expect(e.player.hasMoved).toBe(false);
+    const { x } = e.player;
+    agent.runUntil(() => e.player.x !== x, 10);
+    expect(e.player.hasMoved).toBe(true);
   });
 
   it("chomps closed, half, open, half while he moves", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
-    agent.scenario({ phase: "PLAYING", pacman: { col: 21, row: 26, dir: "LEFT" } });
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.scenario({ phase: "PLAYING", player: { col: 21, row: 26, dir: "LEFT" } });
     const e = agent.engine;
     const seen: number[] = [];
     for (let i = 0; i < 40; i++) {
       e.update();
-      if (seen[seen.length - 1] !== e.pacman.mouthFrame) seen.push(e.pacman.mouthFrame);
+      if (seen[seen.length - 1] !== e.player.mouthFrame) seen.push(e.player.mouthFrame);
     }
     const cycle = seen.slice(seen.indexOf(0), seen.indexOf(0) + 5);
     expect(cycle).toEqual([0, 1, 2, 1, 0]);
   });
 
-  /** Runs Pac-Man from a tile until a wall stops him; the frames he holds there. */
+  /** Runs the player from a tile until a wall stops it; the frames it holds there. */
   function stopFrames(col: number, row: number, dir: Direction): number[] {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
-    agent.scenario({ phase: "PLAYING", pacman: { col, row, dir } });
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.scenario({ phase: "PLAYING", player: { col, row, dir } });
     const e = agent.engine;
     e.rules.invincible = true;
     let last = { x: NaN, y: NaN };
@@ -46,11 +46,11 @@ describe("Pac-Man's mouth (sprite frames)", () => {
     const frames = new Set<number>();
     for (let i = 0; i < 400 && still < 30; i++) {
       e.update();
-      const stopped = e.pacman.x === last.x && e.pacman.y === last.y;
+      const stopped = e.player.x === last.x && e.player.y === last.y;
       still = stopped ? still + 1 : 0;
       if (!stopped) frames.clear();
-      else frames.add(e.pacman.mouthFrame);
-      last = { x: e.pacman.x, y: e.pacman.y };
+      else frames.add(e.player.mouthFrame);
+      last = { x: e.player.x, y: e.player.y };
     }
     expect(still, `${dir} from (${col}, ${row})`).toBe(30);
     return [...frames];
@@ -66,16 +66,16 @@ describe("Pac-Man's mouth (sprite frames)", () => {
   });
 
   it("is closed again after a death, until he moves", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ phase: "PLAYING" });
     faceBlinky(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
-    expect(agent.engine.pacman.mouthFrame).toBe(0);
+    expect(agent.engine.player.mouthFrame).toBe(0);
   });
 
   it("is a closed circle through a level clear", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
-    agent.scenario({ phase: "PLAYING", pacman: { col: 24, row: 26, dir: "RIGHT" } });
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.scenario({ phase: "PLAYING", player: { col: 24, row: 26, dir: "RIGHT" } });
     const e = agent.engine;
     e.rules.invincible = true;
     for (let i = 0; i < 300; i++) e.update(); // stopped against the wall, wide open

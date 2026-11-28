@@ -1,6 +1,6 @@
 /**
  * The simulation's general-purpose random stream (xorshift32), kept apart from the frightened
- * ghost PRNG so that drawing, say, a fruit timer never shifts the ghosts' choices.
+ * enemy PRNG so that drawing, say, a fruit timer never shifts the enemies' choices.
  * Its state is part of GameState, so replays and rewinds stay exact.
  */
 const SIM_RANDOM_SEED = 0x2f6b_1d35;

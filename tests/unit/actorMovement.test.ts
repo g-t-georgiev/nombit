@@ -1,32 +1,32 @@
 import { describe, expect, it } from "vite-plus/test";
-import { Pacman } from "../../src/core/Pacman";
-import { Ghost } from "../../src/core/Ghost";
-import { GhostAiController } from "../../src/controllers/GhostAiController";
+import { Player } from "../../src/core/Player";
+import { Enemy } from "../../src/core/Enemy";
+import { EnemyAiController } from "../../src/controllers/EnemyAiController";
 import { MovementController } from "../../src/controllers/MovementController";
 import { getMazeData } from "../../src/game/mazes";
 import { TILE_SIZE } from "../../src/game/constants";
 
 describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () => {
-  const maze = getMazeData("PACMAN", 1);
+  const maze = getMazeData();
   const movement = new MovementController();
-  const ghostAi = new GhostAiController(false);
+  const enemyAi = new EnemyAiController(false);
 
-  it("should allow Pac-Man an immediate 180-degree reversal at any sub-pixel position", () => {
-    // Pac-Man moving RIGHT at arbitrary coordinate (col 10, offset + 3px)
-    const pacman = new Pacman(10 * TILE_SIZE + 3, 20 * TILE_SIZE + 4, "RIGHT");
+  it("should allow the player an immediate 180-degree reversal at any sub-pixel position", () => {
+    // The player moving RIGHT at arbitrary coordinate (col 10, offset + 3px)
+    const player = new Player(10 * TILE_SIZE + 3, 20 * TILE_SIZE + 4, "RIGHT");
 
     // Player inputs LEFT
-    pacman.setRequestedDirection("LEFT");
-    pacman.tryTurn(maze);
+    player.setRequestedDirection("LEFT");
+    player.tryTurn(maze);
 
     // Should immediately face LEFT without waiting for tile center
-    expect(pacman.dir).toBe("LEFT");
+    expect(player.dir).toBe("LEFT");
   });
 
-  it("a ghost obeys a pending reversal when it enters its next tile, not before (Dossier)", () => {
+  it("an enemy obeys a pending reversal when it enters its next tile, not before (Dossier)", () => {
     // Blinky positioned 2 pixels before the tile boundary.
     // Speed 80% moves exactly 1 pixel every frame.
-    const blinky = new Ghost(
+    const blinky = new Enemy(
       "BLINKY",
       10 * TILE_SIZE + 6,
       11 * TILE_SIZE + TILE_SIZE / 2,
@@ -34,7 +34,7 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
       false
     );
     blinky.lastOccupiedTile = { col: 10, row: 11 };
-    const pacman = new Pacman(
+    const player = new Player(
       14 * TILE_SIZE + TILE_SIZE / 2,
       20 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT"
@@ -46,42 +46,42 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
     expect(blinky.dir).toBe("RIGHT"); // keeps going until the next tile
 
     // Step 1: Blinky moves 1 pixel -> still within col 10
-    movement.updateGhostMovement(blinky, {
+    movement.updateEnemyMovement(blinky, {
       blinky: blinky,
-      pacman,
+      player,
       lifeFrame: 0,
       speedPct: 80,
       turboMultiplier: 1,
       maze,
-      ghostAi,
+      enemyAi,
     });
     expect(blinky.x).toBe(10 * TILE_SIZE + 7);
     expect(blinky.reversalPrimed).toBe(true);
     expect(blinky.dir).toBe("RIGHT");
 
     // Step 2: Blinky crosses the boundary into col 11 and turns around right there
-    movement.updateGhostMovement(blinky, {
+    movement.updateEnemyMovement(blinky, {
       blinky: blinky,
-      pacman,
+      player,
       lifeFrame: 1,
       speedPct: 80,
       turboMultiplier: 1,
       maze,
-      ghostAi,
+      enemyAi,
     });
     expect(blinky.x).toBe(11 * TILE_SIZE);
     expect(blinky.reversalPrimed).toBe(false);
     expect(blinky.dir).toBe("LEFT");
 
     // It heads back through col 10 (re-entering it plans from there, heading left)
-    movement.updateGhostMovement(blinky, {
+    movement.updateEnemyMovement(blinky, {
       blinky: blinky,
-      pacman,
+      player,
       lifeFrame: 2,
       speedPct: 80,
       turboMultiplier: 1,
       maze,
-      ghostAi,
+      enemyAi,
     });
     expect(blinky.tileCoord.col).toBe(10);
     expect(blinky.dir).toBe("LEFT");
@@ -89,8 +89,8 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
   });
 
   it("decides on tile entry and turns at the tile center (F14)", () => {
-    // Moving right along row 8 toward the intersection at (6, 8), with Pac-Man straight above it.
-    const inky = new Ghost(
+    // Moving right along row 8 toward the intersection at (6, 8), with the player straight above it.
+    const inky = new Enemy(
       "INKY",
       4 * TILE_SIZE + TILE_SIZE / 2,
       8 * TILE_SIZE + TILE_SIZE / 2,
@@ -98,17 +98,17 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
     );
     inky.wave = "CHASE";
     inky.nextDir = "NONE";
-    const pacman = new Pacman(6 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
-    const blinky = new Ghost("BLINKY", 1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    const player = new Player(6 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    const blinky = new Enemy("BLINKY", 1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
     const step = (f: number) =>
-      movement.updateGhostMovement(inky, {
+      movement.updateEnemyMovement(inky, {
         blinky: blinky,
-        pacman,
+        player,
         lifeFrame: f,
         speedPct: 80,
         turboMultiplier: 1,
         maze,
-        ghostAi,
+        enemyAi,
       });
 
     // From (4, 8) the first plan is for (5, 8): straight on
@@ -129,7 +129,7 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
 
   it("should evaluate straight corridor lookahead without querying AI target", () => {
     // Blinky at col 2, row 11 moving RIGHT towards col 3 (which continues straight to col 4)
-    const blinky = new Ghost(
+    const blinky = new Enemy(
       "BLINKY",
       2 * TILE_SIZE + TILE_SIZE / 2,
       11 * TILE_SIZE + TILE_SIZE / 2,
@@ -138,15 +138,15 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
     );
     const { col: blinkyCurrCol, row: blinkyCurrRow } = blinky.tileCoord;
 
-    const pacman = new Pacman(
+    const player = new Player(
       20 * TILE_SIZE + TILE_SIZE / 2,
       20 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT"
     );
 
-    const planned = ghostAi.planNextTile(
+    const planned = enemyAi.planNextTile(
       blinky,
-      pacman,
+      player,
       blinky,
       maze,
       blinkyCurrCol,
@@ -160,7 +160,7 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
 
   it("should detect corner tile lookahead and assign the single valid turn exit without querying target", () => {
     // Blinky at col 1, row 5 moving UP towards corner at col 1, row 4 (wall above, only exit is RIGHT)
-    const blinky = new Ghost(
+    const blinky = new Enemy(
       "BLINKY",
       1 * TILE_SIZE + TILE_SIZE / 2,
       5 * TILE_SIZE + TILE_SIZE / 2,
@@ -169,15 +169,15 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
     );
     const { col: blinkyCurrCol, row: blinkyCurrRow } = blinky.tileCoord;
 
-    const pacman = new Pacman(
+    const player = new Player(
       20 * TILE_SIZE + TILE_SIZE / 2,
       20 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT"
     );
 
-    const planned = ghostAi.planNextTile(
+    const planned = enemyAi.planNextTile(
       blinky,
-      pacman,
+      player,
       blinky,
       maze,
       blinkyCurrCol,
@@ -191,7 +191,7 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
 
   it("should detect intersection tile lookahead and query target in Chase mode", () => {
     // Inky at col 5, row 8 moving RIGHT towards intersection at col 6, row 8
-    const inky = new Ghost(
+    const inky = new Enemy(
       "INKY",
       5 * TILE_SIZE + TILE_SIZE / 2,
       8 * TILE_SIZE + TILE_SIZE / 2,
@@ -202,8 +202,8 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
 
     inky.wave = "CHASE";
 
-    const pacman = new Pacman(6 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, "UP");
-    const blinky = new Ghost(
+    const player = new Player(6 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, "UP");
+    const blinky = new Enemy(
       "BLINKY",
       6 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
@@ -211,9 +211,9 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
       false
     );
 
-    const planned = ghostAi.planNextTile(
+    const planned = enemyAi.planNextTile(
       inky,
-      pacman,
+      player,
       blinky,
       maze,
       inkyCurrCol,
@@ -227,7 +227,7 @@ describe("Layer 1 Unit Tests: Tile-Aligned Movement & Asymmetric Reversals", () 
   });
 
   it("an actor's tile is the one its center pixel is in", () => {
-    const ghost = new Ghost("PINKY", 10 * TILE_SIZE + 4, 15 * TILE_SIZE + 4, "UP", false);
-    expect(ghost.tileCoord).toEqual({ col: 10, row: 15 });
+    const enemy = new Enemy("PINKY", 10 * TILE_SIZE + 4, 15 * TILE_SIZE + 4, "UP", false);
+    expect(enemy.tileCoord).toEqual({ col: 10, row: 15 });
   });
 });

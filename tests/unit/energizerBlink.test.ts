@@ -6,7 +6,7 @@ import { playing } from "../helpers";
 /** The energizers' look, as on footage of the original. */
 describe("Energizer blink", () => {
   it("stays on through PLAYER ONE and READY", () => {
-    const e = new GameEngine("PACMAN", 0);
+    const e = new GameEngine(0);
     expect(e.phase).toBe("PLAYER_ONE");
     while (e.playState === "READY") {
       expect(e.energizersShown).toBe(true);
@@ -46,10 +46,10 @@ describe("Energizer blink", () => {
 
   it("keeps blinking through a death", () => {
     const e = playing().engine;
-    const blinky = e.ghosts.BLINKY;
+    const blinky = e.enemies.BLINKY;
     blinky.location = "ACTIVE";
-    blinky.x = e.pacman.x;
-    blinky.y = e.pacman.y;
+    blinky.x = e.player.x;
+    blinky.y = e.player.y;
     e.update();
     expect(e.phase).toBe("DEATH_FREEZE");
     const seen = new Set<boolean>();

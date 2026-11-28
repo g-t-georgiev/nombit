@@ -51,7 +51,7 @@ export function useReplays(
       );
       const a = document.createElement("a");
       a.href = url;
-      a.download = `pacman-replay-L${replay.start.level}-t${replay.endTick}.json`;
+      a.download = `game-replay-L${replay.start.level}-t${replay.endTick}.json`;
       a.click();
       URL.revokeObjectURL(url);
     },

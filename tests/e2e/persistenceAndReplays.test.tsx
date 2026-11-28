@@ -13,7 +13,7 @@ afterEach(unmountApp);
 const goldens = import.meta.glob<Replay>("../golden/*.json", { eager: true, import: "default" });
 
 describe("e2e: options, presets and remapped keys", () => {
-  it("a remapped key steers Pac-Man, and the mapping survives a reload", async () => {
+  it("a remapped key steers the player, and the mapping survives a reload", async () => {
     let agent = await playingApp();
     await page.getByRole("button", { name: /Options/ }).click();
     await page.getByRole("button", { name: /^Left key 1:/ }).click();
@@ -23,21 +23,21 @@ describe("e2e: options, presets and remapped keys", () => {
     await expect.poll(() => agent.view().pausedBy).toEqual([]);
 
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => agent.view().pacman.dir).toBe("RIGHT");
+    await expect.poll(() => agent.view().player.dir).toBe("RIGHT");
     await userEvent.keyboard("j");
-    await expect.poll(() => agent.view().pacman.dir).toBe("LEFT");
+    await expect.poll(() => agent.view().player.dir).toBe("LEFT");
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.keyboard("{ArrowLeft}"); // no longer bound: Left key 1 is J now
     await wait(200);
-    expect(agent.view().pacman.dir).toBe("RIGHT");
+    expect(agent.view().player.dir).toBe("RIGHT");
 
     // Reload: the binding is read back from storage
     unmountApp();
     agent = await playingApp();
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => agent.view().pacman.dir).toBe("RIGHT");
+    await expect.poll(() => agent.view().player.dir).toBe("RIGHT");
     await userEvent.keyboard("j");
-    await expect.poll(() => agent.view().pacman.dir).toBe("LEFT");
+    await expect.poll(() => agent.view().player.dir).toBe("LEFT");
   });
 
   it("display options and the rules preset survive a reload", async () => {
@@ -48,21 +48,23 @@ describe("e2e: options, presets and remapped keys", () => {
     await page.getByRole("button", { name: /Options/ }).click();
     await page.getByRole("checkbox", { name: /Reduce flashing/ }).click();
     await page.getByRole("checkbox", { name: /Colorblind-safe colors/ }).click();
+    // The rules preset and the joystick feel are in Options too
+    await page.getByRole("button", { name: /^Modern/ }).click();
+    await page.getByRole("checkbox", { name: /Joystick feel/ }).click();
     await page.getByRole("button", { name: "Done" }).click();
     expect(agent.engine.settings.reducedFlash).toBe(true);
     expect(agent.engine.settings.colorblindPalette).toBe(true);
-
-    await page.getByRole("button", { name: /Game Modes/ }).click();
-    await page.getByRole("button", { name: /^Modern/ }).click();
-    expect(agent.engine.rules.emulateRomQuirks).toBe(false);
-    await userEvent.keyboard("{Escape}");
+    expect(agent.engine.settings.releaseClearsBuffer).toBe(true);
+    // The page opens on the attract loop: the preset waits for the game, then applies
+    expect(agent.playerRules().emulateRomQuirks).toBe(false);
 
     unmountApp();
     agent = await mountApp();
     expect(agent.engine.settings.reducedFlash).toBe(true);
     expect(agent.engine.settings.colorblindPalette).toBe(true);
-    expect(agent.engine.rules.emulateRomQuirks).toBe(false);
-    await page.getByRole("button", { name: /Game Modes/ }).click();
+    expect(agent.playerRules().emulateRomQuirks).toBe(false);
+    expect(agent.engine.settings.releaseClearsBuffer).toBe(true);
+    await page.getByRole("button", { name: /Options/ }).click();
     await expect
       .element(page.getByRole("button", { name: /^Modern/ }))
       .toHaveAttribute("aria-pressed", "true");
@@ -80,7 +82,6 @@ describe("e2e: replays", () => {
     agent = await mountApp();
     await expect.poll(() => agent.watching()?.active, { timeout: 5000 }).toBe(true);
     const state = agent.watching()!;
-    expect(state.versionNote).toBeNull(); // made by this build
     await expect
       .poll(() => agent.watching()!.tick, { timeout: 8000, interval: 100 })
       .toBe(state.endTick);
@@ -94,7 +95,7 @@ describe("e2e: replays", () => {
   it("every golden replay runs in the browser exactly as headless", async () => {
     const agent = await mountApp();
     const names = Object.keys(goldens);
-    expect(names.length).toBeGreaterThanOrEqual(9);
+    expect(names.length).toBeGreaterThanOrEqual(8);
     for (const name of names) {
       // On a separate engine, checking every recorded state hash
       expect(agent.verifyReplay(goldens[name]), name).toMatchObject({

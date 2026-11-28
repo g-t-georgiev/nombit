@@ -1,12 +1,6 @@
-import type { Direction, GameSettings, RuleSettings } from "../types";
+import type { Direction, RuleSettings } from "../types";
 import { type GameState, hashGameState } from "./gameState";
-import {
-  type Replay,
-  type ReplayLog,
-  checkReplayFile,
-  playReplay,
-  replayVersionNote,
-} from "./replay";
+import { type Replay, type ReplayLog, checkReplayFile, playReplay } from "./replay";
 import type { GameRunner } from "./GameRunner";
 
 export interface ReplayViewState {
@@ -20,14 +14,12 @@ export interface ReplayViewState {
   tick: number;
   /** First tick whose state hash did not match the recording (another build), or null. */
   divergedAt: number | null;
-  /** Known before playing: the clip was made with other rules or state versions (or none). */
-  versionNote: string | null;
 }
 
 /**
  * Watches a replay inside the game, like a video clip (plan T12). The live game is saved first
  * (state, recording, settings) and put back exactly on exit. While watching, the recorded inputs
- * drive Pac-Man and the player's input is locked out; the runner plays the frames in real time,
+ * drive the player and the player's input is locked out; the runner plays the frames in real time,
  * with sound. The state is checked against the replay's hashes as it plays.
  */
 export class ReplayViewer {
@@ -37,8 +29,10 @@ export class ReplayViewer {
   private saved: {
     state: GameState;
     log: ReplayLog;
-    settings: GameSettings;
+    /** The practice speed: the viewer's speed buttons change it. */
+    gameSpeed: number;
     rules: RuleSettings;
+    practiceAssisted: boolean;
   } | null = null;
   private divergedAt: number | null = null;
 
@@ -54,7 +48,6 @@ export class ReplayViewer {
       endTick: r?.endTick ?? 0,
       tick: engine.tick,
       divergedAt: this.divergedAt,
-      versionNote: r ? replayVersionNote(r) : null,
     };
   }
 
@@ -66,7 +59,8 @@ export class ReplayViewer {
       this.saved = {
         state: engine.getState(),
         log: engine.replayLog,
-        settings: { ...engine.settings },
+        gameSpeed: engine.settings.gameSpeed,
+        practiceAssisted: engine.practiceAssisted,
         rules: { ...engine.rules },
       };
     }
@@ -80,6 +74,14 @@ export class ReplayViewer {
     engine.watchingReplay = true;
     this.seek(replay.start.tick);
     this.play();
+  }
+
+  /**
+   * The rules the live game gets back when watching ends (the player's), or null when nothing is
+   * watched. A rule the player changes while watching goes here: the clip keeps its own.
+   */
+  public get rulesAfterReplay(): RuleSettings | null {
+    return this.saved?.rules ?? null;
   }
 
   /** Called by the runner before each real-time frame: feeds that frame's recorded inputs. */
@@ -137,11 +139,12 @@ export class ReplayViewer {
     this.replay = null;
     this.saved = null;
     engine.watchingReplay = false;
-    Object.assign(engine.settings, saved.settings);
+    engine.settings.gameSpeed = saved.gameSpeed;
     Object.assign(engine.rules, saved.rules);
     engine.setState(saved.state);
     engine.replayLog = saved.log; // setState started a new recording: keep the old one
-    engine.pacman.invincible = saved.rules.invincible;
+    engine.practiceAssisted = saved.practiceAssisted;
+    engine.player.invincible = saved.rules.invincible;
     this.runner.setPaused("replay", false);
     this.runner.setPaused("user", true); // nothing hits the player the moment they return
     engine.drainEvents();

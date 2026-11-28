@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIRECTION_CODE_COUNTS, PRNG, PRNG_DIRECTIONS, PRNG_PERIOD } from "../../src/core/PRNG";
-import { pickFrightenedDirection } from "../../src/game/ghostAiUtils";
-import { GhostAiController } from "../../src/controllers/GhostAiController";
-import { Ghost } from "../../src/core/Ghost";
-import { Pacman } from "../../src/core/Pacman";
+import { pickFrightenedDirection } from "../../src/game/enemyAiUtils";
+import { EnemyAiController } from "../../src/controllers/EnemyAiController";
+import { Enemy } from "../../src/core/Enemy";
+import { Player } from "../../src/core/Player";
 import { getMazeData } from "../../src/game/mazes";
 import { TILE_SIZE } from "../../src/game/constants";
 import type { Direction } from "../../src/types";
@@ -89,47 +89,47 @@ describe("Frightened direction choice", () => {
   });
 
   it("ignores no-up zones while frightened (F16)", () => {
-    // (12, 14) is a no-up tile above the ghost house. A frightened ghost entering it from the
-    // right and rolling UP goes up; a chasing ghost could not.
-    const maze = getMazeData("PACMAN", 1);
-    const ai = new GhostAiController(false, prngThatRolls(3));
-    const ghost = new Ghost(
+    // (12, 14) is a no-up tile above the enemy house. A frightened enemy entering it from the
+    // right and rolling UP goes up; a chasing enemy could not.
+    const maze = getMazeData();
+    const ai = new EnemyAiController(false, prngThatRolls(3));
+    const enemy = new Enemy(
       "BLINKY",
       13 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT"
     );
-    ghost.frightened = true;
-    const pacman = new Pacman(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    enemy.frightened = true;
+    const player = new Player(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
 
-    const planned = ai.planNextTile(ghost, pacman, ghost, maze, 13, 14, ghost.dir);
+    const planned = ai.planNextTile(enemy, player, enemy, maze, 13, 14, enemy.dir);
     expect(planned).toBe("UP");
   });
 
   it("advances the PRNG on corridor tiles too", () => {
-    const maze = getMazeData("PACMAN", 1);
+    const maze = getMazeData();
     const prng = new PRNG();
-    const ai = new GhostAiController(false, prng);
+    const ai = new EnemyAiController(false, prng);
     // Row 8, moving right from col 2 to col 3: a plain corridor tile
-    const ghost = new Ghost("BLINKY", 2 * TILE_SIZE + 4, 8 * TILE_SIZE + 4, "RIGHT");
-    ghost.frightened = true;
-    const pacman = new Pacman(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    const enemy = new Enemy("BLINKY", 2 * TILE_SIZE + 4, 8 * TILE_SIZE + 4, "RIGHT");
+    enemy.frightened = true;
+    const player = new Player(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
 
-    const planned = ai.planNextTile(ghost, pacman, ghost, maze, 2, 8, ghost.dir);
+    const planned = ai.planNextTile(enemy, player, enemy, maze, 2, 8, enemy.dir);
     expect(prng.state).toBe(1);
     expect(planned).toBe("RIGHT"); // the only way on
   });
 });
 
-describe("Frightened ghosts have no target (F18)", () => {
-  it("calculateTarget returns null, and the engine's ghosts drop their target on the next tile", () => {
-    const engine = new GameEngine("PACMAN", 0);
+describe("Frightened enemies have no target (F18)", () => {
+  it("calculateTarget returns null, and the engine's enemies drop their target on the next tile", () => {
+    const engine = new GameEngine(0);
     engine.enterPhase("PLAYING");
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     engine.triggerFrightenedMode();
-    const pacman = engine.pacman;
+    const player = engine.player;
     expect(
-      engine.ghostAiController.calculateTarget(blinky, pacman, blinky, engine.maze)
+      engine.enemyAiController.calculateTarget(blinky, player, blinky, engine.maze)
     ).toBeNull();
     for (let f = 0; f < 30; f++) engine.update();
     expect(blinky.target).toBeNull();
@@ -138,8 +138,8 @@ describe("Frightened ghosts have no target (F18)", () => {
 
 describe("ROM quirks (F15)", () => {
   it("are on by default, as in the arcade", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     expect(engine.rules.emulateRomQuirks).toBe(true);
-    expect(engine.ghostAiController.emulateRomQuirks).toBe(true);
+    expect(engine.enemyAiController.emulateRomQuirks).toBe(true);
   });
 });

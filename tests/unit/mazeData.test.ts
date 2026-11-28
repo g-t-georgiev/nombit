@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getMazeData } from "../../src/game/mazes";
-import type { GameMode, TileType } from "../../src/types";
+import type { TileType } from "../../src/types";
 
 /**
  * Data validation for the predefined mazes. The game code indexes maze tiles without guards, so
  * any malformed maze must fail here instead of at runtime.
  */
-const MODES: GameMode[] = ["PACMAN", "MS_PACMAN"];
 const TILE_TYPES: readonly TileType[] = [
   "EMPTY",
   "WALL",
   "DOT",
   "ENERGIZER",
   "GATE",
-  "GHOST_HOUSE",
+  "ENEMY_HOUSE",
   "TUNNEL",
   "NO_UP_ZONE",
 ];
@@ -21,8 +20,8 @@ const TILE_TYPES: readonly TileType[] = [
 const count = (tiles: TileType[][], type: TileType) =>
   tiles.reduce((n, row) => n + row.filter((t) => t === type).length, 0);
 
-describe.each(MODES)("Maze data: %s", (mode) => {
-  const maze = getMazeData(mode, 1);
+describe("Maze data", () => {
+  const maze = getMazeData();
 
   it("is a full 28 x 36 grid", () => {
     expect(maze.width).toBe(28);
@@ -37,7 +36,7 @@ describe.each(MODES)("Maze data: %s", (mode) => {
     }
   });
 
-  it("has 4 energizers and a ghost-house gate", () => {
+  it("has 4 energizers and an enemy-house gate", () => {
     expect(count(maze.tiles, "ENERGIZER")).toBe(4);
     expect(count(maze.tiles, "GATE")).toBeGreaterThan(0);
   });
@@ -52,8 +51,8 @@ describe.each(MODES)("Maze data: %s", (mode) => {
   });
 });
 
-describe("Maze data: PACMAN", () => {
+describe("Maze data: PLAYER", () => {
   it("has the arcade's 240 dots", () => {
-    expect(count(getMazeData("PACMAN", 1).tiles, "DOT")).toBe(240);
+    expect(count(getMazeData().tiles, "DOT")).toBe(240);
   });
 });

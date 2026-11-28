@@ -1,4 +1,5 @@
-import type { Direction, GameMode } from "../types";
+import { GAME_TITLE, GAME_TITLE_CAPS } from "../brand";
+import type { Direction } from "../types";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import soundEngine from "../audio/SoundEngine";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../game/constants";
@@ -9,13 +10,12 @@ import { AgentDriver } from "../agent/AgentDriver";
 import GameRenderer from "../game/GameRenderer";
 import { HighScoresModal, getStoredHighScores } from "./HighScoresModal";
 import { HUD } from "./HUD";
-import { ModeSelector } from "./ModeSelector";
 import { PanelTransitionWrapper } from "./PanelTransitionWrapper";
 import { LabPanel } from "./LabPanel";
 import { ReplayBar } from "./ReplayBar";
 import { decodeReplay, replayCodeFromHash } from "../game/replayShare";
-import { RULESETS } from "../game/rulesets";
-import { type RulesPreset, applyRulesPreset } from "../game/presets";
+import { learnOverlayActive } from "../game/render/playerOverlay";
+import { type RulesPreset, applyRulesPreset, applyRulesPresetTo } from "../game/presets";
 import {
   PREF_COLORBLIND,
   PREF_PRESET,
@@ -32,7 +32,7 @@ import { VirtualDpad } from "./VirtualDpad";
 import { DiagnosticConsole } from "../diagnostics/components/DiagnosticConsole";
 import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
-import { APP_VERSION_LABEL, BUILD_BRANCH, VERSIONS } from "../version";
+import { BUILD_BRANCH } from "../buildInfo";
 import { keepArcadeFont } from "../utils/fontLoader";
 
 // The manual is loaded when it is first opened: the game's bundle doesn't carry it
@@ -70,7 +70,6 @@ export const ArcadeCabinet: React.FC = () => {
   const refresh = () => setUiTick((t) => t + 1);
 
   // UI-only state; everything that is a game setting is read from the engine below (O2)
-  const [currentMode, setCurrentMode] = useState<GameMode>("PACMAN");
   const [rulesPreset, setRulesPreset] = useState<RulesPreset>(
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
@@ -81,10 +80,10 @@ export const ArcadeCabinet: React.FC = () => {
 
   useSettingsVersion(); // re-render when a setting changes
   const engine = engineRef.current;
-  const turbo = engine?.rules.turbo ?? false;
+  const turbo = runnerRef.current?.playerRules.turbo ?? false;
   const soundEnabled = engine?.settings.soundEnabled ?? true;
   const crtFilter = engine?.settings.crtFilter ?? false;
-  const learnVisualsActive = engine?.settings.learnVisualsEnabled ?? false;
+  const learnOverlayOn = engine ? learnOverlayActive(engine) : false;
   const showDiagnostics = engine?.settings.showDiagnosticConsole ?? false;
   const releaseClears = engine?.settings.releaseClearsBuffer ?? false;
   const reducedFlash = engine?.settings.reducedFlash ?? false;
@@ -95,10 +94,11 @@ export const ArcadeCabinet: React.FC = () => {
   const gameOver = useGameOver(engineRef, runnerRef, panels.setShowRestartPanel);
   const replays = useReplays(engineRef, runnerRef, panels.closeLab, refresh);
 
+  /** Turbo (T, the HUD): for the player's game, never the demo or a watched replay. */
   const handleToggleTurbo = () => {
-    const e = engineRef.current;
-    if (!e) return;
-    e.rules.turbo = !e.rules.turbo;
+    const runner = runnerRef.current;
+    if (!runner) return;
+    runner.changeRules({ turbo: !runner.playerRules.turbo });
     settingsChanged();
   };
 
@@ -150,7 +150,7 @@ export const ArcadeCabinet: React.FC = () => {
     const stored = getStoredHighScores();
     const highest = stored.length > 0 ? stored[0].score : 10000;
 
-    const engine = new GameEngine("PACMAN", highest);
+    const engine = new GameEngine(highest);
     engineRef.current = engine;
     // The player's remembered rules preset, joystick feel and display options
     const preset = loadPreference<RulesPreset>(PREF_PRESET);
@@ -203,7 +203,6 @@ export const ArcadeCabinet: React.FC = () => {
     // A new engine (first load, or a dev-server reload) starts with every panel closed
     panels.setLab(null);
     panels.setShowRestartPanel(false);
-    panels.setShowMenu(false);
     panels.setShowHighScores(false);
     settingsChanged(); // the settings above now come from the engine
 
@@ -219,29 +218,18 @@ export const ArcadeCabinet: React.FC = () => {
     }
 
     // Dev builds: the agent driver for automated play-testing from the console or tools
-    if (import.meta.env.DEV) window.pacmanAgent = new AgentDriver(engine, runner);
+    if (import.meta.env.DEV) window.gameAgent = new AgentDriver(engine, runner);
 
     return () => {
       stopFontRetries();
       runner.stop();
-      if (import.meta.env.DEV) delete window.pacmanAgent;
+      if (import.meta.env.DEV) delete window.gameAgent;
       soundEngine.stopSiren();
     };
     // Once per mount: the hooks' functions read refs, so the first ones stay valid
   }, []);
 
   // --- Actions ---
-
-  const handleSelectMode = (mode: GameMode) => {
-    setCurrentMode(mode);
-    if (!engineRef.current) return;
-    soundEngine.stopSiren();
-    engineRef.current.initGame(mode, 1);
-    runnerRef.current?.setPaused("user", false); // a new game starts running
-    panels.setShowMenu(false);
-    panels.setShowRestartPanel(false);
-    gameOver.setIsGameOver(false);
-  };
 
   /** Redraws the (held) game so a display option shows at once behind the panel. */
   const redraw = () => {
@@ -251,9 +239,9 @@ export const ArcadeCabinet: React.FC = () => {
 
   // Rules preset and joystick feel (Phase 5), remembered in this browser
   const handleSelectPreset = (preset: RulesPreset) => {
-    const e = engineRef.current;
-    if (!e) return;
-    applyRulesPreset(e, preset);
+    const runner = runnerRef.current;
+    if (!runner) return;
+    applyRulesPresetTo(runner, preset);
     setRulesPreset(preset);
     savePreference(PREF_PRESET, preset);
     settingsChanged();
@@ -309,7 +297,7 @@ export const ArcadeCabinet: React.FC = () => {
   const handleNewGame = () => {
     if (!engineRef.current) return;
     gameOver.cancelDelayedPanel();
-    engineRef.current.initGame(currentMode, 1);
+    engineRef.current.initGame(1);
     runnerRef.current?.setPaused("user", false);
     panels.setShowRestartPanel(false);
     gameOver.setIsGameOver(false);
@@ -329,11 +317,7 @@ export const ArcadeCabinet: React.FC = () => {
       <header className="w-full max-w-4xl flex items-center justify-between gap-4 py-2 px-3 border-b border-neutral-800 text-xs text-neutral-400">
         <div className="flex items-center gap-2">
           <span className="text-base">🕹️</span>
-          <span className="font-bold tracking-wider text-white text-sm">PAC-MAN ARCADE LAB</span>
-          <span className="hidden sm:inline text-neutral-400">·</span>
-          <span className="hidden sm:inline text-neutral-400">
-            {RULESETS[currentMode].shortTitle}
-          </span>
+          <span className="font-bold tracking-wider text-white text-sm">{GAME_TITLE_CAPS}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -343,12 +327,6 @@ export const ArcadeCabinet: React.FC = () => {
             title="The manual: how to play, how it works, tools and API (the game waits)"
           >
             <span>📖 Manual</span>
-          </button>
-          <button
-            onClick={() => panels.setShowMenu(true)}
-            className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>🎮 Game Modes</span>
           </button>
           <button
             onClick={() => panels.setShowOptions(true)}
@@ -372,7 +350,7 @@ export const ArcadeCabinet: React.FC = () => {
           onToggleTurbo={handleToggleTurbo}
           labOpen={lab !== null}
           onToggleLab={() => panels.toggleLab(panels.labRef.current ?? "LEARN")}
-          learnVisualsEnabled={learnVisualsActive}
+          learnOverlayOn={learnOverlayOn}
           paused={playState === "PAUSED"}
           pausedBy={runnerRef.current?.pausedBy ?? []}
           onTogglePause={panels.togglePause}
@@ -425,7 +403,7 @@ export const ArcadeCabinet: React.FC = () => {
           <div className="mt-3">
             <VirtualDpad
               onDirection={(dir: Direction) => engineRef.current?.setInputDirection(dir)}
-              currentDir={engineRef.current.pacman.dir}
+              currentDir={engineRef.current.player.dir}
             />
           </div>
         )}
@@ -441,14 +419,10 @@ export const ArcadeCabinet: React.FC = () => {
           score={scoreData.score}
           highScore={scoreData.highScore}
           level={level}
-          mode={currentMode}
           isGameOver={gameOver.isGameOver}
+          practiceAssisted={engineRef.current?.practiceAssisted ?? false}
           onRestartLevel={handleRestartLevel}
           onNewGame={handleNewGame}
-          onChangeMode={() => {
-            panels.setShowRestartPanel(false);
-            panels.setShowMenu(true);
-          }}
           onClose={() => panels.setShowRestartPanel(false)}
         />
       </PanelTransitionWrapper>
@@ -476,38 +450,7 @@ export const ArcadeCabinet: React.FC = () => {
         )}
       </PanelTransitionWrapper>
 
-      {/* Mode Selector Modal */}
-      <PanelTransitionWrapper
-        panelId="MODE_SELECTOR"
-        isOpen={panels.showMenu}
-        onClose={() => panels.setShowMenu(false)}
-      >
-        <div className="relative">
-          <ModeSelector
-            rulesPreset={rulesPreset}
-            onSelectPreset={handleSelectPreset}
-            releaseClears={releaseClears}
-            onToggleReleaseClears={handleToggleReleaseClears}
-            currentMode={currentMode}
-            onSelectMode={handleSelectMode}
-            turbo={turbo}
-            onToggleTurbo={handleToggleTurbo}
-            onStartGame={() => {
-              panels.setShowMenu(false);
-              if (gameOver.isGameOver) handleNewGame();
-            }}
-          />
-          <button
-            onClick={() => panels.setShowMenu(false)}
-            className="absolute top-4 right-4 text-neutral-400 hover:text-white p-2 text-sm font-bold cursor-pointer"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
-      </PanelTransitionWrapper>
-
-      {/* Options (Phase 5: keys, reduced flashing, colorblind-safe colors) */}
+      {/* Options: rules, controls, display and the cabinet, remembered in this browser */}
       <PanelTransitionWrapper
         panelId="OPTIONS"
         isOpen={panels.showOptions}
@@ -527,6 +470,10 @@ export const ArcadeCabinet: React.FC = () => {
           }
           coinMode={coinMode}
           onToggleCoinMode={toggleCoinMode}
+          rulesPreset={rulesPreset}
+          onSelectPreset={handleSelectPreset}
+          releaseClears={releaseClears}
+          onToggleReleaseClears={handleToggleReleaseClears}
           onClose={() => panels.setShowOptions(false)}
         />
       </PanelTransitionWrapper>
@@ -583,14 +530,8 @@ export const ArcadeCabinet: React.FC = () => {
 
       {/* Footer Info */}
       <footer className="w-full max-w-4xl py-2 px-3 border-t border-neutral-900 text-center text-[11px] text-neutral-500 font-mono">
-        <span>Pac-Man Arcade &copy; 1980 Namco / Midway</span>
-        <span
-          className="ml-2 text-neutral-600"
-          title={`Game ${APP_VERSION_LABEL} · rules version ${VERSIONS.rules} · saved state version ${VERSIONS.state} · replay format ${VERSIONS.replayFormat}`}
-        >
-          · {APP_VERSION_LABEL} · rules {VERSIONS.rules}
-          {BUILD_BRANCH && <span className="text-amber-500"> · preview: {BUILD_BRANCH}</span>}
-        </span>
+        <span>{GAME_TITLE}: a study of a 1980 arcade maze game&apos;s mechanics</span>
+        {BUILD_BRANCH && <span className="ml-2 text-amber-500">· build: {BUILD_BRANCH}</span>}
       </footer>
     </div>
   );

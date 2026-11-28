@@ -29,7 +29,7 @@ property, determinism, is the foundation of everything below.
 What keeps it deterministic:
 
 - **Integer arcade pixels** and frame counters; no floating-point physics, no `Date.now()`.
-- **Its own random streams**, stored in the state: the frightened-ghost PRNG
+- **Its own random streams**, stored in the state: the frightened-enemy PRNG
   ([PRNG.ts](../../src/core/PRNG.ts)) and `SimRandom` for the fruit timer. `Math.random` is never
   used in the simulation.
 - **Input as data.** A key press becomes `engine.setInputDirection(dir)`, which buffers it for
@@ -47,11 +47,11 @@ engine.update()
  ├─ lifeFrame++, tick++
  ├─ phase PLAYING:
  │    ├─ timers: scatter/chase wave, frightened time  (reversals on a switch)
- │    ├─ movePacman   (speed mask → 0, 1 or 2 pixels, each a full step; eating stalls)
- │    ├─ moveGhosts   (house releases, Elroy stage, each ghost: house move or target + step)
- │    ├─ checkCollisions (dots, energizers, ghosts, fruit; level clear)
+ │    ├─ movePlayer   (speed mask → 0, 1 or 2 pixels, each a full step; eating stalls)
+ │    ├─ moveEnemies   (house releases, Elroy stage, each enemy: house move or target + step)
+ │    ├─ checkCollisions (dots, energizers, enemies, fruit; level clear)
  │    └─ updateFruit
- ├─ any other phase: count it down (eyes still move in the ghost-eaten pause)
+ ├─ any other phase: count it down (eyes still move in the enemy-eaten pause)
  │    └─ when it ends: the next phase (READY → PLAYING, death steps, level clear → next level)
  └─ replay recording: a keyframe every second, a state hash every second
 ```
@@ -63,7 +63,7 @@ fruit, spawning) and in the controllers:
 | :---------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [TimerController](../../src/controllers/TimerController.ts)       | The scatter/chase schedule and frightened time                      |
 | [MovementController](../../src/controllers/MovementController.ts) | Moving one actor: speed masks, cornering, tunnels, the house paths  |
-| [GhostAiController](../../src/controllers/GhostAiController.ts)   | Targets per ghost, Elroy, the look-ahead decision                   |
+| [EnemyAiController](../../src/controllers/EnemyAiController.ts)   | Targets per enemy, Elroy, the look-ahead decision                   |
 | [HouseController](../../src/controllers/HouseController.ts)       | Who leaves the house when: dot counters, global counter, idle timer |
 | [RoundSequencer](../../src/game/RoundSequencer.ts)                | The round's phases and their countdowns                             |
 
@@ -74,7 +74,7 @@ finer **phase** drives the engine:
 
 ```text
 PLAYER_ONE ─▶ READY   (a new game)
-READY ─▶ PLAYING ◀─▶ GHOST_EATEN_PAUSE
+READY ─▶ PLAYING ◀─▶ ENEMY_EATEN_PAUSE
             ├─▶ DEATH_FREEZE ─▶ DEATH_ANIM ─▶ DEATH_WAIT ─▶ READY  (or GAME_OVER)
             └─▶ LEVEL_CLEAR_FREEZE ─▶ MAZE_FLASH ─▶ LEVEL_BLANK ─▶ (INTERMISSION) ─▶ READY (next level)
 ```
@@ -94,8 +94,8 @@ engine and scenarios change the phase with `enterPhase()`.
 ### Actors
 
 [Actor](../../src/core/Actor.ts) is a position, a direction and a speed.
-[Pacman](../../src/core/Pacman.ts) adds the buffered turn, eating stalls and the mouth.
-[Ghost](../../src/core/Ghost.ts) is a small state machine whose comment draws it in full:
+[Player](../../src/core/Player.ts) adds the buffered turn, eating stalls and the mouth.
+[Enemy](../../src/core/Enemy.ts) is a small state machine whose comment draws it in full:
 
 - **where it is**: HOUSE → LEAVING → ACTIVE → EYES → ENTERING → HOUSE;
 - **what it does**: the global wave, a `frightened` flag, Elroy, and a derived `mode`;
@@ -105,9 +105,8 @@ engine and scenarios change the phase with `enterPhase()`.
 
 - **Mazes** are text maps with metadata (spawns, tunnels, no-up tiles, scatter corners):
   [mazes.ts](../../src/game/mazes.ts). [mazeAnalysis.ts](../../src/game/mazeAnalysis.ts)
-  derives intersections and tunnel zones and validates a maze.
-- **Modes** are [rulesets](../../src/game/rulesets.ts): what differs between Pac-Man and Ms.
-  Pac-Man (maze, look, fruit) is an entry, not `if (mode === ...)` code.
+  derives intersections and tunnel zones and validates a maze. There is one maze, the same on
+  every level.
 - **Levels** are one table: [levelTable.ts](../../src/game/levelTable.ts).
 
 ### The saved state
@@ -119,7 +118,7 @@ exactly; static maze data isn't stored (it comes from the mode and level), only 
 `hashGameState` is a 32-bit FNV-1a hash of it. Equal states hash equal, so two runs can be
 compared frame by frame by their hashes. Rewind snapshots, replay keyframes, golden tests and
 the agent's `hash()` all use it. `GAME_STATE_VERSION` changes whenever the shape does (see
-[Replays, rewind and versions](./05-replays-and-versions.md)).
+[Replays and rewind](./05-replays-and-rewind.md)).
 
 ## The cabinet: what runs when nobody plays
 
@@ -177,7 +176,7 @@ when **nobody** holds it, so closing a panel doesn't resume a game you paused yo
 ### Events: two buses
 
 - **Sim events** ([simEvents.ts](../../src/game/simEvents.ts)) are what happened in a frame:
-  `DOT_EATEN`, `GHOST_EATEN`, `PACMAN_DIED`, `LEVEL_CLEARED`, `EXTRA_LIFE`... The engine only
+  `DOT_EATEN`, `ENEMY_EATEN`, `PLAYER_DIED`, `LEVEL_CLEARED`, `EXTRA_LIFE`... The engine only
   queues them; it never calls out. The runner drains the queue after each tick.
 - **The UI bus** ([EventBus.ts](../../src/core/EventBus.ts)) carries what the React UI needs
   (`SCORE_CHANGED`, `ROUND_STATE_CHANGED`, `GAME_OVER`, `UI_SYNC`...).

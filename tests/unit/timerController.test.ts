@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { TimerController } from "../../src/controllers/TimerController";
-import type { GhostBehavior } from "../../src/types";
+import type { EnemyBehavior } from "../../src/types";
 import { getFrightenedDuration } from "../../src/game/levelTable";
 
 describe("TimerController & Scatter/Chase Schedule (integer frames)", () => {
@@ -10,8 +10,8 @@ describe("TimerController & Scatter/Chase Schedule (integer frames)", () => {
     expect(timer.currentWave?.mode).toBe("SCATTER");
     expect(timer.currentWave?.frames).toBe(420);
 
-    let triggeredMode: GhostBehavior | "" = "";
-    const onWaveChange = (newMode: GhostBehavior) => {
+    let triggeredMode: EnemyBehavior | "" = "";
+    const onWaveChange = (newMode: EnemyBehavior) => {
       triggeredMode = newMode;
     };
 

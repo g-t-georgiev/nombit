@@ -15,7 +15,7 @@ export const DEFAULT_BINDINGS: KeyBindings = {
 /** Keys the game needs for itself: they can't be bound to a direction. */
 export const RESERVED_KEYS = new Set([" ", "Escape", "F1", ".", ">", "Tab", "Enter"]);
 
-const PREF_BINDINGS = "pacman.keyBindings";
+const PREF_BINDINGS = "game.keyBindings";
 
 /** Single characters compare case-insensitively (W = w); named keys as they are. */
 function normalizeKey(key: string): string {

@@ -1,6 +1,6 @@
 import type { MazeData, TileCoord } from "../../types";
 import { RENDER_TILE_SIZE as T } from "../constants";
-import { isTileNoUpZone } from "../ghostAiUtils";
+import { isTileNoUpZone } from "../enemyAiUtils";
 import { deriveIntersections } from "../mazeAnalysis";
 
 /**
@@ -26,7 +26,7 @@ export function drawTileGrid(ctx: CanvasRenderingContext2D, maze: MazeData, colo
   ctx.restore();
 }
 
-/** The tiles where ghosts decide (intersections), the no-up ones in their own color. */
+/** The tiles where enemies decide (intersections), the no-up ones in their own color. */
 export function drawIntersectionTiles(
   ctx: CanvasRenderingContext2D,
   maze: MazeData,

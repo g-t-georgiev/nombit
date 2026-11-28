@@ -1,18 +1,18 @@
-import type { Ghost } from "../core/Ghost";
-import type { GhostType } from "../types";
+import type { Enemy } from "../core/Enemy";
+import type { EnemyType } from "../types";
 import { SIM_FPS } from "../game/constants";
 import { levelRow } from "../game/levelTable";
 
-/** Ghosts that wait in the house, in order of preference (Dossier, "Home Sweet Home"). */
-export const HOUSE_GHOSTS = ["PINKY", "INKY", "CLYDE"] as const;
-export type HouseGhost = (typeof HOUSE_GHOSTS)[number];
+/** Enemies that wait in the house, in order of preference (Dossier, "Home Sweet Home"). */
+export const HOUSE_ENEMIES = ["PINKY", "INKY", "CLYDE"] as const;
+export type HouseEnemy = (typeof HOUSE_ENEMIES)[number];
 
 /** Personal dot limits per level (LEVEL_TABLE): L1 0/30/60, L2 0/0/50, L3+ 0/0/0. */
-export function getHouseDotLimit(ghost: HouseGhost, level: number): number {
-  return levelRow(level).houseDotLimits[ghost];
+export function getHouseDotLimit(enemy: HouseEnemy, level: number): number {
+  return levelRow(level).houseDotLimits[enemy];
 }
 
-/** Frames without eating a dot before the preferred ghost is forced out (4 s, 3 s from level 5). */
+/** Frames without eating a dot before the preferred enemy is forced out (4 s, 3 s from level 5). */
 export function getHouseIdleLimit(level: number): number {
   return levelRow(level).houseIdleSeconds * SIM_FPS;
 }
@@ -24,7 +24,7 @@ export const GLOBAL_COUNTER_END = 32;
 
 /** Serializable house state (part of GameState). */
 export interface HouseState {
-  dotCounters: Record<HouseGhost, number>;
+  dotCounters: Record<HouseEnemy, number>;
   globalCounterActive: boolean;
   globalCounter: number;
   idleFrames: number;
@@ -33,22 +33,22 @@ export interface HouseState {
 }
 
 /**
- * Decides when Pinky, Inky and Clyde leave the ghost house (plan F6, Dossier "Home Sweet Home").
+ * Decides when Pinky, Inky and Clyde leave the enemy house (plan F6, Dossier "Home Sweet Home").
  *
- * - Personal dot counters: only the most-preferred ghost still inside counts dots. When it reaches
- *   its level's limit it leaves, and the next ghost's counter takes over. Counters reset at level
+ * - Personal dot counters: only the most-preferred enemy still inside counts dots. When it reaches
+ *   its level's limit it leaves, and the next enemy's counter takes over. Counters reset at level
  *   start only.
  * - Global dot counter: after a life is lost, personal counters are suspended (not reset) and one
  *   global counter runs. It releases Pinky at 7 and Inky at 17. At 32 it switches back to the
  *   personal counters, but only if Clyde is inside at that moment; otherwise it keeps counting.
- * - Idle timer: if no dot is eaten for 4 s (3 s from level 5), the preferred ghost is forced out.
+ * - Idle timer: if no dot is eaten for 4 s (3 s from level 5), the preferred enemy is forced out.
  *
- * A ghost whose limit is met leaves at once, even while another is still on its way out
- * ("immediately exits", Dossier). With limits of 0 (level 2 on) several ghosts are released on
+ * An enemy whose limit is met leaves at once, even while another is still on its way out
+ * ("immediately exits", Dossier). With limits of 0 (level 2 on) several enemies are released on
  * consecutive frames and overlap in the house as they leave; that is the documented rule.
  *
  * Blinky never waits: if he is in the house (revived eyes), he leaves at once.
- * Releasing a ghost only sets its location to LEAVING; the house movement does the rest.
+ * Releasing an enemy only sets its location to LEAVING; the house movement does the rest.
  */
 export class HouseController {
   public state: HouseState = HouseController.initialState();
@@ -76,57 +76,57 @@ export class HouseController {
     this.state.elroySuspended = true;
   }
 
-  /** Pac-Man ate a dot or an energizer. */
-  public onDotEaten(ghosts: Record<GhostType, Ghost>): void {
+  /** The player ate a dot or an energizer. */
+  public onDotEaten(enemies: Record<EnemyType, Enemy>): void {
     this.state.idleFrames = 0;
     if (this.state.globalCounterActive) {
       this.state.globalCounter++;
       return;
     }
-    const preferred = this.preferredWaiting(ghosts);
+    const preferred = this.preferredWaiting(enemies);
     if (preferred) this.state.dotCounters[preferred]++;
   }
 
-  /** Runs once per PLAYING frame, before ghosts move. */
-  public update(ghosts: Record<GhostType, Ghost>, level: number): void {
-    if (ghosts.BLINKY.location === "HOUSE") this.release(ghosts.BLINKY);
+  /** Runs once per PLAYING frame, before enemies move. */
+  public update(enemies: Record<EnemyType, Enemy>, level: number): void {
+    if (enemies.BLINKY.location === "HOUSE") this.release(enemies.BLINKY);
 
     if (this.state.globalCounterActive) {
-      this.updateGlobalCounter(ghosts);
+      this.updateGlobalCounter(enemies);
     } else {
-      const preferred = this.preferredWaiting(ghosts);
+      const preferred = this.preferredWaiting(enemies);
       if (preferred && this.state.dotCounters[preferred] >= getHouseDotLimit(preferred, level)) {
-        this.release(ghosts[preferred]);
+        this.release(enemies[preferred]);
       }
     }
 
     this.state.idleFrames++;
     if (this.state.idleFrames >= getHouseIdleLimit(level)) {
       this.state.idleFrames = 0;
-      const preferred = this.preferredWaiting(ghosts);
-      if (preferred) this.release(ghosts[preferred]);
+      const preferred = this.preferredWaiting(enemies);
+      if (preferred) this.release(enemies[preferred]);
     }
   }
 
-  private updateGlobalCounter(ghosts: Record<GhostType, Ghost>): void {
+  private updateGlobalCounter(enemies: Record<EnemyType, Enemy>): void {
     const count = this.state.globalCounter;
-    if (count === GLOBAL_RELEASE_PINKY && ghosts.PINKY.location === "HOUSE") {
-      this.release(ghosts.PINKY);
-    } else if (count === GLOBAL_RELEASE_INKY && ghosts.INKY.location === "HOUSE") {
-      this.release(ghosts.INKY);
-    } else if (count === GLOBAL_COUNTER_END && ghosts.CLYDE.location === "HOUSE") {
+    if (count === GLOBAL_RELEASE_PINKY && enemies.PINKY.location === "HOUSE") {
+      this.release(enemies.PINKY);
+    } else if (count === GLOBAL_RELEASE_INKY && enemies.INKY.location === "HOUSE") {
+      this.release(enemies.INKY);
+    } else if (count === GLOBAL_COUNTER_END && enemies.CLYDE.location === "HOUSE") {
       this.state.globalCounterActive = false;
       this.state.globalCounter = 0;
     }
   }
 
-  /** The most-preferred ghost still waiting inside, if any (Pinky, Inky, then Clyde). */
-  public preferredWaiting(ghosts: Record<GhostType, Ghost>): HouseGhost | undefined {
-    return HOUSE_GHOSTS.find((type) => ghosts[type].location === "HOUSE");
+  /** The most-preferred enemy still waiting inside, if any (Pinky, Inky, then Clyde). */
+  public preferredWaiting(enemies: Record<EnemyType, Enemy>): HouseEnemy | undefined {
+    return HOUSE_ENEMIES.find((type) => enemies[type].location === "HOUSE");
   }
 
-  private release(ghost: Ghost): void {
-    ghost.location = "LEAVING";
-    if (ghost.type === "CLYDE") this.state.elroySuspended = false;
+  private release(enemy: Enemy): void {
+    enemy.location = "LEAVING";
+    if (enemy.type === "CLYDE") this.state.elroySuspended = false;
   }
 }

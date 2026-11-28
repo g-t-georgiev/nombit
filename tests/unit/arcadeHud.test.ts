@@ -46,7 +46,7 @@ function recordingContext() {
 
 describe("Arcade HUD in the maze's blank rows (T13)", () => {
   it("1UP and HIGH SCORE on row 0, the scores right-aligned under them on row 1", () => {
-    const engine = new GameEngine("PACMAN", 10000);
+    const engine = new GameEngine(10000);
     engine.score = 1230;
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine);
@@ -57,14 +57,14 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   it("a zero score shows as 00", () => {
     expect(formatScore(0)).toBe("00");
     expect(formatScore(70)).toBe("70");
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine);
     expect(r.row(1)).toBe(".....00........00..........."); // both end at their column (6, 16)
   });
 
   it("1UP blinks through a game (PLAYER ONE, READY, play, deaths), steady after it", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const blinks = () =>
       [0, HUD_LAYOUT.oneUpBlinkFrames].map((tick) => {
         engine.tick = tick;
@@ -86,13 +86,13 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   it("spare lives: the lives beyond the one in play, up to 5", () => {
     expect([1, 2, 3, 4, 9].map((n) => livesShown(n))).toEqual([0, 1, 2, 3, 5]);
     expect(livesShown(3, true)).toBe(3); // before the first life starts
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const icons = () => {
       const r = recordingContext();
       renderArcadeHud(r.ctx, engine);
       return r.fills();
     };
-    // A new game: all 3 lives during PLAYER ONE, then 2 once Pac-Man appears
+    // A new game: all 3 lives during PLAYER ONE, then 2 once the player appears
     expect(engine.phase).toBe("PLAYER_ONE");
     expect(icons()).toBe(3);
     while (engine.phase === "PLAYER_ONE") engine.update();
@@ -107,7 +107,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     expect(fruitShown(9).at(-1)).toBe(sym("Galaxian"));
     expect(fruitShown(9)[0]).toBe(sym("Peach")); // levels 3..9 shown, oldest (level 3) left
 
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.level = 3;
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine);
@@ -121,7 +121,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   });
 
   it("without the score rows (an intermission): no 1UP or scores, the fruit row stays", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     engine.level = 2;
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine, { scoreRows: false });
@@ -131,7 +131,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   });
 
   it("with a credits text (the attract loop): that text at the bottom, no lives or fruit", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine, { credits: "FREE PLAY" });
     expect(r.row(35)).toBe("..FREE PLAY.................");

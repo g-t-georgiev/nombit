@@ -16,24 +16,23 @@ import type {
   DebugLayers,
   Direction,
   ElroyStage,
-  GhostBehavior,
-  GhostLocation,
-  GhostType,
+  EnemyBehavior,
+  EnemyLocation,
+  EnemyType,
   PlayState,
   TileCoord,
   WaveMode,
+  RuleSettings,
 } from "../types";
 
 /** Everything an agent usually needs to know about one frame, as plain JSON. */
 export interface AgentView {
   /** Frames since this life (or level) began: the speed masks run on it. */
   lifeFrame: number;
-  /** @deprecated Use `lifeFrame` (kept for one version, plan N1). */
-  frame: number;
   playState: PlayState;
   /** Who holds the game (browser): "user", "panel", "agent". Empty while it runs. */
   pausedBy: PauseReason[];
-  /** Round phase (READY, PLAYING, GHOST_EATEN_PAUSE, DEATH_FREEZE, ...). */
+  /** Round phase (READY, PLAYING, ENEMY_EATEN_PAUSE, DEATH_FREEZE, ...). */
   phase: RoundPhase;
   /** Frames left in the phase (-1 when untimed). */
   phaseFramesLeft: number;
@@ -45,7 +44,7 @@ export interface AgentView {
   waveIndex: number;
   waveTimer: number;
   frightenedFrames: number;
-  pacman: {
+  player: {
     x: number;
     y: number;
     col: number;
@@ -54,16 +53,16 @@ export interface AgentView {
     nextDir: Direction;
     cornerTarget: number | null;
   };
-  ghosts: Record<
-    GhostType,
+  enemies: Record<
+    EnemyType,
     {
       x: number;
       y: number;
       col: number;
       row: number;
       dir: Direction;
-      location: GhostLocation;
-      mode: GhostBehavior;
+      location: EnemyLocation;
+      mode: EnemyBehavior;
       frightened: boolean;
       /** null while frightened */
       target: TileCoord | null;
@@ -95,7 +94,7 @@ export interface Scenario {
   level?: number;
   /** Start this round phase (e.g. PLAYING skips READY); PAUSED is not a phase (use pause()). */
   phase?: RoundPhase;
-  /** @deprecated Use `phase` (kept for one version, plan N2): PLAYING, READY, DYING, ... map to their first phase; PAUSED holds the engine. */
+  /** A coarse alternative to `phase`: PLAYING, READY, DYING, ... map to their first phase; PAUSED holds the engine. */
   playState?: PlayState;
   /**
    * Removes dots from the maze (plain dots first, in reading order, then energizers) until this
@@ -104,19 +103,19 @@ export interface Scenario {
   dotsRemaining?: number;
   waveIndex?: number;
   waveTimer?: number;
-  /** Starts frightened mode for this level's duration (ghosts reverse, as on an energizer). */
+  /** Starts frightened mode for this level's duration (enemies reverse, as on an energizer). */
   frightened?: boolean;
-  /** Position of the frightened-ghost PRNG (0..8191; reset to 0 at level start and per life). */
+  /** Position of the frightened-enemy PRNG (0..8191; reset to 0 at level start and per life). */
   prngIndex?: number;
   /** Seed of the sim's other random stream (fruit timer). */
   randomSeed?: number;
-  pacman?: Placement;
-  ghosts?: Partial<
-    Record<GhostType, Placement & { location?: GhostLocation; frightened?: boolean }>
+  player?: Placement;
+  enemies?: Partial<
+    Record<EnemyType, Placement & { location?: EnemyLocation; frightened?: boolean }>
   >;
 }
 
-const GHOSTS: GhostType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
 const center = (tile: number) => tile * TILE_SIZE + TILE_SIZE / 2;
 
 /**
@@ -125,7 +124,7 @@ const center = (tile: number) => tile * TILE_SIZE + TILE_SIZE / 2;
  *
  * - Headless: `new AgentDriver(engine)` steps `engine.update()` directly. Use it in tests and
  *   scripts.
- * - In the browser (dev builds): `window.pacmanAgent` wraps the live game. `pause()` stops the
+ * - In the browser (dev builds): `window.gameAgent` wraps the live game. `pause()` stops the
  *   real-time loop, then `step()` / `runUntil()` advance it frame by frame through the runner, so
  *   sounds, the UI and the diagnostics console react exactly as in normal play, and the canvas
  *   is redrawn after every call.
@@ -164,6 +163,14 @@ export class AgentDriver {
     this.runner?.setPaused("agent", false);
   }
 
+  /**
+   * The player's rules: the engine's own, or (while the attract demo or a watched replay borrows
+   * the engine, browser) the ones the live game gets back afterwards.
+   */
+  public playerRules(): RuleSettings {
+    return { ...(this.runner?.playerRules ?? this.engine.rules) };
+  }
+
   /** Practice time scale (0.25 = slow motion). Only affects the real-time loop. */
   public setSpeed(gameSpeed: number): void {
     this.engine.settings.gameSpeed = gameSpeed;
@@ -193,7 +200,7 @@ export class AgentDriver {
 
   /**
    * Steps until `predicate(view)` is true (checked after every frame) or `maxFrames` pass.
-   * In the browser console: `pacmanAgent.runUntil((v) => v.ghosts.PINKY.location === "ACTIVE")`.
+   * In the browser console: `gameAgent.runUntil((v) => v.enemies.PINKY.location === "ACTIVE")`.
    */
   public runUntil(
     predicate: (view: AgentView) => boolean,
@@ -229,39 +236,39 @@ export class AgentDriver {
    */
   public scenario(s: Scenario): AgentView {
     const e = this.engine;
-    if (s.level !== undefined) e.initGame(e.mode, s.level);
+    if (s.level !== undefined) e.initGame(s.level);
     if (s.dotsRemaining !== undefined) this.clearDotsDownTo(s.dotsRemaining);
     if (s.waveIndex !== undefined) e.timerController.waveIndex = s.waveIndex;
     if (s.waveTimer !== undefined) e.timerController.waveTimer = s.waveTimer;
     if (s.waveIndex !== undefined || s.waveTimer !== undefined) {
       const wave = e.timerController.currentWave?.mode ?? "CHASE";
-      for (const type of GHOSTS) e.ghosts[type].wave = wave;
+      for (const type of ENEMIES) e.enemies[type].wave = wave;
     }
-    if (s.pacman) {
-      const p = e.pacman;
-      p.x = center(s.pacman.col);
-      p.y = center(s.pacman.row);
+    if (s.player) {
+      const p = e.player;
+      p.x = center(s.player.col);
+      p.y = center(s.player.row);
       p.cornerTarget = null;
-      if (s.pacman.dir) {
-        p.dir = s.pacman.dir;
-        p.nextDir = s.pacman.dir;
+      if (s.player.dir) {
+        p.dir = s.player.dir;
+        p.nextDir = s.player.dir;
       }
     }
-    for (const type of GHOSTS) {
-      const g = s.ghosts?.[type];
+    for (const type of ENEMIES) {
+      const g = s.enemies?.[type];
       if (!g) continue;
-      const ghost = e.ghosts[type];
-      ghost.x = center(g.col);
-      ghost.y = center(g.row);
-      ghost.location = g.location ?? "ACTIVE";
-      ghost.lastOccupiedTile = { col: g.col, row: g.row };
-      ghost.lastDecisionTile = undefined;
-      ghost.reversalPrimed = false;
+      const enemy = e.enemies[type];
+      enemy.x = center(g.col);
+      enemy.y = center(g.row);
+      enemy.location = g.location ?? "ACTIVE";
+      enemy.lastOccupiedTile = { col: g.col, row: g.row };
+      enemy.lastDecisionTile = undefined;
+      enemy.reversalPrimed = false;
       if (g.dir) {
-        ghost.dir = g.dir;
-        ghost.nextDir = g.dir;
+        enemy.dir = g.dir;
+        enemy.nextDir = g.dir;
       }
-      if (g.frightened !== undefined) ghost.frightened = g.frightened;
+      if (g.frightened !== undefined) enemy.frightened = g.frightened;
     }
     if (s.frightened) e.triggerFrightenedMode();
     if (s.prngIndex !== undefined) e.prng.state = s.prngIndex;
@@ -330,7 +337,7 @@ export class AgentDriver {
     const blob = new Blob([JSON.stringify(replay)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `pacman-replay-L${replay.start.level}-t${replay.endTick}.json`;
+    link.download = `game-replay-L${replay.start.level}-t${replay.endTick}.json`;
     link.click();
     URL.revokeObjectURL(link.href);
     return replay;
@@ -341,7 +348,7 @@ export class AgentDriver {
    * state hash. `divergedAt` is the first tick that no longer matches.
    */
   public verifyReplay(replay: Replay): ReplayResult {
-    return playReplay(new GameEngine(replay.start.mode, 0), replay);
+    return playReplay(new GameEngine(0), replay);
   }
 
   /**
@@ -350,10 +357,10 @@ export class AgentDriver {
    */
   /**
    * Browser: watch a replay inside the game, like a video (T12). The live game is put back exactly
-   * on `stopWatching()`. Pac-Man follows only the recorded inputs while it plays.
+   * on `stopWatching()`. The player follows only the recorded inputs while it plays.
    */
   public watchReplay(replay: Replay): ReplayViewState {
-    if (!this.runner) throw new Error("watchReplay needs the live game (window.pacmanAgent)");
+    if (!this.runner) throw new Error("watchReplay needs the live game (window.gameAgent)");
     this.runner.viewer.start(replay);
     return this.runner.viewer.state;
   }
@@ -408,7 +415,7 @@ export class AgentDriver {
    * input. Display and compositor delay come on top and can't be measured from the page.
    */
   public latency(): LatencyStats | null {
-    if (!this.runner) throw new Error("latency needs the live game (window.pacmanAgent)");
+    if (!this.runner) throw new Error("latency needs the live game (window.gameAgent)");
     return this.runner.latency.stats;
   }
 
@@ -421,7 +428,7 @@ export class AgentDriver {
     expected: number;
     animationFramesPerSecond: number;
   }> {
-    if (!this.runner) throw new Error("measureTickRate needs the live game (window.pacmanAgent)");
+    if (!this.runner) throw new Error("measureTickRate needs the live game (window.gameAgent)");
     return this.runner.measure.measureTickRate(seconds, this.runner.ticksPerSecond);
   }
 
@@ -439,12 +446,12 @@ export class AgentDriver {
 
   public view(): AgentView {
     const e = this.engine;
-    const p = e.pacman;
-    const ghosts = {} as AgentView["ghosts"];
-    for (const type of GHOSTS) {
-      const g = e.ghosts[type];
+    const p = e.player;
+    const enemies = {} as AgentView["enemies"];
+    for (const type of ENEMIES) {
+      const g = e.enemies[type];
       const tile = g.tileCoord;
-      ghosts[type] = {
+      enemies[type] = {
         x: g.x,
         y: g.y,
         col: tile.col,
@@ -458,10 +465,9 @@ export class AgentDriver {
         reversalPrimed: g.reversalPrimed,
       };
     }
-    const pacTile = p.tileCoord;
+    const playerTile = p.tileCoord;
     return {
       lifeFrame: e.lifeFrame,
-      frame: e.lifeFrame,
       playState: e.playState,
       pausedBy: this.runner?.pausedBy ?? (e.paused ? ["user"] : []),
       phase: e.phase,
@@ -474,16 +480,16 @@ export class AgentDriver {
       waveIndex: e.timerController.waveIndex,
       waveTimer: e.timerController.waveTimer,
       frightenedFrames: e.timerController.frightenedGlobalTimer,
-      pacman: {
+      player: {
         x: p.x,
         y: p.y,
-        col: pacTile.col,
-        row: pacTile.row,
+        col: playerTile.col,
+        row: playerTile.row,
         dir: p.dir,
         nextDir: p.nextDir,
         cornerTarget: p.cornerTarget,
       },
-      ghosts,
+      enemies,
       house: {
         ...e.houseController.state,
         dotCounters: { ...e.houseController.state.dotCounters },
@@ -491,7 +497,7 @@ export class AgentDriver {
     };
   }
 
-  /** Sim events since the last call (sounds, score, lives, ghost eaten, ...). */
+  /** Sim events since the last call (sounds, score, lives, enemy eaten, ...). */
   public events(): SimEvent[] {
     this.collectHeadless();
     const events = this.recorded;
@@ -563,6 +569,6 @@ export class AgentDriver {
 declare global {
   interface Window {
     /** Dev builds only: the agent driver for the running game (see docs/manual/08-agent-api.md). */
-    pacmanAgent?: AgentDriver;
+    gameAgent?: AgentDriver;
   }
 }

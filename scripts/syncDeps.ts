@@ -1,14 +1,14 @@
 /// <reference types="node" />
-// Keeps the packages that must match the installed Vite+ in step with it, and the versions shown
-// in the README and the manual current:
-//   vp run deps:sync    fix package.json, reinstall, rewrite the versions blocks
+// Keeps the packages that must match the installed Vite+ in step with it:
+//   vp run deps:sync    fix package.json and reinstall
 //   vp run deps:check   fail if a pin doesn't match Vite+ (what CI does first)
 //
 // Why: Vite+ ships its own Vite core and Vitest. Two of our pins must follow it, and Dependabot
 // can't move them right: the `vite` alias (npm:@voidzero-dev/vite-plus-core@...), which it doesn't
 // update at all, and @vitest/browser-playwright, which it moves to the newest Vitest rather than
 // the one Vite+ ships. Mismatched, the tests warn about mixed Vitest versions. The workflow
-// dependabot-sync.yml runs this on Dependabot's pull requests (see the manual, "Releases").
+// dependabot-sync.yml runs this on Dependabot's pull requests (see the manual, "Dependency
+// updates").
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -69,7 +69,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (mismatches.length > 0) {
       console.error(
         `These pins don't match the installed Vite+ ${vitePlus.version}:\n${list}\n` +
-          "Run `vp run deps:sync` (it also updates the versions in the README and the manual)."
+          "Run `vp run deps:sync`."
       );
       process.exit(1);
     }
@@ -83,6 +83,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     } else {
       console.log(`The pins match Vite+ ${vitePlus.version}.`);
     }
-    execSync("vp run docs:versions", { stdio: "inherit" });
   }
 }

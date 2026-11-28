@@ -7,7 +7,7 @@ import { faceBlinky } from "../helpers";
 
 describe("Siren (S1)", () => {
   it("steps through five stages as the maze empties, where the original does", () => {
-    // Pac-Man's 244 dots: the steps at 41%, 71%, 82% and 92% eaten (footage 2026-11-19)
+    // The player's 244 dots: the steps at 41%, 71%, 82% and 92% eaten (footage 2026-11-19)
     const eaten = [0, 100, 101, 173, 174, 200, 201, 224, 225, 244];
     expect(eaten.map((n) => sirenStage(n, 244))).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
@@ -20,8 +20,8 @@ describe("Siren (S1)", () => {
     expect(e.getSirenState()).toEqual({ kind: "NORMAL", stage: 3 });
   });
 
-  it("is off outside play: PLAYER ONE, READY, paused, the ghost-eaten pause, deaths", () => {
-    const fresh = new GameEngine("PACMAN", 0);
+  it("is off outside play: PLAYER ONE, READY, paused, the enemy-eaten pause, deaths", () => {
+    const fresh = new GameEngine(0);
     expect(fresh.phase).toBe("PLAYER_ONE");
     expect(fresh.getSirenState()).toEqual({ kind: "OFF" });
     while (fresh.phase === "PLAYER_ONE") fresh.update();
@@ -38,12 +38,12 @@ describe("Siren (S1)", () => {
 
     agent.scenario({
       frightened: true,
-      pacman: { col: 6, row: 8, dir: "LEFT" },
-      ghosts: { BLINKY: { col: 6, row: 8 } },
+      player: { col: 6, row: 8, dir: "LEFT" },
+      enemies: { BLINKY: { col: 6, row: 8 } },
     });
     expect(e.getSirenState()).toEqual({ kind: "FRIGHTENED" });
     e.update(); // Blinky eaten: the pause starts, with the eat sound alone
-    expect(e.phase).toBe("GHOST_EATEN_PAUSE");
+    expect(e.phase).toBe("ENEMY_EATEN_PAUSE");
     expect(e.getSirenState()).toEqual({ kind: "OFF" });
     agent.runUntil((v) => v.phase === "PLAYING", 120);
     expect(e.getSirenState()).toEqual({ kind: "EYES" }); // eyes win over frightened
@@ -53,16 +53,16 @@ describe("Siren (S1)", () => {
     const agent = playing();
     const e = agent.engine;
     agent.scenario({ frightened: true });
-    agent.runUntil((v) => !Object.values(v.ghosts).some((g) => g.mode === "FRIGHTENED"), 1200);
+    agent.runUntil((v) => !Object.values(v.enemies).some((g) => g.mode === "FRIGHTENED"), 1200);
     expect(e.getSirenState().kind).toBe("NORMAL");
   });
 });
 
 describe("Start tune (S2)", () => {
   it("a new game and a restarted level ask for the tune; a death does not", () => {
-    const e = new GameEngine("PACMAN", 0);
+    const e = new GameEngine(0);
     e.drainEvents();
-    e.initGame("PACMAN", 1);
+    e.initGame(1);
     expect(e.drainEvents().map((ev) => ev.type)).toContain("INTRO");
     e.restartLevel();
     expect(e.drainEvents().map((ev) => ev.type)).toContain("INTRO");

@@ -16,7 +16,7 @@ function step(engine: GameEngine, f: number): void {
 }
 
 function newPlayingEngine(): GameEngine {
-  const engine = new GameEngine("PACMAN", 0);
+  const engine = new GameEngine(0);
   engine.enterPhase("PLAYING");
   return engine;
 }
@@ -54,8 +54,8 @@ describe("Deterministic simulation", () => {
   });
 
   it("each engine owns its PRNG, and loading a level resets it", () => {
-    const a = new GameEngine("PACMAN", 0);
-    const b = new GameEngine("PACMAN", 0);
+    const a = new GameEngine(0);
+    const b = new GameEngine(0);
     expect(a.prng).not.toBe(b.prng);
 
     a.prng.next();
@@ -71,7 +71,7 @@ describe("GameState snapshots", () => {
     for (let f = 1; f <= 300; f++) step(engine, f);
 
     const state = engine.getState();
-    const other = new GameEngine("PACMAN", 0);
+    const other = new GameEngine(0);
     other.setState(state);
     expect(other.getState()).toEqual(state);
   });
@@ -108,8 +108,8 @@ describe("Sim events", () => {
   it("the sim queues events instead of calling audio or the UI bus", () => {
     const engine = newPlayingEngine();
     engine.drainEvents();
-    // Pac-Man starts on the 13/14 seam and steps into col 13 on the first frame
-    const { row } = engine.pacman.tileCoord;
+    // The player starts on the 13/14 seam and steps into col 13 on the first frame
+    const { row } = engine.player.tileCoord;
     engine.maze.tiles[row][13] = "DOT";
     engine.maze.tiles[row][14] = "DOT";
 

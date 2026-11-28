@@ -6,7 +6,8 @@ interface HUDProps {
   /** The Lab panel (Learn / Practice / Debug) is open. */
   labOpen: boolean;
   onToggleLab: () => void;
-  learnVisualsEnabled?: boolean;
+  /** A Learn overlay is drawing on the maze. */
+  learnOverlayOn?: boolean;
   /** The game is held, and by whom (T11). */
   paused: boolean;
   pausedBy: string[];
@@ -25,7 +26,7 @@ export const HUD: React.FC<HUDProps> = ({
   onToggleTurbo,
   labOpen,
   onToggleLab,
-  learnVisualsEnabled = true,
+  learnOverlayOn = false,
   paused,
   pausedBy,
   onTogglePause,
@@ -76,17 +77,17 @@ export const HUD: React.FC<HUDProps> = ({
           className={`px-2 py-1 rounded font-mono font-semibold transition-colors flex items-center gap-1 cursor-pointer ${
             labOpen
               ? "bg-cyan-500 text-black shadow-sm ring-1 ring-cyan-300"
-              : learnVisualsEnabled
+              : learnOverlayOn
                 ? "bg-cyan-950/80 border border-cyan-800 text-cyan-300 hover:text-white"
                 : "bg-neutral-800 text-neutral-400 hover:text-white"
           }`}
-          title="Lab: ghost AI (L), practice & rewind (P), debug overlay (F1)"
+          title="Lab: enemy AI (L), practice & rewind (P), debug overlay (F1)"
         >
           <span>🧪 LAB</span>
-          {learnVisualsEnabled && !labOpen && (
+          {learnOverlayOn && !labOpen && (
             <span
               className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"
-              title="Visual cues active on maze"
+              title="A Learn overlay is on the maze"
             />
           )}
         </button>

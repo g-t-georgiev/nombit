@@ -1,6 +1,6 @@
 /**
- * Frightened-ghost random number generator, shaped like the arcade's (Retro Game Mechanics
- * Explained, "Pac-Man's Frightened Ghosts"; reset rules from the Dossier).
+ * Frightened-enemy random number generator, shaped like the arcade's (Retro Game Mechanics
+ * Explained, "The player's Frightened Enemies"; reset rules from the Dossier).
  *
  * - A 13-bit index steps as `index = (index * 5 + 1) & 0x1FFF`: 0, 1, 6, 31, ... It visits all
  *   8192 values before repeating.
@@ -9,7 +9,7 @@
  *   code: 0 = RIGHT, 1 = DOWN, 2 = LEFT, 3 = UP.
  *
  * The ROM is not shipped, so the byte lookup is replaced by a synthetic table of two-bit codes
- * with the arcade's measured distribution (see DIRECTION_CODE_COUNTS). Frightened ghosts get the
+ * with the arcade's measured distribution (see DIRECTION_CODE_COUNTS). Frightened enemies get the
  * arcade's biases (turning left, drifting to the bottom left), not its exact sequences.
  */
 
@@ -56,7 +56,7 @@ function buildOutputTable(): Uint8Array {
 const OUTPUT_TABLE = buildOutputTable();
 
 /**
- * Owned by the game engine (one per game). It advances only when a frightened ghost enters a
+ * Owned by the game engine (one per game). It advances only when a frightened enemy enters a
  * tile, corridors included, never per frame.
  */
 export class PRNG {

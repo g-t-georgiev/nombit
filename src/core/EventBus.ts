@@ -1,4 +1,4 @@
-import type { GhostType, PlayState } from "../types";
+import type { EnemyType, PlayState } from "../types";
 import type { DiagnosticData } from "../diagnostics/DiagnosticController";
 
 /**
@@ -20,7 +20,7 @@ export interface GameEventMap {
   /** (No listener yet.) */
   ENERGIZER_EATEN: { level: number };
   /** (No listener yet.) */
-  GHOST_EATEN: { type: GhostType; points: number };
+  ENEMY_EATEN: { type: EnemyType; points: number };
   /** Points scored. (No listener yet.) */
   FRUIT_EATEN: number;
   /** Diagnostics console telemetry, sent only while the console is open. */

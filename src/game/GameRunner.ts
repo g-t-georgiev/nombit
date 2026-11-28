@@ -4,6 +4,7 @@ import { GameLoopController } from "../controllers/GameLoopController";
 import type GameEngine from "./GameEngine";
 import type GameRenderer from "./GameRenderer";
 import type { SimEvent } from "./simEvents";
+import type { RuleSettings } from "../types";
 import { ReplayViewer } from "./ReplayViewer";
 import { PracticeTools } from "./practiceTools";
 import { LatencyMeter } from "./latencyMeter";
@@ -71,6 +72,27 @@ export class GameRunner {
       this.events.emit("PLAY_STATE_CHANGED", this.engine.playState);
     }
     this.syncSiren();
+  }
+
+  /**
+   * The player's rules (turbo, the preset's targeting quirk, invincibility). Usually the engine's
+   * own; while the attract demo or a watched replay borrows the engine, the ones it gives back
+   * when it ends. Change them through `changeRules`, so a change made meanwhile isn't lost.
+   */
+  public get playerRules(): RuleSettings {
+    return this.viewer.rulesAfterReplay ?? this.cabinet.rulesAfterDemo ?? this.engine.rules;
+  }
+
+  /**
+   * Changes the player's rules. In a game they apply from the next frame (the recording starts
+   * over with them); during the demo or a watched replay they wait for the live game, so the
+   * recording being played keeps the rules it was made with.
+   */
+  public changeRules(change: Partial<RuleSettings>): void {
+    Object.assign(this.playerRules, change);
+    if (this.playerRules === this.engine.rules && change.invincible !== undefined) {
+      this.engine.player.invincible = change.invincible;
+    }
   }
 
   /** Ticks the real-time loop runs per real second: 60.606 (arcade) or 60, × practice speed. */
@@ -272,9 +294,9 @@ function dispatchSimEvent(event: SimEvent, events: EventBus, sound: SoundEngine)
       sound.playWaka();
       events.emit("ENERGIZER_EATEN", { level: event.level });
       break;
-    case "GHOST_EATEN":
-      sound.playEatGhost();
-      events.emit("GHOST_EATEN", { type: event.ghost, points: event.points });
+    case "ENEMY_EATEN":
+      sound.playEatEnemy();
+      events.emit("ENEMY_EATEN", { type: event.enemy, points: event.points });
       break;
     case "FRUIT_EATEN":
       sound.playEatFruit();
@@ -291,7 +313,7 @@ function dispatchSimEvent(event: SimEvent, events: EventBus, sound: SoundEngine)
         /* audio may be blocked until the first user gesture */
       });
       break;
-    case "PACMAN_DIED":
+    case "PLAYER_DIED":
       sound.playDeath().catch(() => {
         /* audio may be blocked until the first user gesture */
       });

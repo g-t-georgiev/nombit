@@ -4,8 +4,8 @@
  * same as in play (the bodies come from render/actors.ts).
  */
 import type { Direction } from "../../types";
-import { GHOST_DRAW_SCALE, PACMAN_DRAW_SCALE } from "../constants";
-import { drawFrightenedFace, drawGhostBody, drawPacmanBody, renderGhostEyes } from "./actors";
+import { ENEMY_DRAW_SCALE, PLAYER_DRAW_SCALE } from "../constants";
+import { drawFrightenedFace, drawEnemyBody, drawPlayerBody, renderEnemyEyes } from "./actors";
 
 /** An energizer (or the points table's one) at canvas (x, y): nearly a whole tile. */
 export function drawEnergizerAt(
@@ -21,10 +21,10 @@ export function drawEnergizerAt(
 }
 
 /**
- * A ghost at canvas (x, y), its feet on the game's own cycle at `frame`: blue with `blueFace`
+ * An enemy at canvas (x, y), its feet on the game's own cycle at `frame`: blue with `blueFace`
  * set (frightened), else in `color` with its eyes looking `dir`.
  */
-export function drawGhostAt(
+export function drawEnemyAt(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -35,10 +35,10 @@ export function drawGhostAt(
 ): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(GHOST_DRAW_SCALE, GHOST_DRAW_SCALE);
-  drawGhostBody(ctx, color, (frame * 0.15) % 1);
+  ctx.scale(ENEMY_DRAW_SCALE, ENEMY_DRAW_SCALE);
+  drawEnemyBody(ctx, color, (frame * 0.15) % 1);
   if (blueFace) drawFrightenedFace(ctx, blueFace);
-  else renderGhostEyes(ctx, dir);
+  else renderEnemyEyes(ctx, dir);
   ctx.restore();
 }
 
@@ -51,22 +51,21 @@ export function mouthAfter(moved: number): 0 | 1 | 2 {
 }
 
 /**
- * Pac-Man (or Ms. Pac-Man) at canvas (x, y), facing `dir` (left or right), with mouth frame
- * `mouth`. `size` scales him up: the first intermission's giant Pac-Man.
+ * The player at canvas (x, y), facing `dir` (left or right), with mouth frame
+ * `mouth`. `size` scales it up: the first intermission's giant player.
  */
-export function drawPacAt(
+export function drawPlayerAt(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   dir: Direction,
   mouth: 0 | 1 | 2,
-  look: "PACMAN" | "MS_PACMAN",
   size = 1
 ): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(PACMAN_DRAW_SCALE * size, PACMAN_DRAW_SCALE * size);
+  ctx.scale(PLAYER_DRAW_SCALE * size, PLAYER_DRAW_SCALE * size);
   if (dir === "LEFT") ctx.rotate(Math.PI);
-  drawPacmanBody(ctx, mouth, look);
+  drawPlayerBody(ctx, mouth);
   ctx.restore();
 }

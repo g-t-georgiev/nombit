@@ -17,10 +17,10 @@ describe("e2e: the manual (DOC1)", () => {
     const held = agent.hash();
     expect(await framesOver(agent, 300)).toBe(0);
 
-    // Game keys are the page's now: typing in the search box doesn't steer Pac-Man
+    // Game keys are the page's now: typing in the search box doesn't steer the player
     await page.getByRole("searchbox", { name: "Search the manual" }).click();
     await userEvent.keyboard("swap");
-    expect(agent.view().pacman.nextDir).toBe("LEFT");
+    expect(agent.view().player.nextDir).toBe("LEFT");
     expect(agent.hash()).toBe(held);
 
     await userEvent.keyboard("{Escape}"); // clears the search
@@ -35,10 +35,10 @@ describe("e2e: the manual (DOC1)", () => {
     await mountApp();
     await page.getByRole("button", { name: /Manual$/ }).click();
     await page.getByRole("searchbox", { name: "Search the manual" }).fill("joystick feel");
-    await page.getByRole("option", { name: /Game modes and rules presets/ }).click();
-    expect(location.hash).toBe("#docs/playing/game-modes-and-rules-presets");
+    await page.getByRole("option", { name: /Rules presets and joystick feel/ }).click();
+    expect(location.hash).toBe("#docs/playing/rules-presets-and-joystick-feel");
     await expect
-      .element(page.getByRole("heading", { name: /Game modes and rules presets/ }))
+      .element(page.getByRole("heading", { name: /Rules presets and joystick feel/ }))
       .toBeVisible();
   });
 
@@ -68,8 +68,8 @@ describe("e2e: the manual (DOC1)", () => {
     await expect.poll(active).toBe("Scatter and chase");
 
     // A section near the end, too short to reach the top, stays marked when clicked...
-    await page.getByRole("link", { name: "Ms. Pac-Man", exact: true }).click();
-    await expect.poll(active).toBe("Ms. Pac-Man");
+    await page.getByRole("link", { name: "The siren", exact: true }).click();
+    await expect.poll(active).toBe("The siren");
     // ...and the very bottom marks the last section
     box.scrollTop = 0;
     await expect.poll(active).toBe("Units: tiles, pixels and frames");
@@ -97,7 +97,7 @@ describe("e2e: the manual (DOC1)", () => {
       const button = block.querySelector<HTMLButtonElement>(".docs-copy")!;
       await page.elementLocator(button).click();
       expect(copied).toEqual([block.querySelector("pre code")!.textContent]);
-      expect(copied[0]).toMatch(/^const a = pacmanAgent;\n/);
+      expect(copied[0]).toMatch(/^const a = gameAgent;\n/);
       const label = () => button.getAttribute("aria-label");
       await expect.poll(label).toBe("Copied");
       // Fully opaque while it shows the check mark (it fades in over 0.15 s)
@@ -181,7 +181,7 @@ describe("e2e: the manual (DOC1)", () => {
 
       // A chapter from the drawer
       await menu().click();
-      [...drawer().querySelectorAll("a")].find((a) => a.textContent === "Testing")!.click();
+      [...drawer().querySelectorAll("a")].find((a) => a.textContent === "Testing and CI")!.click();
       await expect.poll(() => location.hash).toBe("#docs/testing");
       await expect.element(menu()).toHaveAttribute("aria-expanded", "false");
       await expect.poll(marked).toBe("Commands");

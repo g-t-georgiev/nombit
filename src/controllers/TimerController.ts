@@ -1,4 +1,4 @@
-import type { GhostBehavior, ScatterChaseSchedule } from "../types";
+import type { EnemyBehavior, ScatterChaseSchedule } from "../types";
 import { getScatterChaseSchedule } from "../game/levelTable";
 
 /**
@@ -22,7 +22,7 @@ export class TimerController {
 
   /**
    * Resets wave index and timers to the beginning (Phase 0).
-   * Called on round initialization, level load, and whenever Pac-Man loses a life.
+   * Called on round initialization, level load, and whenever the player loses a life.
    */
   public resetTimers(): void {
     this.waveIndex = 0;
@@ -55,7 +55,7 @@ export class TimerController {
    * Advances all active timers by exactly one frame.
    */
   public update(
-    onWaveChange?: (newMode: GhostBehavior) => void,
+    onWaveChange?: (newMode: EnemyBehavior) => void,
     onFrightenedEnd?: () => void
   ): void {
     // Frightened mode countdown (eating an energizer pauses the scatter/chase wave progression)
@@ -73,7 +73,7 @@ export class TimerController {
     if (this.waveTimer >= wave.frames) {
       this.waveTimer = 0;
       this.waveIndex++;
-      const newMode: GhostBehavior = this.currentWave?.mode ?? "CHASE";
+      const newMode: EnemyBehavior = this.currentWave?.mode ?? "CHASE";
       if (onWaveChange) onWaveChange(newMode);
     }
   }

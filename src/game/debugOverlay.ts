@@ -1,28 +1,28 @@
 import { drawIntersectionTiles, drawTileGrid } from "./render/draw";
 import type { LatencyStats } from "./latencyMeter";
 import type GameEngine from "./GameEngine";
-import type { Ghost } from "../core/Ghost";
-import { Pacman } from "../core/Pacman";
-import type { DebugLayers, Direction, GhostType, MazeData, TileCoord } from "../types";
+import type { Enemy } from "../core/Enemy";
+import { Player } from "../core/Player";
+import type { DebugLayers, Direction, EnemyType, MazeData, TileCoord } from "../types";
 import {
   CANVAS_WIDTH,
   CORNER_WINDOW_HIGH,
   CORNER_WINDOW_LOW,
-  GHOST_COLORS,
+  ENEMY_COLORS,
   RENDER_SCALE,
   RENDER_TILE_SIZE as T,
   SIM_FPS,
   TILE_SIZE,
 } from "./constants";
-import { getDirectionVector, isTileNoUpZone } from "./ghostAiUtils";
+import { getDirectionVector, isTileNoUpZone } from "./enemyAiUtils";
 import { getScatterChaseSchedule } from "./levelTable";
-import { ghostSpeed, pacmanSpeed } from "./speedSource";
+import { enemySpeed, playerSpeed } from "./speedSource";
 import { TUNNEL_SLOW_TILES } from "./mazeAnalysis";
 import {
   GLOBAL_COUNTER_END,
   GLOBAL_RELEASE_INKY,
   GLOBAL_RELEASE_PINKY,
-  HOUSE_GHOSTS,
+  HOUSE_ENEMIES,
   getHouseDotLimit,
   getHouseIdleLimit,
 } from "../controllers/HouseController";
@@ -31,11 +31,10 @@ import {
 export const DEBUG_LAYER_LABELS: Record<keyof DebugLayers, string> = {
   grid: "Tile grid",
   occupiedTiles: "Occupied tiles",
-  targets: "Ghost targets",
-  decisions: "Ghost decisions",
+  decisions: "Enemy decisions",
   zones: "No-up & tunnel zones",
   intersections: "Intersections",
-  cornerWindow: "Pac-Man turn window",
+  cornerWindow: "The player turn window",
   readout: "Speed readout",
   timeline: "Timeline & house",
 };
@@ -59,7 +58,6 @@ export function renderDebugOverlay(
   if (layers.intersections) drawIntersections(ctx, engine.maze);
   if (layers.grid) drawGrid(ctx, engine.maze);
   if (layers.occupiedTiles) drawOccupiedTiles(ctx, engine);
-  if (layers.targets) drawTargets(ctx, engine);
   if (layers.decisions) drawDecisions(ctx, engine);
   if (layers.cornerWindow) drawCornerWindow(ctx, engine);
   if (layers.readout) {
@@ -92,7 +90,7 @@ function drawZones(ctx: CanvasRenderingContext2D, maze: MazeData): void {
       }
     }
   }
-  // Ghost tunnel slow zones
+  // Enemy tunnel slow zones
   ctx.fillStyle = "rgba(190, 80, 255, 0.3)";
   for (const t of maze.tunnels) {
     ctx.fillRect(0, t.y * T, TUNNEL_SLOW_TILES * T, T);
@@ -109,18 +107,18 @@ function drawIntersections(ctx: CanvasRenderingContext2D, maze: MazeData): void 
 
 // --- Actor layers --------------------------------------------------------------------------------
 
-function ghostColor(type: GhostType): string {
-  return GHOST_COLORS[type].body;
+function enemyColor(type: EnemyType): string {
+  return ENEMY_COLORS[type].body;
 }
 
-function visibleGhosts(engine: GameEngine): Ghost[] {
-  return Object.values(engine.ghosts).filter((g) => !g.inHouse);
+function visibleEnemies(engine: GameEngine): Enemy[] {
+  return Object.values(engine.enemies).filter((g) => !g.inHouse);
 }
 
 function drawOccupiedTiles(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   const actors: Array<[string, { x: number; y: number; tileCoord: TileCoord }]> = [
-    ["#ffff00", engine.pacman],
-    ...Object.values(engine.ghosts).map((g): [string, Ghost] => [ghostColor(g.type), g]),
+    ["#ffff00", engine.player],
+    ...Object.values(engine.enemies).map((g): [string, Enemy] => [enemyColor(g.type), g]),
   ];
   ctx.lineWidth = 1.5;
   for (const [color, a] of actors) {
@@ -130,23 +128,6 @@ function drawOccupiedTiles(ctx: CanvasRenderingContext2D, engine: GameEngine): v
     // Exact sim position (the pixel the game uses for its tile)
     ctx.fillStyle = color;
     ctx.fillRect(px(a.x) - 1, px(a.y) - 1, 2, 2);
-  }
-}
-
-function drawTargets(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  ctx.lineWidth = 1;
-  for (const g of visibleGhosts(engine)) {
-    if (!g.target) continue; // frightened: no target
-    const tx = tileCenter(g.target.col);
-    const ty = tileCenter(g.target.row);
-    ctx.strokeStyle = ghostColor(g.type);
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(px(g.x), px(g.y));
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.strokeRect(g.target.col * T + 2, g.target.row * T + 2, T - 4, T - 4);
   }
 }
 
@@ -180,8 +161,8 @@ function drawArrow(
   ctx.globalAlpha = 1;
 }
 
-/** Whether the ghost has yet to reach its current tile's center (moving toward it). */
-function beforeCenter(g: Ghost): boolean {
+/** Whether the enemy has yet to reach its current tile's center (moving toward it). */
+function beforeCenter(g: Enemy): boolean {
   const { col, row } = g.tileCoord;
   const cx = col * TILE_SIZE + TILE_SIZE / 2;
   const cy = row * TILE_SIZE + TILE_SIZE / 2;
@@ -190,13 +171,13 @@ function beforeCenter(g: Ghost): boolean {
 }
 
 /**
- * Solid arrow: the turn the ghost takes at the next tile center it reaches (nextDir).
+ * Solid arrow: the turn the enemy takes at the next tile center it reaches (nextDir).
  * Faint arrow: the turn already decided for the tile after that (plannedDir, F14).
  */
 function drawDecisions(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  for (const g of visibleGhosts(engine)) {
+  for (const g of visibleEnemies(engine)) {
     if (g.location === "ENTERING" || g.nextDir === "NONE") continue;
-    const color = ghostColor(g.type);
+    const color = enemyColor(g.type);
     const { col, row } = g.tileCoord;
     let at = { col, row };
     if (!beforeCenter(g)) {
@@ -212,16 +193,16 @@ function drawDecisions(ctx: CanvasRenderingContext2D, engine: GameEngine): void 
 }
 
 /**
- * Pac-Man's turn window on his lane: the pixels (center -3 .. +4) that belong to the turn
+ * The player's turn window on its lane: the pixels (center -3 .. +4) that belong to the turn
  * center he is in. Green when his buffered direction is open at that center, grey otherwise.
  */
 function drawCornerWindow(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const p = engine.pacman;
+  const p = engine.player;
   if (p.dir === "NONE") return;
   const horizontal = p.dir === "LEFT" || p.dir === "RIGHT";
   const along = horizontal ? p.x : p.y;
   const lane = horizontal ? p.y : p.x;
-  const center = Pacman.turnCenter(along);
+  const center = Player.turnCenter(along);
   const from = center - CORNER_WINDOW_LOW;
   const to = center + CORNER_WINDOW_HIGH;
 
@@ -233,7 +214,7 @@ function drawCornerWindow(ctx: CanvasRenderingContext2D, engine: GameEngine): vo
     const col = Math.floor((horizontal ? center : lane) / TILE_SIZE);
     const row = Math.floor((horizontal ? lane : center) / TILE_SIZE);
     const { dx, dy } = getDirectionVector(p.nextDir);
-    open = Pacman.isOpen(col + dx, row + dy, engine.maze);
+    open = Player.isOpen(col + dx, row + dy, engine.maze);
   }
 
   ctx.fillStyle = open ? "rgba(60, 255, 90, 0.45)" : "rgba(200, 200, 200, 0.25)";
@@ -251,18 +232,18 @@ function drawReadout(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   const label = (pct: number, source: string, steps: number) =>
-    `${pct}% ${source.replace(/^(pacman|ghost)-/, "")} ${steps}px`;
+    `${pct}% ${source.replace(/^(player|enemy)-/, "")} ${steps}px`;
 
-  const pac = pacmanSpeed(engine);
+  const heroSpeed = playerSpeed(engine);
   ctx.fillStyle = "#ffff00";
   ctx.fillText(
-    label(pac.pct, pac.source, engine.pacman.speed),
-    px(engine.pacman.x),
-    px(engine.pacman.y) - T * 1.2
+    label(heroSpeed.pct, heroSpeed.source, engine.player.speed),
+    px(engine.player.x),
+    px(engine.player.y) - T * 1.2
   );
-  for (const g of Object.values(engine.ghosts)) {
-    const s = ghostSpeed(engine, g);
-    ctx.fillStyle = ghostColor(g.type);
+  for (const g of Object.values(engine.enemies)) {
+    const s = enemySpeed(engine, g);
+    ctx.fillStyle = enemyColor(g.type);
     ctx.fillText(label(s.pct, s.source, g.speed), px(g.x), px(g.y) - T * 1.2);
   }
 }
@@ -341,7 +322,7 @@ function formatSeconds(frames: number): string {
   return s >= 60 ? `${Math.round(s / 60)}m` : `${Math.round(s)}s`;
 }
 
-/** Ghost house counters in the top dead rows (Dossier "Home Sweet Home"; plan F6/F11/F13). */
+/** Enemy house counters in the top dead rows (Dossier "Home Sweet Home"; plan F6/F11/F13). */
 function drawHousePanel(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   const house = engine.houseController.state;
   const level = engine.level;
@@ -351,13 +332,13 @@ function drawHousePanel(ctx: CanvasRenderingContext2D, engine: GameEngine): void
 
   let x = 6;
   const y1 = T / 2 + 2;
-  for (const type of HOUSE_GHOSTS) {
-    const g = engine.ghosts[type];
+  for (const type of HOUSE_ENEMIES) {
+    const g = engine.enemies[type];
     const out = g.location !== "HOUSE";
     const text = out
       ? `${type} out`
       : `${type} ${house.dotCounters[type]}/${getHouseDotLimit(type, level)}`;
-    ctx.fillStyle = ghostColor(type);
+    ctx.fillStyle = enemyColor(type);
     ctx.fillText(text, x, y1);
     x += ctx.measureText(text).width + 14;
   }
@@ -366,7 +347,7 @@ function drawHousePanel(ctx: CanvasRenderingContext2D, engine: GameEngine): void
   const global = house.globalCounterActive
     ? `ON ${house.globalCounter} (${GLOBAL_RELEASE_PINKY}/${GLOBAL_RELEASE_INKY}/${GLOBAL_COUNTER_END})`
     : "off";
-  const elroy = engine.ghosts.BLINKY.elroyStage;
+  const elroy = engine.enemies.BLINKY.elroyStage;
   const line2 =
     `GLOBAL ${global}  IDLE ${idle}  ELROY ${elroy}` +
     (house.elroySuspended ? " (suspended)" : "") +

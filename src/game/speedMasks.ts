@@ -1,4 +1,4 @@
-import { GHOST_EATEN_SPEED_PCT } from "./constants";
+import { ENEMY_EATEN_SPEED_PCT } from "./constants";
 
 /**
  * Movement step masks for one 16-frame cycle.
@@ -35,7 +35,7 @@ export const SPEED_MASKS: Record<number, SpeedMask> = {
   100: { step1: 0b1111_1111_1111_1111, step2: 0b0001_0001_0001_0001 }, // 20
   105: { step1: 0b1111_1111_1111_1111, step2: 0b0100_1001_0010_0100 }, // 21
   // Returning eyes. The Dossier gives no figure; 2 px every frame until a source says otherwise.
-  [GHOST_EATEN_SPEED_PCT]: { step1: 0b1111_1111_1111_1111, step2: 0b1111_1111_1111_1111 }, // 32
+  [ENEMY_EATEN_SPEED_PCT]: { step1: 0b1111_1111_1111_1111, step2: 0b1111_1111_1111_1111 }, // 32
 };
 
 /** Arcade-pixel steps (0, 1 or 2) a mask grants on the given frame. */

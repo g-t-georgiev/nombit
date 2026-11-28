@@ -2,13 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { TILE_SIZE } from "../../src/game/constants";
 
-describe("Layer 2 Integration Tests: Death, Game Over & Free Ghost Movement", () => {
+describe("Layer 2 Integration Tests: Death, Game Over & Free Enemy Movement", () => {
   it("should trigger DYING state, advance deathProgress to 1, decrement lives and trigger GAME_OVER when out of lives", () => {
     let gameOverFired = false;
     let finalScoreReported = -1;
 
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.lives = 1; // 1 life left so death causes Game Over
     engine.score = 500;
     engine.enterPhase("PLAYING");
@@ -22,13 +22,13 @@ describe("Layer 2 Integration Tests: Death, Game Over & Free Ghost Movement", ()
       }
     };
 
-    const blinky = engine.ghosts.BLINKY;
+    const blinky = engine.enemies.BLINKY;
     blinky.location = "ACTIVE";
     blinky.wave = "CHASE";
 
-    // Collide with Pac-Man
-    engine.pacman.x = blinky.x;
-    engine.pacman.y = blinky.y;
+    // Collide with the player
+    engine.player.x = blinky.x;
+    engine.player.y = blinky.y;
 
     // Frame 1: Collision initiates death
     engine.update();
@@ -48,13 +48,13 @@ describe("Layer 2 Integration Tests: Death, Game Over & Free Ghost Movement", ()
     expect(finalScoreReported).toBe(500);
   });
 
-  it("should ensure emerging ghosts continue moving along the corridor and do not freeze at tile (13, 14)", () => {
-    const engine = new GameEngine("PACMAN", 10000);
-    engine.initGame("PACMAN", 1);
+  it("should ensure emerging enemies continue moving along the corridor and do not freeze at tile (13, 14)", () => {
+    const engine = new GameEngine(10000);
+    engine.initGame(1);
     engine.enterPhase("PLAYING");
 
     // Pinky emerges
-    const pinky = engine.ghosts.PINKY;
+    const pinky = engine.enemies.PINKY;
     pinky.x = 13 * TILE_SIZE + TILE_SIZE / 2;
     pinky.y = 14 * TILE_SIZE + TILE_SIZE / 2;
     pinky.location = "ACTIVE";

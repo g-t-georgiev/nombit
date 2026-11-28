@@ -1,5 +1,5 @@
-import { renderFruit, renderGhosts, renderPlayer } from "./render/actors";
-import { renderGrid, renderIntersectionTiles, renderPlayerOverlay } from "./render/playerOverlay";
+import { renderFruit, renderEnemies, renderPlayer } from "./render/actors";
+import { renderPlayerOverlay } from "./render/playerOverlay";
 import type { ScorePopups } from "./scorePopups";
 import type { LatencyMeter } from "./latencyMeter";
 import type { PracticeTools } from "./practiceTools";
@@ -24,7 +24,7 @@ const px = (simPx: number) => simPx * RENDER_SCALE;
 const ENERGIZER_RADIUS = 7;
 
 /**
- * "PLAYER ONE" (or "PLAYER TWO") sits on the row above the ghost house, where Blinky starts: it
+ * "PLAYER ONE" (or "PLAYER TWO") sits on the row above the enemy house, where Blinky starts: it
  * names whose turn starts, and in a two-player game whose game is over.
  */
 const PLAYER_ONE_Y = 14 * TILE_SIZE;
@@ -54,7 +54,7 @@ export default class GameRenderer {
     ctx.fillStyle = engine.maze.bgColor || "#000000";
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    const { showGrid, crtFilter } = engine.settings;
+    const { crtFilter } = engine.settings;
 
     // The attract loop: no game, the cabinet's screen and its HUD (the credits at the bottom)
     const attract = this.cabinet?.screen;
@@ -84,13 +84,8 @@ export default class GameRenderer {
       return;
     }
 
-    if (showGrid) renderIntersectionTiles(ctx, engine);
-
     // Render Maze Walls, Dots, and Gates
     this.renderMaze(engine);
-
-    // Render Tile Grid & Decision Intersections if enabled (Practice Mode)
-    if (showGrid) renderGrid(ctx, engine);
 
     // Practice overlays: the saved pattern and the first-death heatmap (Phase 5)
     this.practice?.render(ctx, engine, px);
@@ -98,13 +93,13 @@ export default class GameRenderer {
     // Render Fruit / Treats
     renderFruit(ctx, engine);
 
-    // The player overlay: Learn cues, Practice ghost paths and target lines
+    // The Learn overlays: enemy targets and paths
     renderPlayerOverlay(ctx, engine);
 
-    // Render Ghosts
-    renderGhosts(ctx, engine);
+    // Render Enemies
+    renderEnemies(ctx, engine);
 
-    // Render Pac-Man / Hero
+    // Render the player / Hero
     renderPlayer(ctx, engine);
 
     // Arcade score and status texts in the maze's blank rows (T13)
@@ -213,24 +208,6 @@ export default class GameRenderer {
           ctx.arc(x + TILE_SIZE / 2, y + TILE_SIZE / 2, radius, 0, Math.PI * 2);
           ctx.fill();
         }
-      }
-    }
-
-    // Grid toggle for Learn/Practice mode
-    if (engine.settings.showGrid) {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-      ctx.lineWidth = 1;
-      for (let c = 0; c <= maze.width; c++) {
-        ctx.beginPath();
-        ctx.moveTo(c * TILE_SIZE, 0);
-        ctx.lineTo(c * TILE_SIZE, CANVAS_HEIGHT);
-        ctx.stroke();
-      }
-      for (let r = 0; r <= maze.height; r++) {
-        ctx.beginPath();
-        ctx.moveTo(0, r * TILE_SIZE);
-        ctx.lineTo(CANVAS_WIDTH, r * TILE_SIZE);
-        ctx.stroke();
       }
     }
   }

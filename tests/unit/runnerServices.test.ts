@@ -6,7 +6,7 @@ import { SoundEngine } from "../../src/audio/SoundEngine";
 
 describe("A runner's own event bus and sound engine (M5)", () => {
   it("a runner given its own bus emits there, never on the app's", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const events = new EventBus();
     const sound = new SoundEngine();
     const runner = new GameRunner(engine, { events, sound });
@@ -31,7 +31,7 @@ describe("A runner's own event bus and sound engine (M5)", () => {
   });
 
   it("without options it uses the app's instances (what the UI listens to)", () => {
-    const runner = new GameRunner(new GameEngine("PACMAN", 0));
+    const runner = new GameRunner(new GameEngine(0));
     expect(runner.events).toBe(GameEvents);
   });
 });

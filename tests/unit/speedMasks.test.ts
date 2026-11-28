@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { SPEED_MASKS, arcadeStepsOnFrame, getPixelStepsThisFrame } from "../../src/game/speedMasks";
-import { GHOST_EATEN_SPEED_PCT, GHOST_HOUSE_SPEED_PCT } from "../../src/game/constants";
+import { ENEMY_EATEN_SPEED_PCT, ENEMY_HOUSE_SPEED_PCT } from "../../src/game/constants";
 import { LEVEL_TABLE, levelRow } from "../../src/game/levelTable";
 
 const popcount16 = (v: number) => {
@@ -25,18 +25,18 @@ describe("Speed masks (data validation)", () => {
   it("every Dossier speed moves pct/5 arcade px per 16 frames (100% = 1.25 px/frame)", () => {
     for (const key of Object.keys(SPEED_MASKS)) {
       const pct = Number(key);
-      if (pct === GHOST_EATEN_SPEED_PCT) continue;
+      if (pct === ENEMY_EATEN_SPEED_PCT) continue;
       expect(arcadePxPerCycle(pct), `${pct}%`).toBe(pct / 5);
     }
   });
 
   it("returning eyes move 2 arcade px every frame", () => {
-    expect(arcadePxPerCycle(GHOST_EATEN_SPEED_PCT)).toBe(32);
+    expect(arcadePxPerCycle(ENEMY_EATEN_SPEED_PCT)).toBe(32);
   });
 
-  it("every speed used by the level tables and the ghost house has a mask", () => {
+  it("every speed used by the level tables and the enemy house has a mask", () => {
     const tables = LEVEL_TABLE.map((row) => row.speeds);
-    const used = new Set<number>([GHOST_EATEN_SPEED_PCT, GHOST_HOUSE_SPEED_PCT]);
+    const used = new Set<number>([ENEMY_EATEN_SPEED_PCT, ENEMY_HOUSE_SPEED_PCT]);
     for (const t of tables) {
       for (const pct of Object.values(t) as number[]) used.add(pct);
     }
@@ -55,7 +55,7 @@ describe("Speed mask stepping", () => {
     expect(arcadeStepsOnFrame(mask, 16)).toBe(1); // cycle wraps
   });
 
-  it("level 1 Pac-Man (80%) moves exactly 1 arcade px every frame", () => {
+  it("level 1 the player (80%) moves exactly 1 arcade px every frame", () => {
     for (let frame = 0; frame < 64; frame++) {
       expect(getPixelStepsThisFrame(frame, 80)).toBe(1);
     }
@@ -73,12 +73,12 @@ describe("Speed mask stepping", () => {
     expect(twoPxFrames).toBe(4);
   });
 
-  it("Elroy 2 is faster than Elroy 1, and L1 Pac-Man is faster than L1 ghosts", () => {
+  it("Elroy 2 is faster than Elroy 1, and L1 the player is faster than L1 enemies", () => {
     expect(arcadePxPerCycle(levelRow(1).speeds.elroy2)).toBeGreaterThan(
       arcadePxPerCycle(levelRow(1).speeds.elroy1)
     );
-    expect(arcadePxPerCycle(levelRow(1).speeds.pacmanNormal)).toBeGreaterThan(
-      arcadePxPerCycle(levelRow(1).speeds.ghostNormal)
+    expect(arcadePxPerCycle(levelRow(1).speeds.playerNormal)).toBeGreaterThan(
+      arcadePxPerCycle(levelRow(1).speeds.enemyNormal)
     );
   });
 

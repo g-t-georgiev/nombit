@@ -53,7 +53,7 @@ describe("Scatter/chase tables (Dossier, Scatter/Chase; F10)", () => {
 
 describe("Scatter targets (Dossier, Fixed Target Tiles; F23)", () => {
   it("sit in the dead space above and below the maze, in the outermost rows", () => {
-    expect(DEFAULT_SCATTER_TARGETS.PACMAN).toEqual({
+    expect(DEFAULT_SCATTER_TARGETS).toEqual({
       BLINKY: { col: 25, row: 0 },
       PINKY: { col: 2, row: 0 },
       INKY: { col: 27, row: 35 },

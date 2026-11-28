@@ -6,7 +6,7 @@ import type { AgentDriver } from "../../src/agent/AgentDriver";
 
 /**
  * The whole app in the test page (plan T5): the real React UI, keyboard, panels, storage, audio
- * and the real-time loop. `window.pacmanAgent` (dev builds, and the tests) reads and drives it.
+ * and the real-time loop. `window.gameAgent` (dev builds, and the tests) reads and drives it.
  */
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -17,8 +17,8 @@ export async function mountApp(): Promise<AgentDriver> {
   document.body.appendChild(host);
   root = createRoot(host);
   root.render(<App />);
-  await expect.poll(() => window.pacmanAgent, { timeout: 5000 }).toBeDefined();
-  return window.pacmanAgent!;
+  await expect.poll(() => window.gameAgent, { timeout: 5000 }).toBeDefined();
+  return window.gameAgent!;
 }
 
 /** Unmounts the app, like closing the page (storage stays, as in the browser). */

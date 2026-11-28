@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pacman-arcade-lab.local/schemas/sound-asset.v1.schema.json",
+  "$id": "https://arcade-maze-lab.local/schemas/sound-asset.v1.schema.json",
   "title": "SoundAsset",
   "description": "Portable sound asset contract consumed by SoundEngine.playAudioData() in src/audio/SoundEngine.ts.",
   "oneOf": [{ "$ref": "#/$defs/SoundSequenceAsset" }, { "$ref": "#/$defs/SoundLoopAsset" }],

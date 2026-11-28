@@ -9,7 +9,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import GameEngine from "../src/game/GameEngine";
 import { recordReplay } from "../src/game/replay";
-import { Pacman } from "../src/core/Pacman";
+import { Player } from "../src/core/Player";
 import { PHASE_FRAMES } from "../src/game/RoundSequencer";
 import type { Direction } from "../src/types";
 
@@ -29,18 +29,18 @@ const STEPS: Array<[Direction, number, number]> = [
 ];
 
 /**
- * The bot: a breadth-first search from Pac-Man's tile to the nearest tile worth going to (a blue
- * ghost close by, else a dot or an energizer), never through a tile next to a ghost that can
+ * The bot: a breadth-first search from the player's tile to the nearest tile worth going to (a blue
+ * enemy close by, else a dot or an energizer), never through a tile next to an enemy that can
  * catch him (until it stops dodging). Returns the first step of that path.
  */
 function choose(engine: GameEngine, dodge: boolean): Direction | null {
   const maze = engine.maze;
-  const pac = engine.pacman.tileCoord;
+  const here = engine.player.tileCoord;
   const wrap = (c: number) => (c + maze.width) % maze.width;
-  const ghosts = Object.values(engine.ghosts).filter((g) => g.location === "ACTIVE");
+  const enemies = Object.values(engine.enemies).filter((g) => g.location === "ACTIVE");
   const danger = new Set<string>();
   if (dodge) {
-    for (const g of ghosts) {
+    for (const g of enemies) {
       if (g.frightened) continue;
       const { col, row } = g.tileCoord;
       for (let dc = -2; dc <= 2; dc++)
@@ -49,12 +49,12 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
     }
   }
   const blue = new Set(
-    ghosts.filter((g) => g.frightened).map((g) => `${wrap(g.tileCoord.col)},${g.tileCoord.row}`)
+    enemies.filter((g) => g.frightened).map((g) => `${wrap(g.tileCoord.col)},${g.tileCoord.row}`)
   );
 
-  const start = `${wrap(pac.col)},${pac.row}`;
+  const start = `${wrap(here.col)},${here.row}`;
   const first = new Map<string, Direction>([[start, "NONE"]]);
-  const queue: Array<[number, number, number]> = [[wrap(pac.col), pac.row, 0]];
+  const queue: Array<[number, number, number]> = [[wrap(here.col), here.row, 0]];
   while (queue.length > 0) {
     const [col, row, dist] = queue.shift()!;
     const key = `${col},${row}`;
@@ -69,7 +69,7 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
       const c = wrap(col + dc);
       const r = row + dr;
       const next = `${c},${r}`;
-      if (first.has(next) || !Pacman.isOpen(c, r, maze) || danger.has(next)) continue;
+      if (first.has(next) || !Player.isOpen(c, r, maze) || danger.has(next)) continue;
       first.set(next, key === start ? dir : first.get(key)!);
       queue.push([c, r, dist + 1]);
     }
@@ -79,8 +79,8 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
 
 /** A demo's start: level 1 from its READY, one life. */
 function freshStart(): GameEngine {
-  const engine = new GameEngine("PACMAN", 0);
-  engine.initGame("PACMAN", 1);
+  const engine = new GameEngine(0);
+  engine.initGame(1);
   engine.lives = 1;
   engine.enterPhase("READY", PHASE_FRAMES.READY);
   engine.drainEvents();
@@ -101,7 +101,7 @@ function botInput(engine: GameEngine): () => Direction | null {
 }
 
 /**
- * Records the demo: level 1 from READY, one life, until Pac-Man is caught, then the empty maze.
+ * Records the demo: level 1 from READY, one life, until the player is caught, then the empty maze.
  * Two passes with the same (deterministic) bot: the first finds how long that is and what
  * happens, the second records exactly that many frames.
  */
@@ -133,7 +133,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(DEMO_FILE, JSON.stringify(replay));
   console.log(`Recorded ${DEMO_FILE}: ${seconds.toFixed(1)} s, score ${score}`);
   console.log(
-    ["DOT_EATEN", "ENERGIZER_EATEN", "GHOST_EATEN", "FRUIT_EATEN", "PACMAN_DIED"]
+    ["DOT_EATEN", "ENERGIZER_EATEN", "ENEMY_EATEN", "FRUIT_EATEN", "PLAYER_DIED"]
       .map((k) => `${k} ${counts[k] ?? 0}`)
       .join(", ")
   );

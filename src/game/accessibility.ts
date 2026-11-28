@@ -1,6 +1,6 @@
-import type { GameSettings, GhostType } from "../types";
+import type { GameSettings, EnemyType } from "../types";
 import type GameEngine from "./GameEngine";
-import { GHOST_COLORS, FRIGHTENED_FLASH_TOGGLE_FRAMES } from "./constants";
+import { ENEMY_COLORS, FRIGHTENED_FLASH_TOGGLE_FRAMES } from "./constants";
 import { getFrightenedFlashCount } from "./levelTable";
 
 /**
@@ -9,18 +9,18 @@ import { getFrightenedFlashCount } from "./levelTable";
  */
 
 /**
- * Ghost colors from the Okabe-Ito palette, chosen to stay apart under the common color vision
+ * Enemy colors from the Okabe-Ito palette, chosen to stay apart under the common color vision
  * deficiencies (red-orange-pink are the arcade colors most often confused).
  */
-const SAFE_GHOST_COLORS: Record<GhostType, string> = {
+const SAFE_ENEMY_COLORS: Record<EnemyType, string> = {
   BLINKY: "#D55E00", // vermilion
   PINKY: "#CC79A7", // reddish purple
   INKY: "#56B4E9", // sky blue
   CLYDE: "#F0E442", // yellow
 };
 
-export function ghostBodyColor(type: GhostType, settings: GameSettings): string {
-  return settings.colorblindPalette ? SAFE_GHOST_COLORS[type] : GHOST_COLORS[type].body;
+export function enemyBodyColor(type: EnemyType, settings: GameSettings): string {
+  return settings.colorblindPalette ? SAFE_ENEMY_COLORS[type] : ENEMY_COLORS[type].body;
 }
 
 /** Frightened body and face colors (normal, and the warning flash's white phase). */
@@ -36,7 +36,7 @@ export function frightenedColors(settings: GameSettings): {
     : { body: "#2121ff", face: "#ffb8ff", flashBody: "#ffffff", flashFace: "#ff0000" };
 }
 
-/** Frightened is in its last stretch (the arcade flashes the ghosts then). */
+/** Frightened is in its last stretch (the arcade flashes the enemies then). */
 export function frightenedEnding(engine: GameEngine): boolean {
   const left = engine.frightenedGlobalTimer;
   const flashes = getFrightenedFlashCount(engine.level);

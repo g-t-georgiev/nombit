@@ -1,20 +1,20 @@
 import type GameEngine from "./GameEngine";
-import type { Ghost } from "../core/Ghost";
+import type { Enemy } from "../core/Enemy";
 import { getSpeedConfigForLevel } from "./levelTable";
 import { isTunnelSlowZone } from "./mazeAnalysis";
 
 /** Why an actor moves at the speed it does this frame. */
 export type SpeedSource =
-  | "pacman-normal"
-  | "pacman-fright"
-  | "pacman-stall" // the 1- or 3-frame stop after eating a dot or an energizer
-  | "ghost-normal"
-  | "ghost-tunnel"
-  | "ghost-fright"
-  | "ghost-elroy1"
-  | "ghost-elroy2"
-  | "ghost-eyes"
-  | "ghost-house";
+  | "player-normal"
+  | "player-fright"
+  | "player-stall" // the 1- or 3-frame stop after eating a dot or an energizer
+  | "enemy-normal"
+  | "enemy-tunnel"
+  | "enemy-fright"
+  | "enemy-elroy1"
+  | "enemy-elroy2"
+  | "enemy-eyes"
+  | "enemy-house";
 
 export interface ActorSpeed {
   source: SpeedSource;
@@ -22,31 +22,31 @@ export interface ActorSpeed {
   pct: number;
 }
 
-/** Pac-Man's speed for the coming frame. */
-export function pacmanSpeed(engine: GameEngine): ActorSpeed {
+/** The player's speed for the coming frame. */
+export function playerSpeed(engine: GameEngine): ActorSpeed {
   const cfg = getSpeedConfigForLevel(engine.level);
-  if (engine.pacman.eatingFreezeFrames > 0) return { source: "pacman-stall", pct: 0 };
+  if (engine.player.eatingFreezeFrames > 0) return { source: "player-stall", pct: 0 };
   return engine.frightenedGlobalTimer > 0
-    ? { source: "pacman-fright", pct: cfg.pacmanFright }
-    : { source: "pacman-normal", pct: cfg.pacmanNormal };
+    ? { source: "player-fright", pct: cfg.playerFright }
+    : { source: "player-normal", pct: cfg.playerNormal };
 }
 
-/** A ghost's speed for the coming frame, and the rule that sets it. */
-export function ghostSpeed(engine: GameEngine, g: Ghost): ActorSpeed {
+/** An enemy's speed for the coming frame, and the rule that sets it. */
+export function enemySpeed(engine: GameEngine, g: Enemy): ActorSpeed {
   const cfg = getSpeedConfigForLevel(engine.level);
-  return { source: ghostSource(engine, g), pct: g.getSpeedPercentage(engine.maze, cfg) };
+  return { source: enemySource(engine, g), pct: g.getSpeedPercentage(engine.maze, cfg) };
 }
 
-function ghostSource(engine: GameEngine, g: Ghost): SpeedSource {
-  if (g.isEyes) return "ghost-eyes";
-  if (g.inHouse) return "ghost-house";
+function enemySource(engine: GameEngine, g: Enemy): SpeedSource {
+  if (g.isEyes) return "enemy-eyes";
+  if (g.inHouse) return "enemy-house";
   const { col, row } = g.tileCoord;
   const maze = engine.maze;
   if (isTunnelSlowZone(maze, col, row)) {
-    return "ghost-tunnel";
+    return "enemy-tunnel";
   }
-  if (g.frightened) return "ghost-fright";
-  if (g.elroyStage === 2) return "ghost-elroy2";
-  if (g.elroyStage === 1) return "ghost-elroy1";
-  return "ghost-normal";
+  if (g.frightened) return "enemy-fright";
+  if (g.elroyStage === 2) return "enemy-elroy2";
+  if (g.elroyStage === 1) return "enemy-elroy1";
+  return "enemy-normal";
 }

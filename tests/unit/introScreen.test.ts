@@ -1,3 +1,4 @@
+import { GAME_TITLE_CAPS } from "../../src/brand";
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { ARCADE_REFRESH_HZ, RENDER_TILE_SIZE as T } from "../../src/game/constants";
@@ -30,7 +31,7 @@ function recordingContext() {
 
 describe("The intro (roll-call and chase, on the measured clock)", () => {
   const intro = new IntroScreen();
-  const engine = new GameEngine("PACMAN", 0);
+  const engine = new GameEngine(0);
 
   function textsAt(frame: number, hint: string | null = null): string[] {
     const { ctx, texts } = recordingContext();
@@ -56,8 +57,8 @@ describe("The intro (roll-call and chase, on the measured clock)", () => {
   it("shows the points at 9.33 s and this project's name at 10.33 s", () => {
     expect(textsAt(at(9.33) - 1)).not.toContain("10 PTS");
     expect(textsAt(at(9.33))).toEqual(expect.arrayContaining(["10 PTS", "50 PTS"]));
-    expect(textsAt(at(10.33) - 1)).not.toContain("PAC-MAN ARCADE LAB");
-    expect(textsAt(at(10.33))).toContain("PAC-MAN ARCADE LAB");
+    expect(textsAt(at(10.33) - 1)).not.toContain(GAME_TITLE_CAPS);
+    expect(textsAt(at(10.33))).toContain(GAME_TITLE_CAPS);
   });
 
   it("blinks the hint it is given, and shows none without one", () => {
@@ -66,54 +67,54 @@ describe("The intro (roll-call and chase, on the measured clock)", () => {
     expect(textsAt(0, null)).not.toContain(START_HINT);
   });
 
-  it("the chase: Pac-Man comes in from the right at 11.6 s and eats the energizer at 14.3 s", () => {
+  it("the chase: the player comes in from the right at 11.6 s and eats the energizer at 14.3 s", () => {
     expect(intro.chaseAt(at(11.6) - 1)).toBeNull();
     const first = intro.chaseAt(at(11.6))!;
-    expect(first.pac.x).toBeGreaterThan(224); // just off the right edge
-    expect(first.pac.dir).toBe("LEFT");
-    // The ghosts follow him, behind him on the right, in roll-call order
-    const xs = first.ghosts.map((g) => g.x);
+    expect(first.hero.x).toBeGreaterThan(224); // just off the right edge
+    expect(first.hero.dir).toBe("LEFT");
+    // The enemies follow him, behind him on the right, in roll-call order
+    const xs = first.enemies.map((g) => g.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(xs[0]).toBeGreaterThan(first.pac.x);
+    expect(xs[0]).toBeGreaterThan(first.hero.x);
 
     expect(intro.chaseAt(at(14.3) - 1)!.energizerEaten).toBe(false);
     const turn = intro.chaseAt(at(14.3))!;
     expect(turn.energizerEaten).toBe(true);
-    expect(turn.pac.dir).toBe("RIGHT");
-    expect(turn.ghosts.every((g) => g.blue && g.dir === "RIGHT")).toBe(true);
+    expect(turn.hero.dir).toBe("RIGHT");
+    expect(turn.enemies.every((g) => g.blue && g.dir === "RIGHT")).toBe(true);
   });
 
-  it("eats the ghosts at the measured times, each pause showing its points with him hidden", () => {
-    INTRO_CLOCK.ghostsEaten.forEach((seconds, i) => {
+  it("eats the enemies at the measured times, each pause showing its points with him hidden", () => {
+    INTRO_CLOCK.enemiesEaten.forEach((seconds, i) => {
       const before = intro.chaseAt(at(seconds) - 1)!;
-      expect(before.ghosts[i].points).toBeNull();
-      expect(before.pac.visible).toBe(true);
+      expect(before.enemies[i].points).toBeNull();
+      expect(before.hero.visible).toBe(true);
       const caught = intro.chaseAt(at(seconds))!;
-      expect(caught.ghosts[i].points).toBe([200, 400, 800, 1600][i]);
-      expect(caught.pac.visible).toBe(false);
-      expect(Math.abs(caught.ghosts[i].x - caught.pac.x)).toBeLessThanOrEqual(4);
-      // Everything holds still through the pause, then the ghost is gone
+      expect(caught.enemies[i].points).toBe([200, 400, 800, 1600][i]);
+      expect(caught.hero.visible).toBe(false);
+      expect(Math.abs(caught.enemies[i].x - caught.hero.x)).toBeLessThanOrEqual(4);
+      // Everything holds still through the pause, then the enemy is gone
       const during = intro.chaseAt(at(seconds) + 30)!;
-      expect(during.pac.x).toBe(caught.pac.x);
+      expect(during.hero.x).toBe(caught.hero.x);
       if (i < 3) {
         const after = intro.chaseAt(at(seconds + INTRO_CLOCK.eatPause) + 2)!;
-        expect(after.ghosts[i].gone).toBe(true);
-        expect(after.pac.visible).toBe(true);
+        expect(after.enemies[i].gone).toBe(true);
+        expect(after.hero.visible).toBe(true);
       }
     });
   });
 
-  it("the blue ghosts never overlap (at least a sprite apart)", () => {
+  it("the blue enemies never overlap (at least a sprite apart)", () => {
     const turn = intro.chaseAt(at(14.3))!;
     for (let i = 1; i < 4; i++) {
-      expect(turn.ghosts[i].x - turn.ghosts[i - 1].x).toBeGreaterThanOrEqual(14);
+      expect(turn.enemies[i].x - turn.enemies[i - 1].x).toBeGreaterThanOrEqual(14);
     }
   });
 });
 
 describe("The cabinet's hint", () => {
   it("1 or 2 in free play, a coin in coin mode's attract loop, then by the credits", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine, null);
     cabinet.enterAttract();
     expect(cabinet.hint).toBe(TWO_PLAYER_HINT);

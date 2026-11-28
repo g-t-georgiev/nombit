@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "death",
-  "name": "Pac-Man Death",
+  "name": "The player Death",
   "kind": "sequence",
   "durationSec": 1.5,
   "tracks": [

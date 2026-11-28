@@ -3,8 +3,8 @@ import GameEngine from "../../src/game/GameEngine";
 import { GameRunner } from "../../src/game/GameRunner";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { SimRandom } from "../../src/core/SimRandom";
-import { GAME_STATE_VERSION, hashGameState } from "../../src/game/gameState";
-import { RULES_VERSION, replayVersionNote } from "../../src/game/replay";
+import { hashGameState } from "../../src/game/gameState";
+import { type Replay, checkReplayFile } from "../../src/game/replay";
 import {
   decodeReplay,
   encodeReplay,
@@ -15,12 +15,12 @@ import type { Direction } from "../../src/types";
 
 /** A live game with a runner, played for `frames` with random input, invincible. */
 function played(frames: number) {
-  const engine = new GameEngine("PACMAN", 0);
+  const engine = new GameEngine(0);
   const runner = new GameRunner(engine);
   const agent = new AgentDriver(engine, runner);
   engine.rules.invincible = true;
   agent.scenario({ level: 2, phase: "PLAYING" });
-  engine.pacman.invincible = true;
+  engine.player.invincible = true;
   agent.scenario({});
   const rng = new SimRandom();
   rng.reset(3);
@@ -117,40 +117,20 @@ describe("Shareable replay links (T12)", () => {
   });
 });
 
-describe("Replay versions", () => {
-  it("a new replay records this build's rules and state versions, and has no note", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+describe("Replay files", () => {
+  it("a replay names its format and nothing else about the build", () => {
+    const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ phase: "PLAYING" });
     agent.advance(30);
     const replay = agent.saveReplay();
-    expect(replay.version).toBe(2);
-    expect(replay.made).toEqual({ rules: RULES_VERSION, state: GAME_STATE_VERSION });
-    expect(replayVersionNote(replay)).toBeNull();
-  });
-
-  it("says up front when a clip comes from other rules, another state shape, or no version", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
-    agent.scenario({ phase: "PLAYING" });
-    agent.advance(30);
-    const replay = agent.saveReplay();
-    expect(
-      replayVersionNote({
-        ...replay,
-        made: { rules: RULES_VERSION + 1, state: GAME_STATE_VERSION },
-      })
-    ).toMatch(/rules version/);
-    expect(replayVersionNote({ ...replay, made: { rules: RULES_VERSION, state: 4 } })).toMatch(
-      /state version 4/
+    expect(replay.format).toBe("game-replay");
+    expect(Object.keys(replay).sort()).toEqual(
+      ["checkpoints", "endTick", "format", "inputs", "settings", "start"].sort()
     );
-    const { made: _made, ...old } = replay;
-    expect(replayVersionNote({ ...old, version: 1 })).toMatch(/before replays carried a version/);
   });
 
-  it("format 1 files still play", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
-    agent.scenario({ phase: "PLAYING" });
-    agent.advance(120);
-    const { made: _made, ...replay } = agent.saveReplay();
-    expect(agent.verifyReplay({ ...replay, version: 1 }).matched).toBe(true);
+  it("refuses what is not a replay", () => {
+    expect(() => checkReplayFile({} as Replay)).toThrow();
+    expect(() => checkReplayFile({ format: "game-replay" } as Replay)).toThrow();
   });
 });

@@ -1,6 +1,5 @@
 {
-  "name": "pacman-arcade-lab",
-  "version": "0.5.0",
+  "name": "arcade-maze-lab",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,13 +16,8 @@
     "golden:check": "vpx ./scripts/check-golden.ts",
     "golden:trace": "vpx ./scripts/play-trace.ts",
     "demo:record": "vpx ./scripts/record-demo.ts",
-    "docs:versions": "vpx ./scripts/versions.ts",
-    "docs:check": "vpx ./scripts/versions.ts --check",
     "deps:sync": "vpx ./scripts/syncDeps.ts",
     "deps:check": "vpx ./scripts/syncDeps.ts --check",
-    "release": "vpx ./scripts/release.ts",
-    "release:check": "vpx ./scripts/release.ts --check",
-    "release:tag": "vpx ./scripts/release.ts --tag",
     "test:regression": "vp test --project unit tests/regression",
     "test:unit": "vp test --project unit",
     "test:e2e": "vp test --project e2e",

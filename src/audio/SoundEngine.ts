@@ -53,7 +53,7 @@ export type {
  * Procedural sounds (S1/S2). The arcade used a 3-voice wavetable chip (32-step, 4-bit waveforms);
  * we approximate its character with our own small wavetables and pitch sweeps, matched by ear to
  * the original's behavior: when each sound plays, its rhythm, pitch range and shape. No samples or
- * data from the original are used. The sirens, the chomp, eating a ghost or a fruit, the death
+ * data from the original are used. The sirens, the chomp, eating an enemy or a fruit, the death
  * and the extra life were measured on footage of the original; the start tune's
  * notes are an estimate.
  */
@@ -253,9 +253,9 @@ export class SoundEngine {
     });
   }
 
-  /** Eating a ghost: rising sweep loaded from `eat-ghost.sound.json`. */
-  public playEatGhost() {
-    this.playAudioData(GAME_SOUNDS.eatGhost, { tag: "eat-ghost", replaceTag: false });
+  /** Eating an enemy: rising sweep loaded from `eat-enemy.sound.json`. */
+  public playEatEnemy() {
+    this.playAudioData(GAME_SOUNDS.eatEnemy, { tag: "eat-enemy", replaceTag: false });
   }
 
   /** Eating the fruit: dip and rise loaded from `eat-fruit.sound.json`. */

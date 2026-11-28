@@ -18,7 +18,7 @@ function frame(cabinet: Cabinet, engine: GameEngine, held = false): void {
 
 /** A two-player game in free play, player one's PLAYER ONE stage. */
 function twoPlayerGame(): { engine: GameEngine; cabinet: Cabinet } {
-  const engine = new GameEngine("PACMAN", 0);
+  const engine = new GameEngine(0);
   const cabinet = new Cabinet(engine, null);
   cabinet.enterAttract();
   expect(cabinet.pressStart(2)).toBe(true);
@@ -118,7 +118,7 @@ describe("Two players taking turns", () => {
 
   it("a game started another way (New Game, the agent driver) is a one-player game", () => {
     const { engine, cabinet } = twoPlayerGame();
-    engine.initGame("PACMAN", 1);
+    engine.initGame(1);
     frame(cabinet, engine);
     expect(cabinet.players).toBe(1);
     expect(cabinet.scores).toBeNull();
@@ -129,7 +129,7 @@ describe("Two players taking turns", () => {
   });
 
   it("a one-player game: no turns, one result", () => {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine, null);
     cabinet.enterAttract();
     cabinet.pressStart(1);
@@ -142,7 +142,7 @@ describe("Two players taking turns", () => {
 
 describe("Two players in coin mode", () => {
   function coinCabinet(): { engine: GameEngine; cabinet: Cabinet } {
-    const engine = new GameEngine("PACMAN", 0);
+    const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine, null);
     cabinet.freePlay = false;
     cabinet.enterAttract();
@@ -176,11 +176,11 @@ describe("Two players in coin mode", () => {
               : () => {},
       }
     ) as unknown as CanvasRenderingContext2D;
-    screen.render(ctx, new GameEngine("PACMAN", 0), 0, null);
+    screen.render(ctx, new GameEngine(0), 0, null);
     expect(texts).toContain("1 PLAYER ONLY");
     credits = 2;
     texts.length = 0;
-    screen.render(ctx, new GameEngine("PACMAN", 0), 0, null);
+    screen.render(ctx, new GameEngine(0), 0, null);
     expect(texts).toContain("1 OR 2 PLAYERS");
   });
 });

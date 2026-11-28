@@ -2,17 +2,16 @@ import { Timeline } from "./timeline";
 import type {
   Direction,
   FruitItem,
-  GameMode,
   GameSettings,
   RuleSettings,
-  GhostType,
+  EnemyType,
   MazeData,
   PlayState,
 } from "../types";
 import { getSpeedConfigForLevel } from "./levelTable";
 import { ENERGIZER_BLINK_FRAMES, EXTRA_LIFE_SCORE } from "./constants";
-import type { Pacman } from "../core/Pacman";
-import type { Ghost } from "../core/Ghost";
+import type { Player } from "../core/Player";
+import type { Enemy } from "../core/Enemy";
 import { PRNG } from "../core/PRNG";
 import { SimRandom } from "../core/SimRandom";
 import {
@@ -23,11 +22,11 @@ import {
   RoundSequencer,
 } from "./RoundSequencer";
 import { TimerController } from "../controllers/TimerController";
-import { GhostAiController } from "../controllers/GhostAiController";
+import { EnemyAiController } from "../controllers/EnemyAiController";
 import { MovementController } from "../controllers/MovementController";
 import { HouseController } from "../controllers/HouseController";
 import { DiagnosticController } from "../diagnostics/DiagnosticController";
-import { RULESETS, type Ruleset } from "./rulesets";
+import { getMazeData } from "./mazes";
 import type { SimEvent, SirenState } from "./simEvents";
 import { sirenStateOf } from "./siren";
 import { checkCollisions, triggerFrightenedMode } from "./sim/collisions";
@@ -35,7 +34,7 @@ import { spawnFruit, updateFruit } from "./sim/fruit";
 import { IntermissionController } from "./intermissions/IntermissionController";
 import type { Intermission } from "./intermissions/Intermission";
 import { createActors, spawnActors } from "./sim/spawn";
-import { moveActiveGhost, moveGhosts, movePacman } from "./sim/movement";
+import { moveActiveEnemy, moveEnemies, movePlayer } from "./sim/movement";
 import { defaultRules, defaultSettings } from "./settings";
 import { type GameState, applyState, captureState } from "./gameState";
 import { ReplayLog } from "./replay";
@@ -45,13 +44,6 @@ import { ReplayLog } from "./replay";
  * UI event bus or reads the clock. GameRunner is the shell that drives it in real time.
  */
 export default class GameEngine {
-  public mode: GameMode = "PACMAN";
-
-  /** What this mode does differently (maze, fruit, looks): plan A4. */
-  public get ruleset(): Ruleset {
-    return RULESETS[this.mode];
-  }
-
   /** The timed round phases (READY, PLAYING, the eat pause, the death and level-clear steps). */
   public sequencer: RoundSequencer = new RoundSequencer();
   /** User pause (Practice panel, P key). Orthogonal to the round phase. */
@@ -84,7 +76,7 @@ export default class GameEngine {
   public extraLifeAwarded: boolean = false;
 
   public fruit: FruitItem | null = null;
-  public eatenGhostsInEnergizer: number = 0;
+  public eatenEnemiesInEnergizer: number = 0;
 
   /** Frames since the level (or the current life) started. Indexes the 16-frame speed masks. */
   public lifeFrame: number = 0;
@@ -96,7 +88,7 @@ export default class GameEngine {
 
   /** The sim's only source of randomness. Reset at every level start and after every life lost. */
   public prng: PRNG = new PRNG();
-  /** Randomness that isn't the ghosts' (fruit timer). Reset only when a game starts. */
+  /** Randomness that isn't the enemies' (fruit timer). Reset only when a game starts. */
   public simRandom: SimRandom = new SimRandom();
   /** Rolling input recording (keyframes, inputs, hashes) for replays and bug reports (T4). */
   public replayLog: ReplayLog = new ReplayLog();
@@ -105,14 +97,14 @@ export default class GameEngine {
 
   // Modular Controllers
   public timerController: TimerController = new TimerController(1);
-  public ghostAiController: GhostAiController = new GhostAiController(this.rules, this.prng);
+  public enemyAiController: EnemyAiController = new EnemyAiController(this.rules, this.prng);
   public movementController: MovementController = new MovementController();
   public houseController: HouseController = new HouseController();
   public diagnosticController: DiagnosticController = new DiagnosticController();
 
   // Actors
-  public pacman: Pacman;
-  public ghosts: Record<GhostType, Ghost>;
+  public player: Player;
+  public enemies: Record<EnemyType, Enemy>;
 
   public get waveIndex(): number {
     return this.timerController.waveIndex;
@@ -141,10 +133,10 @@ export default class GameEngine {
   }
 
   /**
-   * Ghosts vanish once the death animation starts (through game over) and while the maze flashes,
+   * Enemies vanish once the death animation starts (through game over) and while the maze flashes,
    * and aren't shown yet in a new game's PLAYER ONE stage or the black screen before a level.
    */
-  public get ghostsVisible(): boolean {
+  public get enemiesVisible(): boolean {
     const phase = this.sequencer.phase;
     return (
       this.boardVisible &&
@@ -157,15 +149,15 @@ export default class GameEngine {
   }
 
   /**
-   * Pac-Man is hidden while a ghost's score is shown, after the death animation, and before he
+   * The player is hidden while an enemy's score is shown, after the death animation, and before he
    * appears (PLAYER ONE, the black screen before a level).
    */
-  public get pacmanVisible(): boolean {
+  public get playerVisible(): boolean {
     const phase = this.sequencer.phase;
     return (
       this.boardVisible &&
       phase !== "PLAYER_ONE" &&
-      phase !== "GHOST_EATEN_PAUSE" &&
+      phase !== "ENEMY_EATEN_PAUSE" &&
       phase !== "DEATH_WAIT" &&
       phase !== "GAME_OVER"
     );
@@ -252,16 +244,15 @@ export default class GameEngine {
    */
   public onTurnEnd: (() => boolean) | null = null;
 
-  constructor(mode: GameMode = "PACMAN", highScoresRecord: number = 0) {
-    this.mode = mode;
+  constructor(highScoresRecord: number = 0) {
     this.highScore = highScoresRecord;
     // The maze and the actors exist from the start (plan N5: no "!" on them); initGame then
     // sets up level 1 properly
-    this.maze = this.ruleset.maze(this.level);
+    this.maze = getMazeData();
     const actors = createActors(this);
-    this.pacman = actors.pacman;
-    this.ghosts = actors.ghosts;
-    this.initGame(mode, 1);
+    this.player = actors.player;
+    this.enemies = actors.enemies;
+    this.initGame(1);
   }
 
   /** Returns and clears the events queued since the last call. */
@@ -323,8 +314,8 @@ export default class GameEngine {
   }
 
   /** A new game: score 0 and the bonus life available again, then a fresh start at `level`. */
-  public initGame(mode: GameMode, level: number = 1) {
-    this.mode = mode;
+  public initGame(level: number = 1) {
+    this.practiceAssisted = false;
     this.score = 0;
     this.extraLifeAwarded = false;
     this.emitScore();
@@ -338,6 +329,7 @@ export default class GameEngine {
    * given if it was, since the kept score has already passed it.
    */
   public restartLevel(level: number = this.level) {
+    this.practiceAssisted = true; // a continue: fresh lives, the score kept
     this.startFresh(level);
   }
 
@@ -345,7 +337,7 @@ export default class GameEngine {
   private startFresh(level: number) {
     this.gameNumber++;
     this.lives = 3;
-    this.eatenGhostsInEnergizer = 0;
+    this.eatenEnemiesInEnergizer = 0;
     this.rewindIndex = -1;
     this.paused = false;
     this.tick = 0;
@@ -363,7 +355,7 @@ export default class GameEngine {
   public loadLevel(lvl: number) {
     this.level = lvl;
     this.timerController.level = lvl;
-    this.maze = this.ruleset.maze(this.level);
+    this.maze = getMazeData();
     this.timerController.resetTimers();
     this.houseController.onLevelStart();
     this.lifeFrame = 0;
@@ -398,20 +390,30 @@ export default class GameEngine {
    */
   public setInputDirection(dir: Direction, fromReplay: boolean = false) {
     if (this.watchingReplay && !fromReplay) return;
+    // A rewound frame on show takes no input: the recording would drop it when play resumes
+    // (it keeps nothing after the frame shown), so the game would no longer replay as played
+    if (this.rewindIndex !== -1 && !fromReplay) return;
     if (!this.resimulating) this.replayLog.onInput(this, dir);
-    if (this.pacman && !this.pacman.isDying) {
-      this.pacman.setRequestedDirection(dir);
+    if (this.player && !this.player.isDying) {
+      this.player.setRequestedDirection(dir);
     }
   }
 
   /**
    * The player let go of `dir`. With `releaseClearsBuffer`, a turn queued with it and not taken
-   * yet is forgotten (logged as a NONE input, so replays stay exact); Pac-Man keeps going.
+   * yet is forgotten (logged as a NONE input, so replays stay exact); the player keeps going.
    */
   public releaseInputDirection(dir: Direction) {
-    if (!this.settings.releaseClearsBuffer || !this.pacman) return;
-    if (this.pacman.nextDir === dir && this.pacman.dir !== dir) this.setInputDirection("NONE");
+    if (!this.settings.releaseClearsBuffer || !this.player) return;
+    if (this.player.nextDir === dir && this.player.dir !== dir) this.setInputDirection("NONE");
   }
+
+  /**
+   * Whether this game had help: invincibility, slow motion, a rewind played on from, a Practice
+   * action, or a Restart Level (a continue with the score kept). Its score isn't offered to the
+   * high score table. Not part of the saved state, so rewinding can't clear it; a new game does.
+   */
+  public practiceAssisted = false;
 
   /** Advances the simulation by exactly one frame. */
   public update() {
@@ -420,6 +422,7 @@ export default class GameEngine {
     if (this.paused || this.rewindIndex !== -1) {
       return;
     }
+    if (this.rules.invincible || this.settings.gameSpeed < 1) this.practiceAssisted = true;
     this.lifeFrame++;
     this.tick++;
     this.runFrame();
@@ -433,13 +436,13 @@ export default class GameEngine {
       return;
     }
 
-    // Every other phase is a countdown. While a ghost's score is shown, eyes that were already
+    // Every other phase is a countdown. While an enemy's score is shown, eyes that were already
     // heading home keep moving; everything else (timers included) is frozen.
-    if (this.sequencer.phase === "GHOST_EATEN_PAUSE") {
-      const shown = this.sequencer.state.eatenGhost;
+    if (this.sequencer.phase === "ENEMY_EATEN_PAUSE") {
+      const shown = this.sequencer.state.eatenEnemy;
       const speedConfig = getSpeedConfigForLevel(this.level);
-      for (const g of Object.values(this.ghosts)) {
-        if (g.isEyes && g.type !== shown) moveActiveGhost(this, g, speedConfig);
+      for (const g of Object.values(this.enemies)) {
+        if (g.isEyes && g.type !== shown) moveActiveEnemy(this, g, speedConfig);
       }
     }
 
@@ -449,7 +452,7 @@ export default class GameEngine {
 
     const ended = this.sequencer.tick();
     if (this.sequencer.phase === "DEATH_ANIM") {
-      this.pacman.deathProgress = this.sequencer.progress;
+      this.player.deathProgress = this.sequencer.progress;
     }
     if (ended) this.onPhaseEnd(ended);
   }
@@ -461,14 +464,14 @@ export default class GameEngine {
         this.enterPhase("READY", READY_FRAMES_GAME_START);
         break;
       case "READY":
-      case "GHOST_EATEN_PAUSE":
+      case "ENEMY_EATEN_PAUSE":
         this.enterPhase("PLAYING");
         break;
       case "DEATH_FREEZE":
-        this.pacman.isDying = true;
-        this.pacman.deathProgress = 0;
+        this.player.isDying = true;
+        this.player.deathProgress = 0;
         this.enterPhase("DEATH_ANIM");
-        this.emit({ type: "PACMAN_DIED" });
+        this.emit({ type: "PLAYER_DIED" });
         break;
       case "DEATH_ANIM":
         this.enterPhase("DEATH_WAIT");
@@ -545,29 +548,29 @@ export default class GameEngine {
     this.timerController.level = this.level;
     this.timerController.update(
       (newWave) => {
-        // Scatter <-> chase switch: every ghost follows the new wave and latches a reversal.
-        // Active ghosts reverse at their next tile center (Elroy Blinky included); ghosts in the
+        // Scatter <-> chase switch: every enemy follows the new wave and latches a reversal.
+        // Active enemies reverse at their next tile center (Elroy Blinky included); enemies in the
         // house keep the latch and leave to the right.
-        (Object.keys(this.ghosts) as GhostType[]).forEach((type) => {
-          const g = this.ghosts[type];
+        (Object.keys(this.enemies) as EnemyType[]).forEach((type) => {
+          const g = this.enemies[type];
           g.wave = newWave === "SCATTER" ? "SCATTER" : "CHASE";
           g.primeReversal();
         });
       },
       () => {
-        // Frightened mode ended: every ghost returns to the current wave
-        (Object.keys(this.ghosts) as GhostType[]).forEach((type) => {
-          const g = this.ghosts[type];
+        // Frightened mode ended: every enemy returns to the current wave
+        (Object.keys(this.enemies) as EnemyType[]).forEach((type) => {
+          const g = this.enemies[type];
           g.frightened = false;
         });
       }
     );
 
     const speedConfig = getSpeedConfigForLevel(this.level);
-    // Update Pac-Man physical movement via MovementController
-    movePacman(this, speedConfig);
-    // Update Ghosts physical movement via MovementController & GhostAiController
-    moveGhosts(this, speedConfig);
+    // Update the player physical movement via MovementController
+    movePlayer(this, speedConfig);
+    // Update Enemies physical movement via MovementController & EnemyAiController
+    moveEnemies(this, speedConfig);
 
     checkCollisions(this);
     updateFruit(this);
@@ -604,6 +607,7 @@ export default class GameEngine {
   /** Plays on from the frame shown (scrubbing): everything recorded after it is forgotten. */
   public leaveScrub() {
     if (this.rewindIndex !== -1) {
+      this.practiceAssisted = true; // played on from a rewound frame
       this.replayLog.truncate(this.tick);
       this.rewindIndex = -1;
       this.paused = false;

@@ -111,7 +111,7 @@ describe("The manual (DOC10)", () => {
     expect(missing).toEqual([]);
   });
 
-  // Each `js run` block, with a fresh headless game as `pacmanAgent`
+  // Each `js run` block, with a fresh headless game as `gameAgent`
   const runnable = CHAPTERS.flatMap((c) =>
     [...c.markdown.matchAll(/```js run\n([\s\S]*?)```/g)].map((m, i) => ({
       name: `${c.file} #${i + 1}`,
@@ -124,13 +124,13 @@ describe("The manual (DOC10)", () => {
   });
 
   it.each(runnable)("example $name runs", async ({ code }) => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     const quiet = { ...console, log: () => {}, table: () => {} };
     // An async function, so examples may use await; `console` is silenced
     type AsyncFunctionCtor = new (...args: string[]) => (...values: unknown[]) => Promise<unknown>;
     const asyncProto = Object.getPrototypeOf(async () => {}) as { constructor: AsyncFunctionCtor };
     const AsyncFunction = asyncProto.constructor;
-    await new AsyncFunction("pacmanAgent", "console", code)(agent, quiet);
+    await new AsyncFunction("gameAgent", "console", code)(agent, quiet);
     expect(agent.diagnostics().failing).toEqual([]);
   });
 });

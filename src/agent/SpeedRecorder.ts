@@ -1,7 +1,7 @@
 export type { SpeedSource } from "../game/speedSource";
 import type GameEngine from "../game/GameEngine";
 import type { Actor } from "../core/Actor";
-import { type SpeedSource, ghostSpeed, pacmanSpeed } from "../game/speedSource";
+import { type SpeedSource, enemySpeed, playerSpeed } from "../game/speedSource";
 import { SIM_FPS, TILE_SIZE } from "../game/constants";
 import { SPEED_MASKS, arcadeStepsOnFrame } from "../game/speedMasks";
 
@@ -21,7 +21,7 @@ export interface SpeedRow {
   expectedPxPerFrame: number;
   /** measured / expected. 1.00 means exactly on table speed. */
   ratio: number;
-  /** Frames where the actor should have moved but did not (Pac-Man against a wall). */
+  /** Frames where the actor should have moved but did not (the player against a wall). */
   blockedFrames: number;
 }
 
@@ -78,10 +78,10 @@ export class SpeedRecorder {
     const e = this.engine;
     if (e.phase !== "PLAYING" || e.paused) return;
 
-    const p = e.pacman;
-    this.pending.set("PACMAN", { x: p.x, y: p.y, ...pacmanSpeed(e) });
-    for (const g of Object.values(e.ghosts)) {
-      this.pending.set(g.type, { x: g.x, y: g.y, ...ghostSpeed(e, g) });
+    const p = e.player;
+    this.pending.set("PLAYER", { x: p.x, y: p.y, ...playerSpeed(e) });
+    for (const g of Object.values(e.enemies)) {
+      this.pending.set(g.type, { x: g.x, y: g.y, ...enemySpeed(e, g) });
     }
   }
 
@@ -94,7 +94,7 @@ export class SpeedRecorder {
     if (this.pending.size === 0) return;
     this.playFrames++;
     const e = this.engine;
-    const actors: Array<[string, Actor]> = [["PACMAN", e.pacman], ...Object.entries(e.ghosts)];
+    const actors: Array<[string, Actor]> = [["PLAYER", e.player], ...Object.entries(e.enemies)];
 
     for (const [name, actor] of actors) {
       const before = this.pending.get(name);
@@ -114,8 +114,8 @@ export class SpeedRecorder {
         movedPx: 0,
         blockedFrames: 0,
       };
-      // Pac-Man pressed against a wall: not a speed sample
-      if (name === "PACMAN" && moved === 0 && before.pct > 0 && actor.speed > 0) {
+      // The player pressed against a wall: not a speed sample
+      if (name === "PLAYER" && moved === 0 && before.pct > 0 && actor.speed > 0) {
         bucket.blockedFrames++;
       } else {
         bucket.frames++;
@@ -134,7 +134,7 @@ export class SpeedRecorder {
         const measured = b.movedPx / b.frames;
         // Eyes have no Dossier percentage: their mask key is not a real one, so use the mask.
         const expected =
-          b.source === "ghost-eyes" ? maskPxPerFrame(b.pct) : b.pct / PCT_PER_PX_PER_FRAME;
+          b.source === "enemy-eyes" ? maskPxPerFrame(b.pct) : b.pct / PCT_PER_PX_PER_FRAME;
         return {
           actor: b.actor,
           source: b.source,

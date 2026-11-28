@@ -1,4 +1,4 @@
-import type { Direction, GhostState, MazeData, TileCoord } from "../types";
+import type { Direction, EnemyState, MazeData, TileCoord } from "../types";
 import { PRNG_DIRECTIONS } from "../core/PRNG";
 import { TILE_SIZE } from "./constants";
 import { tileAt } from "./mazeAnalysis";
@@ -34,12 +34,12 @@ export function getDirectionVector(dir: Direction): { dx: number; dy: number } {
 }
 
 /**
- * Checks if a tile is walkable for a ghost given its state
+ * Checks if a tile is walkable for an enemy given its state
  */
-export function isTileWalkableForGhost(
+export function isTileWalkableForEnemy(
   col: number,
   row: number,
-  ghost: GhostState,
+  enemy: EnemyState,
   maze: MazeData
 ): boolean {
   const tile = tileAt(maze, col, row);
@@ -48,19 +48,19 @@ export function isTileWalkableForGhost(
 
   // Gate check: only passable when in house or entering house as eaten eyes
   if (tile === "GATE") {
-    return ghost.inHouse || ghost.mode === "EATEN";
+    return enemy.inHouse || enemy.mode === "EATEN";
   }
 
-  // Ghost house interior
-  if (tile === "GHOST_HOUSE") {
-    return ghost.inHouse || ghost.mode === "EATEN";
+  // Enemy house interior
+  if (tile === "ENEMY_HOUSE") {
+    return enemy.inHouse || enemy.mode === "EATEN";
   }
 
   return true;
 }
 
 /**
- * Checks if a tile is one of the special arcade No-Up zones where ghosts are forbidden from turning UP.
+ * Checks if a tile is one of the special arcade No-Up zones where enemies are forbidden from turning UP.
  * Reconciles both tile map metadata and layered specialNoUpTiles coordinates.
  */
 export function isTileNoUpZone(col: number, row: number, maze?: MazeData): boolean {
@@ -75,21 +75,21 @@ export function isTileNoUpZone(col: number, row: number, maze?: MazeData): boole
 }
 
 /**
- * Arcade ghost decision logic at intersections:
+ * Arcade enemy decision logic at intersections:
  * Chooses next direction with smallest Euclidean distance to target.
  * Priority order on tie: UP > LEFT > DOWN > RIGHT
  */
-export function chooseNextGhostDirection(
-  ghost: GhostState,
+export function chooseNextEnemyDirection(
+  enemy: EnemyState,
   target: TileCoord,
   maze: MazeData,
   fromCol?: number,
   fromRow?: number,
   currentDir?: Direction
 ): Direction {
-  const evalCol = fromCol !== undefined ? fromCol : Math.floor(ghost.x / TILE_SIZE);
-  const evalRow = fromRow !== undefined ? fromRow : Math.floor(ghost.y / TILE_SIZE);
-  const evalDir = currentDir !== undefined ? currentDir : ghost.dir;
+  const evalCol = fromCol !== undefined ? fromCol : Math.floor(enemy.x / TILE_SIZE);
+  const evalRow = fromRow !== undefined ? fromRow : Math.floor(enemy.y / TILE_SIZE);
+  const evalDir = currentDir !== undefined ? currentDir : enemy.dir;
 
   // Directions evaluated in strict arcade tie-breaker order: UP, LEFT, DOWN, RIGHT
   const directions: Direction[] = ["UP", "LEFT", "DOWN", "RIGHT"];
@@ -99,9 +99,9 @@ export function chooseNextGhostDirection(
   const candidates: Direction[] = [];
   for (const dir of directions) {
     if (dir === opposite && evalDir !== "NONE") continue;
-    if (dir === "UP" && isTileNoUpZone(evalCol, evalRow, maze) && ghost.mode !== "EATEN") continue;
+    if (dir === "UP" && isTileNoUpZone(evalCol, evalRow, maze) && enemy.mode !== "EATEN") continue;
     const { dx, dy } = getDirectionVector(dir);
-    if (isTileWalkableForGhost(evalCol + dx, evalRow + dy, ghost, maze)) {
+    if (isTileWalkableForEnemy(evalCol + dx, evalRow + dy, enemy, maze)) {
       candidates.push(dir);
     }
   }
@@ -109,12 +109,12 @@ export function chooseNextGhostDirection(
   // If no forward or turn direction was walkable (e.g. dead end), allow reverse
   if (candidates.length === 0) {
     const oppV = getDirectionVector(opposite);
-    if (isTileWalkableForGhost(evalCol + oppV.dx, evalRow + oppV.dy, ghost, maze)) {
+    if (isTileWalkableForEnemy(evalCol + oppV.dx, evalRow + oppV.dy, enemy, maze)) {
       return opposite;
     }
     for (const dir of directions) {
       const v = getDirectionVector(dir);
-      if (isTileWalkableForGhost(evalCol + v.dx, evalRow + v.dy, ghost, maze)) {
+      if (isTileWalkableForEnemy(evalCol + v.dx, evalRow + v.dy, enemy, maze)) {
         return dir;
       }
     }
@@ -126,16 +126,16 @@ export function chooseNextGhostDirection(
     return candidates[0];
   }
 
-  // Frightened decisions use the sim PRNG in GhostAiController.evaluateTileEntryLookahead. This
-  // helper must stay deterministic (it also drives path previews), so a frightened ghost here
+  // Frightened decisions use the sim PRNG in EnemyAiController.evaluateTileEntryLookahead. This
+  // helper must stay deterministic (it also drives path previews), so a frightened enemy here
   // takes the first valid candidate.
-  if (ghost.mode === "FRIGHTENED") {
+  if (enemy.mode === "FRIGHTENED") {
     return candidates[0];
   }
 
   // Standard target-distance decision among candidates (tie-breaker order: UP > LEFT > DOWN > RIGHT)
   let targetToUse = target;
-  if (ghost.mode === "EATEN" && (evalCol === 13 || evalCol === 14) && evalRow === 14) {
+  if (enemy.mode === "EATEN" && (evalCol === 13 || evalCol === 14) && evalRow === 14) {
     targetToUse = { col: 13, row: 17 };
   }
 
@@ -156,13 +156,13 @@ export function chooseNextGhostDirection(
 }
 
 /**
- * A frightened ghost's choice at the tile it is about to enter (Dossier "Frightening Behavior",
+ * A frightened enemy's choice at the tile it is about to enter (Dossier "Frightening Behavior",
  * RGME). Start from the PRNG's direction code (0 = right, 1 = down, 2 = left, 3 = up) and, if that
  * way is blocked or would reverse, try the next direction clockwise. No-up zones do not apply.
  *
  * @param code Direction code from PRNG.next().
- * @param dir The ghost's current direction (its reverse is never chosen).
- * @param isOpen Whether the ghost can move from the upcoming tile in a direction.
+ * @param dir The enemy's current direction (its reverse is never chosen).
+ * @param isOpen Whether the enemy can move from the upcoming tile in a direction.
  * @returns The chosen direction, or `dir` if nothing is open.
  */
 export function pickFrightenedDirection(

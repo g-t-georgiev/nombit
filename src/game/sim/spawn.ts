@@ -1,7 +1,7 @@
 import type GameEngine from "../GameEngine";
-import type { GhostType } from "../../types";
-import { Pacman } from "../../core/Pacman";
-import { Ghost } from "../../core/Ghost";
+import type { EnemyType } from "../../types";
+import { Player } from "../../core/Player";
+import { Enemy } from "../../core/Enemy";
 import { getSpeedConfigForLevel } from "../levelTable";
 import { seamPx } from "../mazes";
 
@@ -15,30 +15,30 @@ export function spawnActors(engine: GameEngine): void {
     engine.fruit = null;
   }
   const actors = createActors(engine);
-  engine.pacman = actors.pacman;
-  engine.ghosts = actors.ghosts;
+  engine.player = actors.player;
+  engine.enemies = actors.enemies;
 }
 
 /** New actors on the spawn points of `engine`'s maze and level (it only reads the engine). */
 export function createActors(engine: GameEngine): {
-  pacman: Pacman;
-  ghosts: Record<GhostType, Ghost>;
+  player: Player;
+  enemies: Record<EnemyType, Enemy>;
 } {
   const speeds = getSpeedConfigForLevel(engine.level);
   const maze = engine.maze;
 
   // Every actor starts on the seam between its two spawn tiles (F9)
-  const pac = seamPx(maze.pacmanSpawn.candidates);
-  const pacman = new Pacman(pac.x, pac.y, maze.pacmanSpawn.dir);
-  pacman.speed = speeds.pacmanNormal;
-  pacman.invincible = engine.rules.invincible;
+  const spawnAt = seamPx(maze.playerSpawn.candidates);
+  const player = new Player(spawnAt.x, spawnAt.y, maze.playerSpawn.dir);
+  player.speed = speeds.playerNormal;
+  player.invincible = engine.rules.invincible;
 
-  const spawn = (type: GhostType) => {
-    const s = maze.ghostSpawns[type];
+  const spawn = (type: EnemyType) => {
+    const s = maze.enemySpawns[type];
     const at = seamPx(s.candidates);
-    return new Ghost(type, at.x, at.y, s.initialDir, s.inHouse);
+    return new Enemy(type, at.x, at.y, s.initialDir, s.inHouse);
   };
-  const ghosts: Record<GhostType, Ghost> = {
+  const enemies: Record<EnemyType, Enemy> = {
     BLINKY: spawn("BLINKY"),
     PINKY: spawn("PINKY"),
     INKY: spawn("INKY"),
@@ -46,11 +46,11 @@ export function createActors(engine: GameEngine): {
   };
 
   const wave = engine.timerController.currentWave?.mode ?? "CHASE";
-  (Object.keys(ghosts) as GhostType[]).forEach((type) => {
-    const g = ghosts[type];
+  (Object.keys(enemies) as EnemyType[]).forEach((type) => {
+    const g = enemies[type];
     g.wave = wave;
     g.target = maze.scatterTargets[type];
-    g.speed = speeds.ghostNormal;
+    g.speed = speeds.enemyNormal;
   });
-  return { pacman, ghosts };
+  return { player, enemies };
 }

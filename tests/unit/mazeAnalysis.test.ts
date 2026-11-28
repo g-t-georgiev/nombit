@@ -6,17 +6,16 @@ import {
   isTunnelSlowZone,
   validateMaze,
 } from "../../src/game/mazeAnalysis";
-import type { GameMode, MazeData } from "../../src/types";
+import type { MazeData } from "../../src/types";
 
 const key = (t: { col: number; row: number }) => `${t.col},${t.row}`;
-const MODES: GameMode[] = ["PACMAN", "MS_PACMAN"];
 
 /**
- * The classic Pac-Man intersections, as hand-listed before A4 (col,row). These are the arcade
+ * The classic arcade maze's intersections, as hand-listed before A4 (col,row). These are the arcade
  * maze's decision tiles; the derived set must equal them exactly.
  */
 // prettier-ignore
-const CLASSIC_PACMAN_INTERSECTIONS = [
+const CLASSIC_INTERSECTIONS = [
   "6,4", "21,4",
   "1,8", "6,8", "9,8", "12,8", "15,8", "18,8", "21,8", "26,8",
   "6,11", "21,11",
@@ -30,44 +29,36 @@ const CLASSIC_PACMAN_INTERSECTIONS = [
 ];
 
 /** A fresh copy of a maze to break on purpose. */
-function copy(mode: GameMode): MazeData {
-  const maze = getMazeData(mode, 1);
+function copy(): MazeData {
+  const maze = getMazeData();
   return { ...maze, tiles: maze.tiles.map((row) => [...row]) };
 }
 
 describe("Maze analysis (A4)", () => {
-  it.each(MODES)("%s: the maze is valid", (mode) => {
-    expect(validateMaze(getMazeData(mode, 1))).toEqual([]);
+  it("the maze is valid", () => {
+    expect(validateMaze(getMazeData())).toEqual([]);
   });
 
-  it("corridors are only what Pac-Man can reach (no dead rows, no outside areas)", () => {
-    const corridors = corridorTiles(getMazeData("PACMAN", 1));
+  it("corridors are only what the player can reach (no dead rows, no outside areas)", () => {
+    const corridors = corridorTiles(getMazeData());
     expect(corridors.has("13,0")).toBe(false); // blank row above the maze
     expect(corridors.has("1,14")).toBe(false); // outside the walls beside the tunnel
     expect(corridors.has("0,17")).toBe(true); // the tunnel itself
     expect(corridors.has("1,4")).toBe(true);
   });
 
-  it("Pac-Man's derived intersections are exactly the classic arcade ones", () => {
-    const derived = deriveIntersections(getMazeData("PACMAN", 1)).map(key).sort();
-    expect(derived).toEqual([...CLASSIC_PACMAN_INTERSECTIONS].sort());
+  it("The player's derived intersections are exactly the classic arcade ones", () => {
+    const derived = deriveIntersections(getMazeData()).map(key).sort();
+    expect(derived).toEqual([...CLASSIC_INTERSECTIONS].sort());
   });
 
-  it("Ms. Pac-Man's include the two junctions her old list missed", () => {
-    const derived = deriveIntersections(getMazeData("MS_PACMAN", 1)).map(key);
-    expect(derived).toHaveLength(42);
-    expect(derived).toEqual(expect.arrayContaining(["1,20", "26,20"]));
-  });
-
-  it("every maze carries its derived intersections", () => {
-    for (const mode of MODES) {
-      const maze = getMazeData(mode, 1);
-      expect(maze.intersections).toEqual(deriveIntersections(maze));
-    }
+  it("the maze carries its derived intersections", () => {
+    const maze = getMazeData();
+    expect(maze.intersections).toEqual(deriveIntersections(maze));
   });
 
   it("the tunnel slow zone is the 6 tiles at each end of a tunnel row", () => {
-    const maze = getMazeData("PACMAN", 1);
+    const maze = getMazeData();
     expect(isTunnelSlowZone(maze, 0, 17)).toBe(true);
     expect(isTunnelSlowZone(maze, 5, 17)).toBe(true);
     expect(isTunnelSlowZone(maze, 6, 17)).toBe(false);
@@ -79,7 +70,7 @@ describe("Maze analysis (A4)", () => {
 
 describe("Maze validator catches broken mazes", () => {
   it("a dot walled in", () => {
-    const maze = copy("PACMAN");
+    const maze = copy();
     // Wall off (1,4): the top-left corner dot's two neighbors
     maze.tiles[4][2] = "WALL";
     maze.tiles[5][1] = "WALL";
@@ -87,13 +78,13 @@ describe("Maze validator catches broken mazes", () => {
   });
 
   it("a dead end", () => {
-    const maze = copy("PACMAN");
+    const maze = copy();
     maze.tiles[4][3] = "WALL"; // cuts the top-left corridor: (1..2, 4) becomes a dead end
     expect(validateMaze(maze).some((p) => p.startsWith("dead end"))).toBe(true);
   });
 
   it("a tunnel closed at one end", () => {
-    const maze = copy("PACMAN");
+    const maze = copy();
     maze.tiles[17][0] = "WALL";
     expect(validateMaze(maze)).toEqual(
       expect.arrayContaining(["tunnel row 17 is not open at both edges"])
@@ -101,7 +92,7 @@ describe("Maze validator catches broken mazes", () => {
   });
 
   it("a no-up tile inside a wall", () => {
-    const maze = copy("PACMAN");
+    const maze = copy();
     maze.specialNoUpTiles = [{ col: 0, row: 0 }];
     expect(validateMaze(maze)).toEqual(
       expect.arrayContaining(["no-up tile (0, 0) is not a corridor"])

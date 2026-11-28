@@ -1,10 +1,11 @@
 import type { PracticeTools } from "../game/practiceTools";
 import React from "react";
 import type GameEngine from "../game/GameEngine";
-import { LearnModeOverlay } from "./LearnModeOverlay";
+import { LearnPanel } from "./LearnPanel";
 import { PracticePanel } from "./PracticePanel";
 import { DebugPanel } from "./DebugPanel";
 import type { GameRunner } from "../game/GameRunner";
+import { practiceBlockedBy } from "../game/practiceActions";
 
 export type LabTab = "LEARN" | "PRACTICE" | "DEBUG";
 
@@ -24,15 +25,15 @@ interface LabPanelProps {
   runner?: GameRunner;
 }
 
-const TABS: Array<{ id: LabTab; label: string; devOnly?: boolean }> = [
+const TABS: Array<{ id: LabTab; label: string }> = [
   { id: "LEARN", label: "🎯 Learn" },
   { id: "PRACTICE", label: "🛠️ Practice" },
   { id: "DEBUG", label: "🔬 Debug" },
 ];
 
 /**
- * The single dev/learning panel (plan T11): the Learn lab, the Practice sandbox and (dev builds)
- * the debug overlay switches, as tabs. The game is held while it is open.
+ * The single dev/learning panel (plan T11): the Learn lab, the Practice sandbox and the Debug
+ * tools, as tabs. The game is held while it is open.
  */
 export const LabPanel: React.FC<LabPanelProps> = ({
   engine,
@@ -45,13 +46,13 @@ export const LabPanel: React.FC<LabPanelProps> = ({
   practice,
   runner,
 }) => {
-  const tabs = TABS.filter((t) => !t.devOnly || import.meta.env.DEV);
+  const blocked = practiceBlockedBy(runner);
   return (
     <div className="w-full max-w-[520px] max-h-[85vh] overflow-y-auto bg-neutral-950/95 border border-cyan-800/80 rounded-2xl p-4 text-xs font-mono text-neutral-300 shadow-2xl backdrop-blur-md flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2 border-b border-neutral-800 pb-2">
         <div className="flex items-center gap-1">
           <span className="text-cyan-400 font-bold tracking-wider mr-2">🧪 LAB</span>
-          {tabs.map((t) => (
+          {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => onTab(t.id)}
@@ -83,26 +84,21 @@ export const LabPanel: React.FC<LabPanelProps> = ({
       </div>
 
       {tab === "LEARN" && (
-        <LearnModeOverlay
+        <LearnPanel
           engine={engine}
           onClose={onClose}
           onVisualSettingsChange={onVisualSettingsChange}
-          embedded
         />
       )}
-      {tab === "PRACTICE" && (
-        <PracticePanel
-          engine={engine}
-          onUpdate={onUpdate}
-          onClose={onClose}
-          embedded
-          clips={clips}
-          practice={practice}
-        />
-      )}
-      {tab === "DEBUG" && (
-        <DebugPanel engine={engine} runner={runner} onChange={onUpdate} clips={clips} />
-      )}
+      {tab === "PRACTICE" &&
+        (blocked ? (
+          <p className="p-3 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400">
+            {blocked}
+          </p>
+        ) : (
+          <PracticePanel engine={engine} onUpdate={onUpdate} clips={clips} practice={practice} />
+        ))}
+      {tab === "DEBUG" && <DebugPanel engine={engine} runner={runner} onChange={onUpdate} />}
     </div>
   );
 };

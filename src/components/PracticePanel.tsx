@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import type GameEngine from "../game/GameEngine";
-import { sendGhostsHome, setInvincible as applyInvincible } from "../game/practiceActions";
+import {
+  frightenEnemies,
+  sendEnemiesHome,
+  setInvincible as applyInvincible,
+  spawnFruitNow,
+} from "../game/practiceActions";
 import { setSetting, settingsChanged, useEngineSettings } from "../hooks/useEngineSettings";
 import type { PracticeTools } from "../game/practiceTools";
 import { ToggleCard } from "./ui/ToggleCard";
@@ -8,9 +13,6 @@ import { ToggleCard } from "./ui/ToggleCard";
 interface PracticePanelProps {
   engine: GameEngine;
   onUpdate: () => void;
-  onClose: () => void;
-  /** Inside the Lab panel: no frame or header of its own. */
-  embedded?: boolean;
   /** Clips of the last seconds (T12): watch in the game, copy a link, download a file. */
   clips?: {
     watch: (seconds: number) => void;
@@ -24,8 +26,6 @@ interface PracticePanelProps {
 export const PracticePanel: React.FC<PracticePanelProps> = ({
   engine,
   onUpdate,
-  onClose,
-  embedded = false,
   clips,
   practice,
 }) => {
@@ -34,7 +34,7 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
   const [clipStatus, setClipStatus] = useState<string>("");
   // Read from the engine on every render (O2): no copies to keep in sync
   const settings = useEngineSettings(engine);
-  const { gameSpeed: speed, showGhostPaths, showTargetLines, showGrid } = settings;
+  const { gameSpeed: speed } = settings;
   const invincible = engine.rules.invincible;
   // Read from the engine on every render, so it is right however the state changed (R key...)
   const isScrubbing = engine.rewindIndex !== -1;
@@ -50,21 +50,6 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
   const handleToggleInvincible = () => {
     applyInvincible(engine, !engine.rules.invincible);
     settingsChanged();
-    onUpdate();
-  };
-
-  const handleToggleGhostPaths = () => {
-    setSetting(engine, "showGhostPaths", !showGhostPaths);
-    onUpdate();
-  };
-
-  const handleToggleTargetLines = () => {
-    setSetting(engine, "showTargetLines", !showTargetLines);
-    onUpdate();
-  };
-
-  const handleToggleGrid = () => {
-    setSetting(engine, "showGrid", !showGrid);
     onUpdate();
   };
 
@@ -84,33 +69,7 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
   };
 
   return (
-    <div
-      className={
-        embedded
-          ? "w-full text-xs font-mono text-neutral-300 flex flex-col gap-3"
-          : "w-full max-w-[480px] bg-neutral-950/95 border border-emerald-800/80 rounded-xl p-4 text-xs font-mono text-neutral-300 shadow-2xl backdrop-blur-md flex flex-col gap-3"
-      }
-    >
-      {/* Header */}
-      {!embedded && (
-        <div className="flex items-center justify-between border-b border-emerald-800/50 pb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-emerald-400 font-bold text-sm tracking-wider">
-              🛠️ PRACTICE & REWIND SANDBOX
-            </span>
-            <span className="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-1.5 py-0.5 rounded">
-              PRACTICE
-            </span>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-neutral-400 hover:text-white px-2 py-0.5 rounded hover:bg-neutral-800"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
+    <div className="w-full text-xs font-mono text-neutral-300 flex flex-col gap-3">
       {/* Playback & Speed Controls */}
       <div className="p-2.5 rounded-lg bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
         <div className="flex items-center justify-between">
@@ -273,7 +232,7 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
               onClick={() => {
                 practice.clearPattern(engine);
                 practice.clearDeaths(engine);
-                setPatternStatus("Cleared this level's pattern and this mode's heatmap.");
+                setPatternStatus("Cleared this level's pattern and its first deaths.");
                 refreshPractice((n) => n + 1);
                 onUpdate();
               }}
@@ -284,7 +243,7 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
           </div>
           <span className="text-[10px] text-neutral-400 leading-snug">
             {patternStatus ||
-              "The game is deterministic: replay a saved route frame for frame and the ghosts do the same. The yellow dot shows where the pattern was at this moment of the life."}
+              "The game is deterministic: replay a saved route frame for frame and the enemies do the same. The yellow dot shows where the pattern was at this moment of the life."}
           </span>
         </div>
       )}
@@ -327,57 +286,33 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
         </div>
       )}
 
-      {/* Visualizers & Cheats Toggles */}
-      <div className="grid grid-cols-2 gap-2 text-[11px]">
+      {/* Invincibility (a rule: replays record it) */}
+      <div className="grid grid-cols-1 gap-2 text-[11px]">
         <ToggleCard
           icon="🛡️"
           label="Invincibility"
-          hint="Pac-Man impervious to ghost contact"
+          hint="Enemies can't catch the player (starts a new recording)"
           on={invincible}
           onClick={handleToggleInvincible}
           tone="amber"
         />
-        <ToggleCard
-          icon="🧭"
-          label="Ghost Paths"
-          hint="Multi-step corridor lookahead & turn arrows"
-          on={showGhostPaths}
-          onClick={handleToggleGhostPaths}
-          tone="cyan"
-        />
-        <ToggleCard
-          icon="📏"
-          label="Target Radar"
-          hint="Laser vector, tile distance & proximity alert"
-          on={showTargetLines}
-          onClick={handleToggleTargetLines}
-          tone="purple"
-        />
-        <ToggleCard
-          icon="📐"
-          label="Tile Grid"
-          hint="Maze tile grid & decision intersections"
-          on={showGrid}
-          onClick={handleToggleGrid}
-          tone="blue"
-        />
       </div>
 
-      {/* Instant Action Triggers */}
+      {/* Instant actions: each starts a new recording, so rewinds and clips stay exact */}
       <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-neutral-800 text-[10px]">
         <button
           onClick={() => {
-            engine.triggerFrightenedMode();
+            frightenEnemies(engine);
             onUpdate();
           }}
           className="flex-1 px-2 py-1.5 rounded bg-blue-900/60 border border-blue-700/60 hover:bg-blue-800/80 text-blue-200 font-semibold text-center"
         >
-          ⚡ Frighten Ghosts
+          ⚡ Frighten Enemies
         </button>
 
         <button
           onClick={() => {
-            engine.spawnFruit();
+            spawnFruitNow(engine);
             onUpdate();
           }}
           className="flex-1 px-2 py-1.5 rounded bg-amber-900/60 border border-amber-700/60 hover:bg-amber-800/80 text-amber-200 font-semibold text-center"
@@ -387,12 +322,12 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
 
         <button
           onClick={() => {
-            sendGhostsHome(engine);
+            sendEnemiesHome(engine);
             onUpdate();
           }}
           className="flex-1 px-2 py-1.5 rounded bg-red-900/60 border border-red-700/60 hover:bg-red-800/80 text-red-200 font-semibold text-center"
         >
-          🏠 Reset Ghosts
+          🏠 Reset Enemies
         </button>
       </div>
     </div>

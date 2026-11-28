@@ -1,6 +1,5 @@
 import type GameEngine from "./GameEngine";
-import { RULESETS } from "./rulesets";
-import type { FruitItem, GameMode, GhostState, GhostType, PacmanState, TileType } from "../types";
+import type { FruitItem, EnemyState, EnemyType, PlayerState, TileType } from "../types";
 import type { SequenceState } from "./RoundSequencer";
 import type { HouseState } from "../controllers/HouseController";
 
@@ -9,15 +8,10 @@ import type { HouseState } from "../controllers/HouseController";
  * or writes. `engine.getState()` / `engine.setState()` round-trip it exactly, so it serves as the
  * rewind snapshot, the basis for state hashing, and (later) the replay keyframe.
  *
- * Static maze data (walls, tunnels, spawns) is not stored: it is rebuilt from `mode` + `level`.
+ * Static maze data (walls, tunnels, spawns) is not stored: it is the same for every level.
  * Only the tiles that change (dots and energizers) are, as one character per tile.
  */
-/** The shape of GameState. Bump it when fields are added, removed or change meaning. */
-export const GAME_STATE_VERSION = 6;
-
 export interface GameState {
-  version: typeof GAME_STATE_VERSION;
-  mode: GameMode;
   /** Round phase and its countdown (READY, PLAYING, eat pause, death and level-clear steps). */
   sequence: SequenceState;
   level: number;
@@ -27,7 +21,7 @@ export interface GameState {
   dotsRemaining: number;
   totalDots: number;
   dotsEatenThisLevel: number;
-  eatenGhostsInEnergizer: number;
+  eatenEnemiesInEnergizer: number;
   lifeFrame: number;
   /** Sim frames since the game started; replays key their inputs on it. */
   tick: number;
@@ -36,15 +30,15 @@ export interface GameState {
     waveTimer: number;
     frightened: number;
   };
-  /** Frightened-ghost PRNG index. */
+  /** Frightened-enemy PRNG index. */
   prng: number;
   /** General sim random stream (fruit timer). */
   simRandom: number;
   extraLifeAwarded: boolean;
   /** Row-major maze tiles, one character per tile (see TILE_CODES). */
   tiles: string;
-  pacman: PacmanState;
-  ghosts: Record<GhostType, GhostState>;
+  player: PlayerState;
+  enemies: Record<EnemyType, EnemyState>;
   house: HouseState;
   fruit: FruitItem | null;
 }
@@ -55,7 +49,7 @@ const TILE_CODES: Record<TileType, string> = {
   DOT: ".",
   ENERGIZER: "o",
   GATE: "-",
-  GHOST_HOUSE: "H",
+  ENEMY_HOUSE: "H",
   TUNNEL: "T",
   NO_UP_ZONE: "^",
 };
@@ -94,8 +88,8 @@ export function hashGameState(state: GameState): number {
 
 // --- Capture and restore (plan M1: these lived in GameEngine) ------------------------------------
 
-/** Copies a ghost state, including its nested tile objects. */
-function copyGhostState(g: GhostState): GhostState {
+/** Copies an enemy state, including its nested tile objects. */
+function copyEnemyState(g: EnemyState): EnemyState {
   return {
     ...g,
     target: g.target && { ...g.target },
@@ -106,13 +100,11 @@ function copyGhostState(g: GhostState): GhostState {
 
 /** The complete sim state of `engine`. Every object in it is a fresh copy. */
 export function captureState(engine: GameEngine): GameState {
-  const ghosts = {} as Record<GhostType, GhostState>;
-  (Object.keys(engine.ghosts) as GhostType[]).forEach((type) => {
-    ghosts[type] = copyGhostState(engine.ghosts[type].toState());
+  const enemies = {} as Record<EnemyType, EnemyState>;
+  (Object.keys(engine.enemies) as EnemyType[]).forEach((type) => {
+    enemies[type] = copyEnemyState(engine.enemies[type].toState());
   });
   return {
-    version: GAME_STATE_VERSION,
-    mode: engine.mode,
     sequence: { ...engine.sequencer.state },
     level: engine.level,
     score: engine.score,
@@ -121,7 +113,7 @@ export function captureState(engine: GameEngine): GameState {
     dotsRemaining: engine.dotsRemaining,
     totalDots: engine.totalDots,
     dotsEatenThisLevel: engine.dotsEatenThisLevel,
-    eatenGhostsInEnergizer: engine.eatenGhostsInEnergizer,
+    eatenEnemiesInEnergizer: engine.eatenEnemiesInEnergizer,
     lifeFrame: engine.lifeFrame,
     tick: engine.tick,
     timers: {
@@ -133,8 +125,8 @@ export function captureState(engine: GameEngine): GameState {
     simRandom: engine.simRandom.state,
     extraLifeAwarded: engine.extraLifeAwarded,
     tiles: encodeTiles(engine.maze.tiles),
-    pacman: engine.pacman.toState(),
-    ghosts,
+    player: engine.player.toState(),
+    enemies,
     house: {
       ...engine.houseController.state,
       dotCounters: { ...engine.houseController.state.dotCounters },
@@ -145,10 +137,6 @@ export function captureState(engine: GameEngine): GameState {
 
 /** Puts `state` into `engine` exactly (not the recording: see `engine.setState`). */
 export function applyState(engine: GameEngine, state: GameState): void {
-  if (state.mode !== engine.mode || state.level !== engine.level) {
-    engine.maze = RULESETS[state.mode].maze(state.level);
-  }
-  engine.mode = state.mode;
   engine.sequencer.state = { ...state.sequence };
   engine.level = state.level;
   engine.timerController.level = state.level;
@@ -158,7 +146,7 @@ export function applyState(engine: GameEngine, state: GameState): void {
   engine.dotsRemaining = state.dotsRemaining;
   engine.totalDots = state.totalDots;
   engine.dotsEatenThisLevel = state.dotsEatenThisLevel;
-  engine.eatenGhostsInEnergizer = state.eatenGhostsInEnergizer;
+  engine.eatenEnemiesInEnergizer = state.eatenEnemiesInEnergizer;
   engine.lifeFrame = state.lifeFrame;
   engine.tick = state.tick;
   engine.timerController.waveIndex = state.timers.waveIndex;
@@ -168,9 +156,9 @@ export function applyState(engine: GameEngine, state: GameState): void {
   engine.simRandom.state = state.simRandom;
   engine.extraLifeAwarded = state.extraLifeAwarded;
   decodeTilesInto(state.tiles, engine.maze.tiles);
-  engine.pacman.restoreFromState({ ...state.pacman });
-  (Object.keys(state.ghosts) as GhostType[]).forEach((type) => {
-    engine.ghosts[type].restoreFromState(copyGhostState(state.ghosts[type]));
+  engine.player.restoreFromState({ ...state.player });
+  (Object.keys(state.enemies) as EnemyType[]).forEach((type) => {
+    engine.enemies[type].restoreFromState(copyEnemyState(state.enemies[type]));
   });
   engine.houseController.state = { ...state.house, dotCounters: { ...state.house.dotCounters } };
   engine.fruit = state.fruit ? { ...state.fruit } : null;

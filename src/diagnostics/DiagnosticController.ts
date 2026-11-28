@@ -1,5 +1,5 @@
 import type GameEngine from "../game/GameEngine";
-import type { Direction, GhostBehavior, GhostsToHousePhase, GhostType, TileCoord } from "../types";
+import type { Direction, EnemyBehavior, EnemiesToHousePhase, EnemyType, TileCoord } from "../types";
 import { createDefaultDiagnosticRules, type DiagnosticRule } from "./rules";
 
 export interface DiagnosticLogEvent {
@@ -19,26 +19,26 @@ export type ActorDiagnosticDataBase = {
   speed: number;
 };
 
-export type GhostDiagnosticData = {
-  [K in Lowercase<GhostType>]: {
-    aiMode: GhostBehavior;
+export type EnemyDiagnosticData = {
+  [K in Lowercase<EnemyType>]: {
+    aiMode: EnemyBehavior;
     /** null while frightened */
     targetTile: TileCoord | null;
     inHouse: boolean;
-    enteringHousePhase?: GhostsToHousePhase;
+    enteringHousePhase?: EnemiesToHousePhase;
   } & ActorDiagnosticDataBase;
 };
 
 export type ActorsDiagnosticData = {
-  pacman: ActorDiagnosticDataBase & {
+  player: ActorDiagnosticDataBase & {
     eatingFreezeFrames: number;
   };
-} & GhostDiagnosticData;
+} & EnemyDiagnosticData;
 
 export type DiagnosticData = ActorsDiagnosticData & {
   level: number;
   frame: number;
-  wave: Extract<GhostBehavior, "CHASE" | "SCATTER">;
+  wave: Extract<EnemyBehavior, "CHASE" | "SCATTER">;
   waveTimer: number;
   frightenedTimer: number;
   score: number;

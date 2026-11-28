@@ -4,11 +4,10 @@ import { uiConfig } from "../config/ui.config";
 import type GameEngine from "../game/GameEngine";
 import type { GameRunner } from "../game/GameRunner";
 import { getStoredHighScores } from "../components/HighScoresModal";
-import type { GameMode, PlayState } from "../types";
+import type { PlayState } from "../types";
 
 export interface PendingScore {
   score: number;
-  mode: GameMode;
   level: number;
   /** A two-player game: whose score, and that it was a two-player game. */
   player?: 1 | 2;
@@ -56,12 +55,15 @@ export function useGameOver(
       const results = runnerRef.current?.cabinet.results ?? [
         { player: 1 as const, players: 1 as const, score: finalScore, level: engine.level },
       ];
+      // A game played with practice aids isn't entered in the table (see practiceAssisted)
+      if (engine.practiceAssisted) {
+        setPendingScores([]);
+        return;
+      }
       const scores = getStoredHighScores();
       const lowest = scores.length < 10 ? 0 : scores[scores.length - 1].score;
       setPendingScores(
-        results
-          .filter((r) => r.score > 0 && (scores.length < 10 || r.score > lowest))
-          .map((r) => ({ ...r, mode: engine.mode }))
+        results.filter((r) => r.score > 0 && (scores.length < 10 || r.score > lowest))
       );
     };
 

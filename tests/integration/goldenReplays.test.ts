@@ -34,7 +34,7 @@ describe("Golden replays", () => {
 
   it.each(GOLDEN_SCENARIOS.map((s) => [s.name, s.description]))("%s: %s", (name) => {
     const replay = goldens.get(name)!;
-    const result = playReplay(new GameEngine(replay.start.mode, 0), replay);
+    const result = playReplay(new GameEngine(0), replay);
     expect(
       result.divergedAt,
       `diverged between tick ${result.lastMatchedAt ?? replay.start.tick} and ${result.divergedAt}` +

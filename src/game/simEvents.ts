@@ -1,4 +1,4 @@
-import type { GhostType, PlayState } from "../types";
+import type { EnemyType, PlayState } from "../types";
 
 /**
  * Everything the simulation reports to the outside world. The engine never plays a sound or
@@ -14,12 +14,12 @@ export type SimEvent =
   | { type: "LEVEL_CLEARED"; level: number }
   | { type: "DOT_EATEN" }
   | { type: "ENERGIZER_EATEN"; level: number }
-  | { type: "GHOST_EATEN"; ghost: GhostType; points: number }
+  | { type: "ENEMY_EATEN"; enemy: EnemyType; points: number }
   /** The fruit was eaten: its points and where it was (for the floating score). */
   | { type: "FRUIT_EATEN"; points: number; x: number; y: number }
   | { type: "EXTRA_LIFE"; lives: number }
   /** The death animation starts (after the freeze), with its sound. */
-  | { type: "PACMAN_DIED" }
+  | { type: "PLAYER_DIED" }
   /** A game or level starts fresh (new game, restart level): the start tune plays over READY. */
   | { type: "INTRO" }
   /** A rewind showed an earlier frame (the round may be back from a death or a game over). */

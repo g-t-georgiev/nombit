@@ -1,4 +1,4 @@
-import type { GhostType, PlayState } from "../types";
+import type { EnemyType, PlayState } from "../types";
 import { SIM_FPS } from "./constants";
 
 /**
@@ -6,7 +6,7 @@ import { SIM_FPS } from "./constants";
  * every other phase is a countdown that the engine reacts to when it ends.
  *
  *   PLAYER_ONE → READY (a new game)
- *   READY → PLAYING ⇄ GHOST_EATEN_PAUSE
+ *   READY → PLAYING ⇄ ENEMY_EATEN_PAUSE
  *   PLAYING → DEATH_FREEZE → DEATH_ANIM → DEATH_WAIT → READY (or GAME_OVER)
  *   PLAYING → LEVEL_CLEAR_FREEZE → MAZE_FLASH → LEVEL_BLANK → (INTERMISSION) → READY (next level)
  */
@@ -15,7 +15,7 @@ export type RoundPhase =
   | "PLAYER_ONE"
   | "READY"
   | "PLAYING"
-  | "GHOST_EATEN_PAUSE"
+  | "ENEMY_EATEN_PAUSE"
   | "DEATH_FREEZE"
   | "DEATH_ANIM"
   | "DEATH_WAIT"
@@ -33,7 +33,7 @@ export const MAZE_FLASH_TOGGLE_FRAMES = 12;
 
 /**
  * Phase lengths in frames. Untimed phases (UNTIMED) only end through an explicit transition.
- * Sources: the Dossier gives "about one second" for the ghost-eaten pause. The rest were
+ * Sources: the Dossier gives "about one second" for the enemy-eaten pause. The rest were
  * measured on footage of the original, good to about 3 frames.
  */
 export const PHASE_FRAMES: Record<RoundPhase, number> = {
@@ -43,11 +43,11 @@ export const PHASE_FRAMES: Record<RoundPhase, number> = {
   /** Respawn and next level: 1.8 s. The first READY of a game uses READY_FRAMES_GAME_START. */
   READY: 110,
   PLAYING: UNTIMED,
-  GHOST_EATEN_PAUSE: SIM_FPS,
+  ENEMY_EATEN_PAUSE: SIM_FPS,
   DEATH_FREEZE: SIM_FPS,
-  DEATH_ANIM: 110, // 1.8 s: Pac-Man folds up, then the burst
+  DEATH_ANIM: 110, // 1.8 s: the player folds up, then the burst
   DEATH_WAIT: 52, // 0.85 s of empty maze
-  LEVEL_CLEAR_FREEZE: 115, // 1.9 s, the ghosts still shown
+  LEVEL_CLEAR_FREEZE: 115, // 1.9 s, the enemies still shown
   MAZE_FLASH: 8 * MAZE_FLASH_TOGGLE_FRAMES, // four white flashes
   LEVEL_BLANK: 26, // 0.4 s of black screen before the next level's READY
   /** Each intermission has its own length: the engine enters it with that (intermissions/). */
@@ -67,7 +67,7 @@ export const PHASE_PLAY_STATE: Record<RoundPhase, PlayState> = {
   PLAYER_ONE: "READY",
   READY: "READY",
   PLAYING: "PLAYING",
-  GHOST_EATEN_PAUSE: "PLAYING",
+  ENEMY_EATEN_PAUSE: "PLAYING",
   DEATH_FREEZE: "DYING",
   DEATH_ANIM: "DYING",
   DEATH_WAIT: "DYING",
@@ -94,8 +94,8 @@ export interface SequenceState {
   framesLeft: number;
   /** Length this phase started with (for progress, e.g. the death animation). */
   framesTotal: number;
-  /** During GHOST_EATEN_PAUSE: the ghost whose score is shown, and the points. */
-  eatenGhost: GhostType | null;
+  /** During ENEMY_EATEN_PAUSE: the enemy whose score is shown, and the points. */
+  eatenEnemy: EnemyType | null;
   eatenPoints: number;
 }
 
@@ -104,7 +104,7 @@ export class RoundSequencer {
     phase: "MENU",
     framesLeft: UNTIMED,
     framesTotal: UNTIMED,
-    eatenGhost: null,
+    eatenEnemy: null,
     eatenPoints: 0,
   };
 
@@ -123,7 +123,7 @@ export class RoundSequencer {
       phase,
       framesLeft: frames,
       framesTotal: frames,
-      eatenGhost: null,
+      eatenEnemy: null,
       eatenPoints: 0,
     };
   }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "siren-eyes",
-  "name": "Eaten Ghost Eyes Siren",
+  "name": "Eaten Enemy Eyes Siren",
   "kind": "loop",
   "wave": "soft",
   "level": 0.06,

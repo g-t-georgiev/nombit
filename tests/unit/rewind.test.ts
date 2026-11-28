@@ -85,7 +85,7 @@ describe("Rewind from keyframes plus re-simulation (T7)", () => {
 
   it("rewindBeforeDeath lands before the fatal collision, not inside the death animation", () => {
     // Plain random play from a new game with one life, so the recording covers the run-up
-    const e = new GameEngine("PACMAN", 0);
+    const e = new GameEngine(0);
     const agent = new AgentDriver(e);
     e.lives = 1;
     const rng = new SimRandom();
@@ -106,7 +106,7 @@ describe("Rewind from keyframes plus re-simulation (T7)", () => {
   });
 
   it("rewinding out of a game over brings the round back", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ level: 1, phase: "PLAYING" });
     const e = agent.engine;
     e.lives = 1;

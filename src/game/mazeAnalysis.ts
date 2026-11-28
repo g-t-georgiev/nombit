@@ -26,11 +26,11 @@ export function tileAt(maze: MazeData, col: number, row: number): TileType {
   return maze.tiles[row][col];
 }
 
-/** Tiles Pac-Man may stand on (walls, the gate and the house interior excluded). */
+/** Tiles the player may stand on (walls, the gate and the house interior excluded). */
 function isWalkable(maze: MazeData, col: number, row: number): boolean {
   if (row < 0 || row >= maze.height || col < 0 || col >= maze.width) return false;
   const tile = maze.tiles[row][col];
-  return tile !== "WALL" && tile !== "GATE" && tile !== "GHOST_HOUSE";
+  return tile !== "WALL" && tile !== "GATE" && tile !== "ENEMY_HOUSE";
 }
 
 /** Horizontal neighbor with tunnel wrap on tunnel rows. */
@@ -40,11 +40,11 @@ function wrapCol(maze: MazeData, col: number, row: number): number | null {
 }
 
 /**
- * The maze's corridors: every tile Pac-Man can reach from his spawn (tunnels wrap). Blank rows
+ * The maze's corridors: every tile the player can reach from its spawn (tunnels wrap). Blank rows
  * above and below the maze and the empty areas outside its walls are not corridors.
  */
 export function corridorTiles(maze: MazeData): Set<string> {
-  const start = maze.pacmanSpawn.candidates[0];
+  const start = maze.playerSpawn.candidates[0];
   const seen = new Set<string>([key(start.col, start.row)]);
   const queue: Array<[number, number]> = [[start.col, start.row]];
   while (queue.length > 0) {
@@ -82,7 +82,7 @@ export function deriveIntersections(maze: MazeData): TileCoord[] {
   return out;
 }
 
-/** Ghosts slow down in a tunnel row within 6 tiles of either edge (Dossier, Speed). */
+/** Enemies slow down in a tunnel row within 6 tiles of either edge (Dossier, Speed). */
 export const TUNNEL_SLOW_TILES = 6;
 
 export function isTunnelSlowZone(maze: MazeData, col: number, row: number): boolean {
@@ -122,13 +122,13 @@ export function validateMaze(maze: MazeData): string[] {
   maze.tiles.forEach((r, row) =>
     r.forEach((tile, col) => tile === "GATE" && gates.push({ col, row }))
   );
-  if (gates.length === 0) problems.push("no ghost house door");
+  if (gates.length === 0) problems.push("no enemy house door");
   else if (!gates.some((g) => corridors.has(key(g.col, g.row - 1)))) {
-    problems.push("the ghost house door is not reachable from a corridor");
+    problems.push("the enemy house door is not reachable from a corridor");
   }
 
-  for (const c of maze.pacmanSpawn.candidates) {
-    if (!corridors.has(key(c.col, c.row))) problems.push(`Pac-Man spawn (${c.col}, ${c.row})`);
+  for (const c of maze.playerSpawn.candidates) {
+    if (!corridors.has(key(c.col, c.row))) problems.push(`The player spawn (${c.col}, ${c.row})`);
   }
   for (const t of maze.specialNoUpTiles ?? []) {
     if (!corridors.has(key(t.col, t.row))) {

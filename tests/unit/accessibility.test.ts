@@ -4,7 +4,7 @@ import { AgentDriver } from "../../src/agent/AgentDriver";
 import {
   frightenedColors,
   frightenedEnding,
-  ghostBodyColor,
+  enemyBodyColor,
   mazeFlashWallColor,
 } from "../../src/game/accessibility";
 import { DEFAULT_BINDINGS, directionForKey, keyLabel, rebind } from "../../src/utils/keyBindings";
@@ -31,27 +31,27 @@ describe("Key bindings (Phase 5)", () => {
 });
 
 describe("Display options (Phase 5)", () => {
-  it("the colorblind palette changes ghost and frightened colors only when on", () => {
-    const e = new GameEngine("PACMAN", 0);
-    expect(ghostBodyColor("BLINKY", e.settings)).toBe("#FF0000");
+  it("the colorblind palette changes enemy and frightened colors only when on", () => {
+    const e = new GameEngine(0);
+    expect(enemyBodyColor("BLINKY", e.settings)).toBe("#FF0000");
     expect(frightenedColors(e.settings).body).toBe("#2121ff");
     e.settings.colorblindPalette = true;
     const colors = (["BLINKY", "PINKY", "INKY", "CLYDE"] as const).map((t) =>
-      ghostBodyColor(t, e.settings)
+      enemyBodyColor(t, e.settings)
     );
     expect(new Set(colors).size).toBe(4);
     expect(colors).not.toContain("#FF0000");
-    expect(frightenedColors(e.settings).body).not.toBe(ghostBodyColor("INKY", e.settings));
+    expect(frightenedColors(e.settings).body).not.toBe(enemyBodyColor("INKY", e.settings));
   });
 
   it("reduced flashing: a steady maze color through the whole level-clear flash", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     const e = agent.engine;
     agent.scenario({ phase: "PLAYING", dotsRemaining: 1 });
     const last = e.maze.tiles.flatMap((row, r) =>
       row.flatMap((t, c) => (t === "DOT" || t === "ENERGIZER" ? [{ col: c, row: r }] : []))
     )[0];
-    agent.scenario({ pacman: { col: last.col, row: last.row } });
+    agent.scenario({ player: { col: last.col, row: last.row } });
     agent.runUntil((v) => v.phase === "MAZE_FLASH", 200);
 
     const strobe = new Set<string | null>();
@@ -68,7 +68,7 @@ describe("Display options (Phase 5)", () => {
   });
 
   it("knows when frightened is in its last stretch (for the steady outline)", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ phase: "PLAYING", frightened: true });
     const e = agent.engine;
     expect(frightenedEnding(e)).toBe(false);
@@ -77,7 +77,7 @@ describe("Display options (Phase 5)", () => {
   });
 
   it("display options are not sim settings: replays don't depend on them", () => {
-    const agent = new AgentDriver(new GameEngine("PACMAN", 0));
+    const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ phase: "PLAYING" });
     agent.advance(60);
     const replay = agent.saveReplay();
