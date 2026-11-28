@@ -1,5 +1,7 @@
 import type GameEngine from "./GameEngine";
-import { FRUIT_CATALOG, RENDER_TILE_SIZE as T, arcadeFont } from "./constants";
+import { type FruitName, RENDER_TILE_SIZE as T, arcadeFont } from "./constants";
+import { CLIP } from "../assets/skin";
+import { drawClip } from "./render/skinDraw";
 import { levelRow } from "./levelTable";
 
 /**
@@ -70,15 +72,18 @@ export function formatScore(score: number): string {
  * played. During a new game's PLAYER ONE stage, before the player appears, the life about to be
  * played is still shown (3 icons, then 2 as the actors appear; seen on footage of the original).
  */
+/** The HUD's fruit icons are a little smaller than the fruit in the maze. */
+const HUD_FRUIT_SCALE = 0.8;
+
 export function livesShown(lives: number, beforeFirstLife = false): number {
   return Math.max(0, Math.min(HUD_LAYOUT.maxLivesShown, beforeFirstLife ? lives : lives - 1));
 }
 
 /** The fruit icons for a level, oldest first: the last up to 7 levels' fruit. */
-export function fruitShown(level: number): string[] {
+export function fruitShown(level: number): FruitName[] {
   const first = Math.max(1, level - HUD_LAYOUT.maxFruitShown + 1);
-  const out: string[] = [];
-  for (let l = first; l <= level; l++) out.push(FRUIT_CATALOG[levelRow(l).fruit].symbol);
+  const out: FruitName[] = [];
+  for (let l = first; l <= level; l++) out.push(levelRow(l).fruit);
   return out;
 }
 
@@ -161,21 +166,13 @@ function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine): vo
   const L = HUD_LAYOUT;
   // Bottom left: spare lives as 2x2-tile the player icons facing left
   const iconY = (L.iconRow + 1) * T;
-  ctx.fillStyle = "#ffff00";
   for (let i = 0; i < livesShown(engine.lives, engine.phase === "PLAYER_ONE"); i++) {
-    const cx = (L.livesStartCol + i * 2 + 1) * T;
-    ctx.beginPath();
-    ctx.moveTo(cx, iconY);
-    ctx.arc(cx, iconY, T * 0.8, Math.PI + 0.6, Math.PI - 0.6);
-    ctx.closePath();
-    ctx.fill();
+    drawClip(ctx, CLIP.life, { index: 0 }, (L.livesStartCol + i * 2 + 1) * T, iconY);
   }
 
   // Bottom right: the recent levels' fruit, oldest at the right and the newest at the left
-  ctx.font = `${Math.round(T * 1.4)}px monospace`;
-  const fruit = fruitShown(engine.level);
-  fruit.forEach((symbol, i) => {
+  fruitShown(engine.level).forEach((name, i) => {
     const col = L.fruitEndCol - i * 2;
-    ctx.fillText(symbol, (col + 1) * T, iconY);
+    drawClip(ctx, CLIP.fruit(name), { index: 0 }, (col + 1) * T, iconY, { scale: HUD_FRUIT_SCALE });
   });
 }

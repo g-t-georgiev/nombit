@@ -6,7 +6,8 @@ tools and people at the browser console. Every call returns plain JSON.
 
 ## Where it runs
 
-- **In the browser (dev builds):** `window.gameAgent` wraps the live game. `pause()` holds it
+- **In the browser (dev builds):** `window.gameAgent` wraps the live game (and
+  `window.gameAssets` is the skin: see [Sprites, animations and skins](./04-architecture.md#sprites-animations-and-skins)). `pause()` holds it
   (the `agent` pause reason); then frames advance only through `step()`, `runUntil()` and
   `trace()`. Steps go through the real runner, so sounds, the HUD and the diagnostics react as in
   play, and the canvas is redrawn after every call. Steps also work while you or a panel hold

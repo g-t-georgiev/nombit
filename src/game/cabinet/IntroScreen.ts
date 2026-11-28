@@ -9,7 +9,8 @@ import {
   RENDER_TILE_SIZE as T,
   arcadeFont,
 } from "../constants";
-import { frightenedColors, enemyBodyColor } from "../accessibility";
+import { enemyBodyColor } from "../accessibility";
+import { drawPoints } from "../render/actors";
 import { drawEnergizerAt, drawEnemyAt, drawPlayerAt, mouthAfter } from "../render/sprites";
 import { AttractScreen } from "./AttractScreen";
 
@@ -216,7 +217,7 @@ export class IntroScreen extends AttractScreen {
       if (!reached(start)) return;
       const row = ROWS.enemies[i];
       const color = enemyBodyColor(enemy, engine.settings);
-      drawEnemyAt(ctx, 5 * T, (row + 0.5) * T, color, "RIGHT", frame);
+      drawEnemyAt(ctx, 5 * T, (row + 0.5) * T, enemy, "RIGHT", frame, engine.settings);
       if (reached(start + 1)) text(`-${character}`, 7, row, color);
       if (reached(start + 1.5)) text(`"${nickname}"`, 18, row, color);
     });
@@ -249,19 +250,15 @@ export class IntroScreen extends AttractScreen {
       drawEnergizerAt(ctx, CHASE.energizerX * RENDER_SCALE, chaseY, engine.maze.dotColor);
     }
     if (chase) {
-      const fright = frightenedColors(engine.settings);
       for (const g of chase.enemies) {
         if (g.gone) continue;
         const x = g.x * RENDER_SCALE;
         if (g.points !== null) {
-          ctx.font = arcadeFont(12);
-          ctx.fillStyle = "#00ffff";
-          ctx.fillText(String(g.points), x, chaseY);
-          ctx.font = arcadeFont(16);
+          drawPoints(ctx, g.points, x, chaseY);
           continue;
         }
-        const color = g.blue ? fright.body : enemyBodyColor(g.enemy, engine.settings);
-        drawEnemyAt(ctx, x, chaseY, color, g.dir, frame, g.blue ? fright.face : null);
+        const look = g.blue ? "FRIGHTENED" : g.enemy;
+        drawEnemyAt(ctx, x, chaseY, look, g.dir, frame, engine.settings);
       }
       if (chase.hero.visible) {
         const { hero } = chase;

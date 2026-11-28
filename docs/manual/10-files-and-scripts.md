@@ -82,6 +82,16 @@ The files in `scripts/`:
 | `agent/AgentDriver.ts`   | The agent driver: `window.gameAgent` and the headless driver ([chapter](./08-agent-api.md)) |
 | `agent/SpeedRecorder.ts` | Records how far each actor moves per frame, by speed source                                 |
 
+### assets/
+
+| File                     | Owns                                                                                                    |
+| :----------------------- | :------------------------------------------------------------------------------------------------------ |
+| `assets/contracts.ts`    | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts` |
+| `assets/SpriteSheet.ts`  | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                            |
+| `assets/Clip.ts`         | One clip: which frame to show by time, by index or by progress (loop, once, pingpong)                   |
+| `assets/SkinRegistry.ts` | The stack of loaded sheets and animations, clip lookup with variants, `replace` while running           |
+| `assets/skin.ts`         | The game's skin, the clip names it draws (`CLIP`) and the ones a full skin has (`REQUIRED_CLIPS`)       |
+
 ### audio/
 
 | File                   | Owns                                                                          |
@@ -166,7 +176,9 @@ The files in `scripts/`:
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                           |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                          |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                            |
-| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit                                                                   |
+| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit and eaten points, from the skin's clips                           |
+| `game/render/defaultSkin.ts`                   | The default skin: the original Canvas drawings baked into a sheet and an animation                       |
+| `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, game-frame time, the colorblind variant              |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                |
 | `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                   |
 | `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                             |

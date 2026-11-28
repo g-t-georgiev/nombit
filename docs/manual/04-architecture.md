@@ -188,9 +188,44 @@ and a rewind can replay frames without playing their sounds again.
 
 [GameRenderer.ts](../../src/game/GameRenderer.ts) draws the engine's state on a canvas, reading
 it and never changing it: the maze, dots, the HUD rows, actors
-([render/actors.ts](../../src/game/render/actors.ts)), the Learn and Practice overlays
+([render/actors.ts](../../src/game/render/actors.ts)), the Learn overlays
 ([render/playerOverlay.ts](../../src/game/render/playerOverlay.ts)) and the debug overlay
 ([debugOverlay.ts](../../src/game/debugOverlay.ts)).
+
+### Sprites, animations and skins
+
+Every actor on the canvas (the player, the enemies, their eyes, the fruit, the HUD's lives and
+fruit, the attract screens' and the intermission's actors) is drawn from **clips**: named
+animations over the sprites of a sprite sheet. The files are Game Studio 2D's asset contracts
+(a `spritesheet` and an `animation`, see [contracts.ts](../../src/assets/contracts.ts), copied
+from the Studio's `@gs2d/contracts`), so art made in the Studio's Pixel and Packer tools loads
+without code changes. The maze itself is still drawn from its tiles.
+
+- **The skin** ([skin.ts](../../src/assets/skin.ts), a [SkinRegistry](../../src/assets/SkinRegistry.ts))
+  holds the loaded sheets and animations and finds a clip by name. Assets stack: a later one wins
+  for the clips it has, so a skin may replace only some (the player, say) and keep the rest.
+- **The default skin** ([defaultSkin.ts](../../src/game/render/defaultSkin.ts)) is the original
+  look: drawn with the Canvas API once when the page starts, into a sheet and an animation in the
+  same contracts, and put underneath everything else.
+- **Clip names** are listed in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `player.move.left`,
+  `player.death`, `enemy.BLINKY.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
+  `enemy.eyes.left`, `fruit.Cherry`, `life`, and optional ones (`player.giant.move.right`,
+  `score.200`, `enemy.frightened.ending`).
+- **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
+  (the default skin has them for the enemies), then the plain clip.
+- **Which frame:** enemies' clips run on game frames (a sheet can give durations in frames at
+  `timing.fpsBasis` 60.606, or in ms); the player's frame N is mouth frame N (0 closed, 1 half,
+  2 wide), which follows distance moved; the death follows its sequence from start to end.
+- **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of
+  its pixels make one. A sprite is placed by its `pivot` (the centre by default).
+- **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (with
+  its image as a loaded image, a Blob or a URL) or animation, checks it with the Studio's
+  validators, and the next frame shows it, paused or not. A refused asset changes nothing and
+  the error lists every problem. In dev builds it is `window.gameAssets`;
+  `loadSkinFiles(skin, sheetUrl, animationUrl)` loads files written by the tools. How the
+  Studio will send them (its "Send to") is still to be decided on its side.
+
+The drawing never touches the simulation: skins change nothing in replays or hashes.
 
 ### Sound
 

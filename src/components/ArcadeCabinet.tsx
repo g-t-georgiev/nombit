@@ -33,6 +33,8 @@ import { DiagnosticConsole } from "../diagnostics/components/DiagnosticConsole";
 import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
+import { skin } from "../assets/skin";
+import { installDefaultSkin } from "../game/render/defaultSkin";
 import { keepArcadeFont } from "../utils/fontLoader";
 
 // The manual is loaded when it is first opened: the game's bundle doesn't carry it
@@ -175,6 +177,8 @@ export const ArcadeCabinet: React.FC = () => {
       canvas.width = CANVAS_WIDTH * dpr;
       canvas.height = CANVAS_HEIGHT * dpr;
       ctx.scale(dpr, dpr);
+      // The default skin (the original look) under anything the Studio sends later
+      installDefaultSkin(skin);
       const renderer = new GameRenderer(ctx);
       rendererRef.current = renderer;
       runner.renderer = renderer;
@@ -218,12 +222,22 @@ export const ArcadeCabinet: React.FC = () => {
     }
 
     // Dev builds: the agent driver for automated play-testing from the console or tools
-    if (import.meta.env.DEV) window.gameAgent = new AgentDriver(engine, runner);
+    if (import.meta.env.DEV) {
+      window.gameAgent = new AgentDriver(engine, runner);
+      window.gameAssets = skin;
+    }
+
+    // New art (the Studio, or gameAssets.replace in the console) shows at once, paused too
+    const stopSkinWatch = skin.onChange(() => runner.renderer?.render(engine));
 
     return () => {
       stopFontRetries();
       runner.stop();
-      if (import.meta.env.DEV) delete window.gameAgent;
+      stopSkinWatch();
+      if (import.meta.env.DEV) {
+        delete window.gameAgent;
+        delete window.gameAssets;
+      }
       soundEngine.stopSiren();
     };
     // Once per mount: the hooks' functions read refs, so the first ones stay valid

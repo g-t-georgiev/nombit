@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import {
   HUD_LAYOUT,
@@ -7,15 +7,54 @@ import {
   livesShown,
   renderArcadeHud,
 } from "../../src/game/arcadeHud";
-import { FRUIT_CATALOG, RENDER_TILE_SIZE as T } from "../../src/game/constants";
+import { FRUIT_CATALOG, type FruitName, RENDER_TILE_SIZE as T } from "../../src/game/constants";
+import { CLIP, skin } from "../../src/assets/skin";
+
+/** A skin where each icon is its own 1-pixel sprite, so a draw names what it drew. */
+const ICONS = [CLIP.life, ...(Object.keys(FRUIT_CATALOG) as FruitName[]).map(CLIP.fruit)];
+beforeAll(() => {
+  skin.clear();
+  skin.addSheet(
+    {
+      version: 1,
+      kind: "spritesheet",
+      id: "test-icons",
+      name: "Test icons",
+      image: "test.png",
+      width: ICONS.length,
+      height: 1,
+      frames: Object.fromEntries(ICONS.map((name, i) => [name, { x: i, y: 0, w: 1, h: 1 }])),
+    },
+    {} as CanvasImageSource
+  );
+  skin.addAnimation({
+    version: 1,
+    kind: "animation",
+    id: "test-icons-anim",
+    name: "Test icons",
+    sheet: "test-icons",
+    clips: Object.fromEntries(ICONS.map((name) => [name, { frames: [{ sprite: name, ms: 100 }] }])),
+  });
+});
+afterAll(() => skin.clear());
 
 /** A canvas context that records the text drawn and how many icons were filled. */
 function recordingContext() {
   const texts: Array<{ text: string; col: number; row: number }> = [];
   let fills = 0;
+  const sprites: Array<{ name: string; col: number; row: number }> = [];
+  let at = { x: 0, y: 0 };
   const ctx = {
     save() {},
     restore() {},
+    translate(x: number, y: number) {
+      at = { x, y };
+    },
+    scale() {},
+    rotate() {},
+    drawImage(_img: unknown, sx: number) {
+      sprites.push({ name: ICONS[sx], col: Math.floor(at.x / T), row: Math.floor(at.y / T) });
+    },
     beginPath() {},
     moveTo() {},
     arc() {},
@@ -34,7 +73,12 @@ function recordingContext() {
   return {
     ctx: ctx as unknown as CanvasRenderingContext2D,
     texts,
+    sprites,
     fills: () => fills,
+    /** Spare-life icons drawn. */
+    lives: () => sprites.filter((s) => s.name === CLIP.life).length,
+    /** Fruit icons drawn, by fruit. */
+    fruit: () => sprites.filter((s) => s.name.startsWith("fruit.")),
     /** The characters drawn on a row, as a string indexed by column ("." where empty). */
     row(r: number, width = 28) {
       const line = Array.from({ length: width }, () => ".");
@@ -90,7 +134,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const icons = () => {
       const r = recordingContext();
       renderArcadeHud(r.ctx, engine);
-      return r.fills();
+      return r.lives();
     };
     // A new game: all 3 lives during PLAYER ONE, then 2 once the player appears
     expect(engine.phase).toBe("PLAYER_ONE");
@@ -100,7 +144,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   });
 
   it("fruit: the last 7 levels', the oldest at the right (column 24), newer ones to its left", () => {
-    const sym = (name: keyof typeof FRUIT_CATALOG) => FRUIT_CATALOG[name].symbol;
+    const sym = (name: FruitName) => name;
     expect(fruitShown(1)).toEqual([sym("Cherry")]);
     expect(fruitShown(3)).toEqual([sym("Cherry"), sym("Strawberry"), sym("Peach")]);
     expect(fruitShown(9)).toHaveLength(7);
@@ -111,13 +155,15 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     engine.level = 3;
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine);
-    const fruit = r.texts.filter((t) => t.row === 35 || t.row === 34).filter((t) => t.text !== "");
+    const fruit = r.fruit().filter((t) => t.row === 35 || t.row === 34);
     const cols = fruit.map((t) => t.col);
     expect(Math.max(...cols)).toBe(HUD_LAYOUT.fruitEndCol + 1); // centered on the 2-tile icon
     expect(cols).toEqual([25, 23, 21]);
     // Left to right on screen: the newest first, as on footage of the original
-    const leftToRight = [...fruit].sort((a, b) => a.col - b.col).map((t) => t.text);
-    expect(leftToRight).toEqual([sym("Peach"), sym("Strawberry"), sym("Cherry")]);
+    const leftToRight = [...fruit].sort((a, b) => a.col - b.col).map((t) => t.name);
+    expect(leftToRight).toEqual(
+      ["Peach", "Strawberry", "Cherry"].map((n) => CLIP.fruit(n as FruitName))
+    );
   });
 
   it("without the score rows (an intermission): no 1UP or scores, the fruit row stays", () => {
@@ -127,7 +173,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     renderArcadeHud(r.ctx, engine, { scoreRows: false });
     expect(r.row(0)).toBe(".".repeat(28));
     expect(r.row(1)).toBe(".".repeat(28));
-    expect(r.texts.filter((t) => t.row >= 34 && t.text !== "")).toHaveLength(fruitShown(2).length);
+    expect(r.fruit().filter((t) => t.row >= 34)).toHaveLength(fruitShown(2).length);
   });
 
   it("with a credits text (the attract loop): that text at the bottom, no lives or fruit", () => {
@@ -135,7 +181,8 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const r = recordingContext();
     renderArcadeHud(r.ctx, engine, { credits: "FREE PLAY" });
     expect(r.row(35)).toBe("..FREE PLAY.................");
-    expect(r.fills()).toBe(0); // no life icons
+    expect(r.lives()).toBe(0); // no life icons
+    expect(r.fruit()).toHaveLength(0);
     expect(r.row(0)).toBe("...1UP...HIGH SCORE.........");
   });
 });

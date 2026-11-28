@@ -1,7 +1,6 @@
 import type GameEngine from "../GameEngine";
 import type { Direction } from "../../types";
 import { ARCADE_REFRESH_HZ, RENDER_TILE_SIZE as T } from "../constants";
-import { frightenedColors, enemyBodyColor } from "../accessibility";
 import { drawEnemyAt, drawPlayerAt, mouthAfter } from "../render/sprites";
 import { Intermission } from "./Intermission";
 
@@ -67,7 +66,6 @@ export class FirstIntermission extends Intermission {
   }
 
   public render(ctx: CanvasRenderingContext2D, engine: GameEngine, frame: number): void {
-    const fright = frightenedColors(engine.settings);
     for (const a of this.actorsAt(frame)) {
       const x = a.x * T;
       const y = a.y * T;
@@ -81,10 +79,10 @@ export class FirstIntermission extends Intermission {
           drawPlayerAt(ctx, x, y, a.dir, mouth, FIRST_INTERMISSION_SCRIPT.giantPlayer.size);
           break;
         case "BLINKY":
-          drawEnemyAt(ctx, x, y, enemyBodyColor("BLINKY", engine.settings), a.dir, frame);
+          drawEnemyAt(ctx, x, y, "BLINKY", a.dir, frame, engine.settings);
           break;
         case "BLUE_BLINKY":
-          drawEnemyAt(ctx, x, y, fright.body, a.dir, frame, fright.face);
+          drawEnemyAt(ctx, x, y, "FRIGHTENED", a.dir, frame, engine.settings);
           break;
       }
     }
