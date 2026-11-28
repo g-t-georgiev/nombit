@@ -4,8 +4,8 @@
  * canvas is then drawn from sprites, so a skin made in the Studio (Pixel, Packer) replaces any of
  * these clips without code changes; what it lacks still comes from here.
  *
- * The sprites are drawn in canvas units (2 per sim pixel) at SHEET_PX_PER_UNIT sheet pixels each,
- * so the sheet's `scale` (sheet pixels per art pixel, an art pixel being a sim pixel) is 4. They
+ * The sprites are drawn in canvas units (2 per sim pixel) at 2 or 3 sheet pixels each (see
+ * sheetPxPerUnit), so the sheet's `scale` (sheet pixels per art pixel, a sim pixel) is 4 or 6. They
  * are the size the game draws them, so the renderer places them 1:1.
  */
 import type { AnimationAsset, AnimationClip, SpriteSheetAsset } from "../../assets/contracts";
@@ -28,8 +28,13 @@ import { FIRST_INTERMISSION_SCRIPT } from "../intermissions/FirstIntermission";
 export const DEFAULT_SHEET_ID = "default-sprites";
 export const DEFAULT_ANIMATION_ID = "default-animations";
 
-/** Sheet pixels per canvas unit: sharp on screens up to 2 device pixels per CSS pixel. */
-const SHEET_PX_PER_UNIT = 2;
+/**
+ * Sheet pixels per canvas unit: 2 by default; 3 on screens with more device pixels, where the
+ * game view (now as large as the window allows) is drawn at up to about 3 pixels per unit.
+ */
+export function sheetPxPerUnit(devicePixelRatio = 1): number {
+  return Math.min(3, Math.max(2, Math.ceil(devicePixelRatio * 1.5)));
+}
 /** The enemies' skirt: one cycle every 1/0.15 game frames, in this many drawings. */
 const FEET_FRAMES = 6;
 const FEET_FRAME_LENGTH = 1 / 0.15 / FEET_FRAMES;
@@ -268,7 +273,8 @@ function defaultSkinParts(): { drawings: Drawing[]; clips: Record<string, Animat
 /** Places the cells in rows (the tallest first), within `maxWidth` sheet pixels. */
 function pack(
   drawings: Drawing[],
-  maxWidth: number
+  maxWidth: number,
+  pxPerUnit: number
 ): { places: Map<string, { x: number; y: number; px: number }>; width: number; height: number } {
   const places = new Map<string, { x: number; y: number; px: number }>();
   const sorted = [...drawings].sort((a, b) => b.size - a.size);
@@ -277,7 +283,7 @@ function pack(
   let rowHeight = 0;
   let width = 0;
   for (const d of sorted) {
-    const px = Math.ceil(d.size * SHEET_PX_PER_UNIT);
+    const px = Math.ceil(d.size * pxPerUnit);
     if (x + px > maxWidth) {
       x = 0;
       y += rowHeight;
@@ -305,13 +311,16 @@ const pageCanvas: CanvasFactory = (width, height) => {
  * Draws the default skin and returns its sheet (with the drawn image) and animation, in the
  * Studio's contracts.
  */
-export function bakeDefaultSkin(makeCanvas: CanvasFactory = pageCanvas): {
+export function bakeDefaultSkin(
+  makeCanvas: CanvasFactory = pageCanvas,
+  pxPerUnit = 2
+): {
   sheet: SpriteSheetAsset;
   image: HTMLCanvasElement | OffscreenCanvas;
   animation: AnimationAsset;
 } {
   const { drawings, clips } = defaultSkinParts();
-  const { places, width, height } = pack(drawings, 1024);
+  const { places, width, height } = pack(drawings, 512 * pxPerUnit, pxPerUnit);
   const image = makeCanvas(width, height);
   const ctx = image.getContext("2d") as CanvasRenderingContext2D;
   const frames: SpriteSheetAsset["frames"] = {};
@@ -322,7 +331,7 @@ export function bakeDefaultSkin(makeCanvas: CanvasFactory = pageCanvas): {
     ctx.rect(p.x, p.y, p.px, p.px);
     ctx.clip(); // a drawing never spills into its neighbour's cell
     ctx.translate(p.x + p.px / 2, p.y + p.px / 2);
-    ctx.scale(SHEET_PX_PER_UNIT, SHEET_PX_PER_UNIT);
+    ctx.scale(pxPerUnit, pxPerUnit);
     d.draw(ctx);
     ctx.restore();
     frames[d.name] = { x: p.x, y: p.y, w: p.px, h: p.px, pivot: { x: 0.5, y: 0.5 } };
@@ -336,7 +345,7 @@ export function bakeDefaultSkin(makeCanvas: CanvasFactory = pageCanvas): {
       image: `${DEFAULT_SHEET_ID}.png`,
       width,
       height,
-      scale: SHEET_PX_PER_UNIT * RENDER_SCALE,
+      scale: pxPerUnit * RENDER_SCALE,
       frames,
     },
     image,
@@ -356,9 +365,13 @@ export function bakeDefaultSkin(makeCanvas: CanvasFactory = pageCanvas): {
  * Puts the default skin in `registry` underneath anything already there, once: skins added
  * before or after it win for the clips they have.
  */
-export function installDefaultSkin(registry: SkinRegistry, makeCanvas?: CanvasFactory): void {
+export function installDefaultSkin(
+  registry: SkinRegistry,
+  makeCanvas?: CanvasFactory,
+  pxPerUnit = 2
+): void {
   if (registry.hasAsset(DEFAULT_SHEET_ID)) return;
-  const { sheet, image, animation } = bakeDefaultSkin(makeCanvas);
+  const { sheet, image, animation } = bakeDefaultSkin(makeCanvas, pxPerUnit);
   registry.addSheet(sheet, image);
   registry.addAnimation(animation, { underneath: true });
 }

@@ -108,7 +108,7 @@ The files in `scripts/`:
 | File                                    | Owns                                                                                               |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
 | `components/ArcadeCabinet.tsx`          | The page: header, button bar, canvas, panels, the manual; creates the engine and runner            |
-| `components/HUD.tsx`                    | The button bar above the screen                                                                    |
+| `components/HUD.tsx`                    | The button bar above the screen (a column beside it on short landscape screens)                    |
 | `components/LabPanel.tsx`               | The Lab panel and its tabs                                                                         |
 | `components/LearnPanel.tsx`             | The Learn tab: the enemy AI explained, and the Targets and Enemy paths overlays' switches          |
 | `components/PracticePanel.tsx`          | The Practice tab: rewind, speed, invincibility, actions, patterns, clips                           |

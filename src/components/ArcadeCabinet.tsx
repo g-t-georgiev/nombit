@@ -34,7 +34,7 @@ import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
 import { skin } from "../assets/skin";
-import { installDefaultSkin } from "../game/render/defaultSkin";
+import { installDefaultSkin, sheetPxPerUnit } from "../game/render/defaultSkin";
 import { keepArcadeFont } from "../utils/fontLoader";
 
 // The manual is loaded when it is first opened: the game's bundle doesn't carry it
@@ -76,6 +76,33 @@ export const ArcadeCabinet: React.FC = () => {
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
   const [showDpad, setShowDpad] = useState(false);
+  // The column's height besides the screen (the HUD, the replay bar), measured: the screen gets
+  // what is left of the window's height
+  const hudRef = useRef<HTMLDivElement | null>(null);
+  const replayRef = useRef<HTMLDivElement | null>(null);
+  const [chrome, setChrome] = useState({ hudW: 0, hudH: 48, replayH: 0 });
+  // Short landscape screens (a phone on its side): the HUD goes beside the screen, a column
+  const [sideHud, setSideHud] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(orientation: landscape) and (max-height: 520px)");
+    const update = () => setSideHud(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    const measure = () =>
+      setChrome({
+        hudW: hudRef.current?.offsetWidth ?? 0,
+        hudH: hudRef.current?.offsetHeight ?? 0,
+        replayH: replayRef.current?.offsetHeight ?? 0,
+      });
+    const observer = new ResizeObserver(measure);
+    if (hudRef.current) observer.observe(hudRef.current);
+    if (replayRef.current) observer.observe(replayRef.current);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const [bindings, setBindings] = useState<KeyBindings>(() => loadBindings());
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
@@ -172,13 +199,9 @@ export const ArcadeCabinet: React.FC = () => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (canvas && ctx) {
-      // High DPI
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = CANVAS_WIDTH * dpr;
-      canvas.height = CANVAS_HEIGHT * dpr;
-      ctx.scale(dpr, dpr);
-      // The default skin (the original look) under anything the Studio sends later
-      installDefaultSkin(skin);
+      // The default skin (the original look) under anything the Studio sends later, drawn sharp
+      // enough for this screen
+      installDefaultSkin(skin, undefined, sheetPxPerUnit(window.devicePixelRatio || 1));
       const renderer = new GameRenderer(ctx);
       rendererRef.current = renderer;
       runner.renderer = renderer;
@@ -187,6 +210,25 @@ export const ArcadeCabinet: React.FC = () => {
       renderer.popups = runner.popups;
       renderer.cabinet = runner.cabinet;
     }
+
+    // The canvas has as many pixels as it shows (it grows with the window): sharp at any size
+    const fitCanvas = () => {
+      const r = rendererRef.current;
+      if (!canvas || !r) return;
+      const shown = canvas.getBoundingClientRect().width;
+      if (shown <= 0) return;
+      const scale = (shown * (window.devicePixelRatio || 1)) / CANVAS_WIDTH;
+      const width = Math.round(CANVAS_WIDTH * scale);
+      if (canvas.width === width) return;
+      canvas.width = width;
+      canvas.height = Math.round(CANVAS_HEIGHT * scale);
+      r.setScale(scale);
+      r.render(engine);
+    };
+    const canvasResize = new ResizeObserver(fitCanvas);
+    if (canvas) canvasResize.observe(canvas);
+    window.addEventListener("resize", fitCanvas); // a new pixel ratio (zoom, another screen)
+    fitCanvas();
 
     // Gamepads are polled before every tick
     runner.onPreUpdate = () => input.pollGamepads(engine);
@@ -233,6 +275,8 @@ export const ArcadeCabinet: React.FC = () => {
     return () => {
       stopFontRetries();
       runner.stop();
+      canvasResize.disconnect();
+      window.removeEventListener("resize", fitCanvas);
       stopSkinWatch();
       if (import.meta.env.DEV) {
         delete window.gameAgent;
@@ -326,95 +370,110 @@ export const ArcadeCabinet: React.FC = () => {
   const { lab } = panels;
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-between p-2 sm:p-4 selection:bg-yellow-500 selection:text-black font-sans">
-      {/* Top Navbar */}
-      <header className="w-full max-w-4xl flex items-center justify-between gap-4 py-2 px-3 border-b border-neutral-800 text-xs text-neutral-400">
-        <div className="flex items-center gap-2">
+    <div className="h-[100dvh] overflow-hidden overscroll-none bg-neutral-950 text-white flex flex-col items-center px-1 pt-1 sm:px-4 sm:pt-2 selection:bg-yellow-500 selection:text-black font-sans">
+      {/* Top bar: icons only on narrow screens */}
+      <header className="w-full max-w-4xl shrink-0 flex items-center justify-between gap-2 py-1.5 px-2 sm:px-3 border-b border-neutral-800 text-xs text-neutral-400">
+        <div className="flex items-center gap-2 min-w-0">
           <span className="text-base">🕹️</span>
-          <span className="font-bold tracking-wider text-white text-sm">{GAME_TITLE_CAPS}</span>
+          <span className="font-bold tracking-wider text-white text-xs sm:text-sm truncate">
+            {GAME_TITLE_CAPS}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => openDocs({ chapter: "", anchor: null })}
-            className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-2 sm:px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             title="The manual: how to play, how it works, tools and API (the game waits)"
+            aria-label="Manual"
           >
-            <span>📖 Manual</span>
+            📖<span className="hidden sm:inline">Manual</span>
           </button>
           <button
             onClick={() => panels.setShowOptions(true)}
-            className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-2 sm:px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Options"
+            aria-label="Options"
           >
-            <span>⚙️ Options</span>
+            ⚙️<span className="hidden sm:inline">Options</span>
           </button>
           <button
             onClick={() => panels.setShowHighScores(true)}
-            className="px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 hover:bg-yellow-500/20 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-2 sm:px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 hover:bg-yellow-500/20 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="High scores"
+            aria-label="Scores"
           >
-            <span>🏆 Scores</span>
+            🏆<span className="hidden sm:inline">Scores</span>
           </button>
         </div>
       </header>
 
-      {/* Main Arcade Frame */}
-      <main className="w-full flex-1 flex flex-col items-center justify-center my-2 max-w-2xl">
-        <HUD
-          turbo={turbo}
-          onToggleTurbo={handleToggleTurbo}
-          labOpen={lab !== null}
-          onToggleLab={() => panels.toggleLab(panels.labRef.current ?? "LEARN")}
-          learnOverlayOn={learnOverlayOn}
-          paused={playState === "PAUSED"}
-          pausedBy={runnerRef.current?.pausedBy ?? []}
-          onTogglePause={panels.togglePause}
-          soundEnabled={soundEnabled}
-          onToggleSound={handleToggleSound}
-          crtFilter={crtFilter}
-          onToggleCrt={handleToggleCrt}
-          onOpenRestart={handleOpenRestartPanel}
-          restartPanelOpen={panels.showRestartPanel}
-          isGameOver={gameOver.isGameOver}
-        />
+      {/*
+        The game takes the rest of the window and never scrolls: the column (HUD, screen, replay
+        bar) is as wide as the space allows for the screen's 28:36 shape. In landscape the D-pad
+        goes beside it, in portrait below it.
+      */}
+      <main className="w-full max-w-6xl flex-1 min-h-0 flex flex-col landscape:flex-row items-center justify-center gap-1 sm:gap-3 py-1 sm:py-2">
+        <div className="flex-1 min-h-0 min-w-0 w-full self-stretch flex items-start landscape:items-center justify-center [container-type:size]">
+          <div
+            className={sideHud ? "flex flex-row h-full max-h-full" : "flex flex-col"}
+            style={{
+              width: sideHud
+                ? `min(100cqw, calc((100cqh - ${chrome.replayH}px) * 28 / 36 + ${chrome.hudW}px))`
+                : `min(100cqw, calc((100cqh - ${chrome.hudH + chrome.replayH}px) * 28 / 36))`,
+            }}
+          >
+            <div ref={hudRef} className={sideHud ? "shrink-0 h-full" : undefined}>
+              <HUD
+                turbo={turbo}
+                onToggleTurbo={handleToggleTurbo}
+                labOpen={lab !== null}
+                onToggleLab={() => panels.toggleLab(panels.labRef.current ?? "LEARN")}
+                learnOverlayOn={learnOverlayOn}
+                paused={playState === "PAUSED"}
+                pausedBy={runnerRef.current?.pausedBy ?? []}
+                onTogglePause={panels.togglePause}
+                soundEnabled={soundEnabled}
+                onToggleSound={handleToggleSound}
+                crtFilter={crtFilter}
+                onToggleCrt={handleToggleCrt}
+                showDpad={showDpad}
+                onToggleDpad={() => setShowDpad(!showDpad)}
+                onOpenRestart={handleOpenRestartPanel}
+                restartPanelOpen={panels.showRestartPanel}
+                isGameOver={gameOver.isGameOver}
+                vertical={sideHud}
+              />
+            </div>
 
-        {/* Canvas Screen Container */}
-        <div
-          ref={containerRef}
-          onTouchStart={input.onTouchStart}
-          onTouchEnd={input.onTouchEnd}
-          onClick={input.onClick}
-          className="relative w-full max-w-[480px] aspect-[28/36] bg-black border-x border-neutral-800 flex items-center justify-center overflow-hidden shadow-2xl"
-        >
-          <canvas
-            ref={canvasRef}
-            style={{ width: "100%", height: "100%", imageRendering: "pixelated" }}
-            className="block"
-          />
-        </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              {/* The screen: swipes and taps on it steer and start (no page gestures over it) */}
+              <div
+                ref={containerRef}
+                onTouchStart={input.onTouchStart}
+                onTouchEnd={input.onTouchEnd}
+                onClick={input.onClick}
+                className={`relative w-full aspect-[28/36] bg-black border-x border-b border-neutral-800 ${sideHud ? "border-t rounded-r-xl" : "rounded-b-xl"} flex items-center justify-center overflow-hidden shadow-2xl touch-none`}
+              >
+                <canvas
+                  ref={canvasRef}
+                  style={{ width: "100%", height: "100%", imageRendering: "pixelated" }}
+                  className="block"
+                />
+              </div>
 
-        {runnerRef.current?.viewer.state.active && (
-          <ReplayBar runner={runnerRef.current} onExit={replays.exitReplay} />
-        )}
-
-        {/* Below the screen: lives and fruit are drawn in the maze's bottom rows now (T13) */}
-        <div className="w-full max-w-[480px] bg-neutral-900 border border-neutral-800 rounded-b-xl px-4 py-2 flex items-center justify-end text-xs text-neutral-400 select-none">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowDpad(!showDpad)}
-              className={`text-[11px] px-2 py-0.5 rounded font-mono transition-colors cursor-pointer ${
-                showDpad
-                  ? "bg-yellow-400 text-black font-bold"
-                  : "bg-neutral-800 text-neutral-400 hover:text-white"
-              }`}
-            >
-              {showDpad ? "Hide D-Pad" : "Show D-Pad"}
-            </button>
+              <div ref={replayRef}>
+                {runnerRef.current?.viewer.state.active && (
+                  <ReplayBar runner={runnerRef.current} onExit={replays.exitReplay} />
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* On-Screen Virtual D-pad (for mobile / touch devices) */}
+        {/* On-screen D-pad (touch devices; the D-pad button in the HUD shows or hides it) */}
         {showDpad && engineRef.current && (
-          <div className="mt-3">
+          <div className="shrink-0">
             <VirtualDpad
               onDirection={(dir: Direction) => engineRef.current?.setInputDirection(dir)}
               currentDir={engineRef.current.player.dir}
@@ -543,7 +602,7 @@ export const ArcadeCabinet: React.FC = () => {
       )}
 
       {/* Footer Info */}
-      <footer className="w-full max-w-4xl py-2 px-3 border-t border-neutral-900 text-center text-[11px] text-neutral-500 font-mono">
+      <footer className="hidden sm:block [@media(max-height:560px)]:hidden w-full max-w-4xl shrink-0 py-1 px-3 border-t border-neutral-900 text-center text-[11px] text-neutral-500 font-mono">
         <span>{GAME_TITLE}: a study of a 1980 arcade maze game&apos;s mechanics</span>
         {BUILD_BRANCH && <span className="ml-2 text-amber-500">· build: {BUILD_BRANCH}</span>}
       </footer>

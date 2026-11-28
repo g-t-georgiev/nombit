@@ -46,6 +46,15 @@ export default class GameRenderer {
   public latency: LatencyMeter | null = null;
   public cabinet: Cabinet | null = null;
 
+  /**
+   * The canvas's pixels per canvas unit changed (the page resized it, or moved to a screen with
+   * another pixel ratio): draw at that scale, and redraw the cached walls at it.
+   */
+  public setScale(scale: number): void {
+    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    this.wallCache = [];
+  }
+
   public render(engine: GameEngine) {
     const ctx = this.ctx;
     ctx.save();

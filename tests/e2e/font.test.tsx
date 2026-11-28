@@ -1,24 +1,55 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ensureFont, fontLoaded } from "../../src/utils/fontLoader";
 import { freshBrowser, mountApp, unmountApp } from "./app";
+import { CANVAS_WIDTH, arcadeFont } from "../../src/game/constants";
 
 beforeEach(freshBrowser);
 afterEach(unmountApp);
 
-/** Lit pixels of "HIGH SCORE" in the top row: 1004 in Emulogic, far fewer in a fallback font. */
-function highScoreLabelPixels(): number {
-  const ctx = document.querySelector("canvas")!.getContext("2d")!;
-  const data = ctx.getImageData(9 * 16, 0, 10 * 16, 16).data;
+/** Lit (whitish) pixels of the "HIGH SCORE" label's area: tiles 9 to 18 of the top row. */
+function litPixels(ctx: CanvasRenderingContext2D, scale: number): number {
+  const at = (v: number) => Math.round(v * scale);
+  const data = ctx.getImageData(at(9 * 16), 0, at(10 * 16), at(16)).data;
   let lit = 0;
   for (let i = 0; i < data.length; i += 4) if (data[i] > 128 && data[i + 1] > 128) lit++;
   return lit;
+}
+
+/** The label as the HUD draws it (a character per tile), in `font`, at `scale`. */
+function referenceLabel(font: string, scale: number): number {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(CANVAS_WIDTH * scale);
+  canvas.height = Math.round(32 * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.font = font;
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const text = "HIGH SCORE";
+  for (let i = 0; i < text.length; i++) ctx.fillText(text[i], (9 + i) * 16 + 8, 9);
+  return litPixels(ctx, scale);
+}
+
+/**
+ * Whether the game's "HIGH SCORE" is drawn in Emulogic: its lit pixels are closer to the label
+ * drawn in Emulogic than to the label in the fallback font, at the canvas's own scale (it has as
+ * many pixels as it shows, so it grows with the window).
+ */
+function labelInEmulogic(): boolean {
+  const canvas = document.querySelector("canvas")!;
+  const scale = canvas.width / CANVAS_WIDTH;
+  const game = litPixels(canvas.getContext("2d")!, scale);
+  const emulogic = referenceLabel(arcadeFont(16), scale);
+  const fallback = referenceLabel('16px "Courier New", monospace', scale);
+  return Math.abs(game - emulogic) < Math.abs(game - fallback) && game > 0;
 }
 
 describe("e2e: the canvas pixel font", () => {
   it("the game draws its texts in Emulogic", async () => {
     await mountApp();
     await expect.poll(() => fontLoaded("Emulogic")).toBe(true);
-    await expect.poll(highScoreLabelPixels).toBe(1004);
+    await expect.poll(labelInEmulogic).toBe(true);
   });
 
   it("a font that failed to load is loaded again once its file is reachable", async () => {

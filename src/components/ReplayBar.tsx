@@ -33,7 +33,7 @@ export const ReplayBar: React.FC<ReplayBarProps> = ({ runner, onExit }) => {
   const length = v.endTick - v.startTick;
 
   return (
-    <div className="w-full max-w-[480px] bg-neutral-900 border border-red-900/70 border-t-0 px-3 py-2 flex flex-col gap-1.5 text-[11px] font-mono text-neutral-300">
+    <div className="w-full bg-neutral-900 border border-red-900/70 border-t-0 px-3 py-2 flex flex-col gap-1.5 text-[11px] font-mono text-neutral-300">
       <div className="flex items-center gap-2">
         <span className="text-red-400 font-bold">● REPLAY</span>
         <button

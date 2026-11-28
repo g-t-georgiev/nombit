@@ -30,16 +30,19 @@ played.
 Like the arcade, the scores live inside the maze's blank rows: `1UP` (blinking through a game)
 and `HIGH SCORE` above the maze, your spare lives and the fruit of the recent levels below it.
 
-Above the screen is the button bar:
+The game fills the window and never scrolls: the screen grows to the space there is and stays
+sharp at any size. Above the screen is the button bar (beside it, as a column, on a phone held
+sideways; on narrow screens its buttons show their icons only):
 
-| Button  | What it does                                                                        |
-| :------ | :---------------------------------------------------------------------------------- |
-| RESTART | Opens the Restart panel: restart this level (score kept), a new game, or a new mode |
-| TURBO   | Turbo speed (T)                                                                     |
-| LAB     | The Lab panel: Learn, Practice and Debug tabs (L, P)                                |
-| CRT     | A scanline and glow filter over the screen                                          |
-| ⏸ / ▶   | Pause and resume (Space); the tooltip says what holds the game                      |
-| 🔊 / 🔇 | Sound on and off                                                                    |
+| Button  | What it does                                                           |
+| :------ | :--------------------------------------------------------------------- |
+| RESTART | Opens the Restart panel: restart this level (score kept) or a new game |
+| TURBO   | Turbo speed (T)                                                        |
+| LAB     | The Lab panel: Learn, Practice and Debug tabs (L, P)                   |
+| CRT     | A scanline and glow filter over the screen                             |
+| ⏸ / ▶   | Pause and resume (Space); the tooltip says what holds the game         |
+| ✚       | The on-screen D-pad, shown or hidden                                   |
+| 🔊 / 🔇 | Sound on and off                                                       |
 
 The top bar has **📖 Manual** (this page), **⚙️ Options** (rules, controls, display and the
 cabinet) and **🏆 Scores** (the high score table, kept in this browser).
@@ -80,8 +83,8 @@ directions. **Reset** restores the arrows and W A S D. The mapping is saved in t
 ## Touch, D-pad and gamepads
 
 - **Swipes.** Swipe on the screen in a direction (at least 18 px) to steer.
-- **On-screen D-pad.** Shown on touch devices; **Show D-Pad** below the screen toggles it
-  anywhere.
+- **On-screen D-pad.** Shown on touch devices: below the screen in portrait, beside it (under
+  your right thumb) in landscape. **✚** in the button bar shows or hides it anywhere.
 - **Gamepads.** Any standard gamepad: the D-pad (buttons 12-15) or the left stick (past 40%
   of its travel). Letting go counts as releasing the direction (see joystick feel below). Pads
   the browser doesn't map the standard way may not work yet, and their buttons can't be
@@ -156,8 +159,9 @@ open, the attract loop comes back, as on the arcade.
 - **Desktop browsers.** Developed and tested in Chromium-based browsers (Chrome, Edge); the
   automated browser tests run in Chromium. Firefox and Safari should work (only standard web
   APIs are used) but are not tested by us.
-- **Phones and tablets.** Swipes and the on-screen D-pad; the layout fits narrow screens. Tested
-  in mobile emulation, not on a range of real devices.
+- **Phones and tablets.** Swipes and the on-screen D-pad; the page fits the screen in portrait and
+  landscape with nothing to scroll, and the screen takes all the room left. Tested in mobile
+  emulation, not on a range of real devices.
 - **Displays.** The game's clock is separate from the display's: it runs 60.606 (or 60) steps
   per second on a 60, 120 or 144 Hz screen alike, and draws the latest state on every display
   frame.
