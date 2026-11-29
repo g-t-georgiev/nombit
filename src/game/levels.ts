@@ -12,11 +12,13 @@
  *   so a spawn on the seam between two tiles (as the arcade's) is exact.
  * - optional level fields `wallColor`, `dotColor`, `gateColor` ("#rrggbb"), and `background`.
  *
- * The walls, dots, energizers, tunnels, no-up tiles, the player's spawn and the scatter targets
- * are free. The enemy house (its door, its inside, the enemies' seats) and the fruit's spot are
- * not yet: the simulation follows the arcade's house logic at fixed places (the door on the seam
- * of columns 13 and 14 at row 14, the seats on row 17, the fruit on row 20), so a level must keep
- * them there, and is refused (with the reason) otherwise.
+ * Everything is the level's to place: walls, dots, energizers, tunnels, no-up tiles, the spawns,
+ * the scatter targets, the enemy house and the fruit's spot. The house is its gate and
+ * enemy_house cells with the enemies waiting in it, and must follow the rules the arcade's house
+ * logic needs (enemyHouse.ts: a two-cell door with open maze above it, the seats on one row below
+ * it, room inside to bob and to reach the door); Blinky starts outside, the other three inside.
+ * The fruit stands on the seam of two corridor tiles. A level that breaks a rule is refused, with
+ * every reason.
  */
 import {
   type LevelAsset,
@@ -29,6 +31,14 @@ import type { Direction, DualTileCoord, EnemyType, MazeData, TileCoord, TileType
 import { MAZE_COLS, MAZE_ROWS, TILE_SIZE } from "./constants";
 import { getMazeData, seamPx } from "./mazes";
 import { deriveIntersections, validateMaze } from "./mazeAnalysis";
+import { ARCADE_HUD, HUD_ANCHORS, HUD_ENTITIES, hudOf } from "./hudAnchors";
+import {
+  COLLECTIBLES_LAYER,
+  COLLISION_LAYER,
+  type DrawLayers,
+  ENTITY_LAYER,
+  defaultDrawLayers,
+} from "./drawLayers";
 
 /** What the game needs in a level (also its gs2d.json `requires.level`). */
 export const LEVEL_REQUIREMENTS = {
@@ -36,8 +46,15 @@ export const LEVEL_REQUIREMENTS = {
     collision: ["wall", "gate", "enemy_house", "tunnel", "no_up"],
     collectibles: ["dot", "energizer"],
   },
-  entities: ["Player", "Enemy", "Fruit", "ScatterTarget"],
-} as const;
+  /** The four the game needs, then the optional HUD anchors (one type each, hudAnchors.ts). */
+  entities: [
+    "Player",
+    "Enemy",
+    "Fruit",
+    "ScatterTarget",
+    ...HUD_ANCHORS.map((name) => HUD_ENTITIES[name].type),
+  ],
+};
 
 /** The classic maze's id, for the built-in maze and its reference level file. */
 export const CLASSIC_LEVEL_ID = "classic";
@@ -62,6 +79,22 @@ const tileCenter = (t: TileCoord) => ({
 const valuesOf = (names: readonly string[]) =>
   Object.fromEntries(names.map((name, i) => [name, i + 1]));
 
+/** A maze's draw order as a level writes it: every layer the level has, back to front. */
+function drawLayersOfMaze(maze: MazeData): string[] {
+  const layers = maze.drawLayers ?? defaultDrawLayers();
+  // The grids, the scatter targets' layer, and every part's
+  const used = new Set([
+    COLLISION_LAYER,
+    COLLECTIBLES_LAYER,
+    ENTITY_LAYER,
+    ...Object.values(layers.parts),
+  ]);
+  return [
+    ...layers.order.filter((l) => used.has(l)),
+    ...[...used].filter((l) => !layers.order.includes(l)),
+  ];
+}
+
 /** A maze as a level in the Studio's contract (the classic one: its reference file). */
 export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAsset {
   const collisionValues = valuesOf(LEVEL_REQUIREMENTS.grids.collision);
@@ -83,37 +116,65 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     type: string,
     entityId: string,
     at: { x: number; y: number },
-    fields?: LevelEntity["fields"]
+    fields?: LevelEntity["fields"],
+    size = { width: 16, height: 16 },
+    layer = ENTITY_LAYER
   ): LevelEntity => ({
     type,
     id: entityId,
-    layer: "entities",
+    layer,
     x: at.x,
     y: at.y,
-    width: 16,
-    height: 16,
+    ...size,
     ...(fields ? { fields } : {}),
   });
+  const hud = hudOf(maze);
+  const { parts } = maze.drawLayers ?? defaultDrawLayers();
   const entities: LevelEntity[] = [
-    entity("Player", "player", seam(maze.playerSpawn.candidates), { dir: maze.playerSpawn.dir }),
-    ...ENEMIES.map((type) =>
-      entity("Enemy", type.toLowerCase(), seam(maze.enemySpawns[type].candidates), {
-        name: type,
-        inHouse: maze.enemySpawns[type].inHouse,
-        dir: maze.enemySpawns[type].initialDir,
-      })
+    entity(
+      "Player",
+      "player",
+      seam(maze.playerSpawn.candidates),
+      { dir: maze.playerSpawn.dir },
+      undefined,
+      parts.player
     ),
-    entity("Fruit", "fruit", seam(maze.fruitSpawn!.candidates!)),
+    ...ENEMIES.map((type) =>
+      entity(
+        "Enemy",
+        type.toLowerCase(),
+        seam(maze.enemySpawns[type].candidates),
+        {
+          name: type,
+          inHouse: maze.enemySpawns[type].inHouse,
+          dir: maze.enemySpawns[type].initialDir,
+        },
+        undefined,
+        parts[type]
+      )
+    ),
+    entity("Fruit", "fruit", seam(maze.fruitSpawn!.candidates!), undefined, undefined, parts.fruit),
     ...ENEMIES.map((type) =>
       entity(
         "ScatterTarget",
         `${type.toLowerCase()}-corner`,
         tileCenter(maze.scatterTargets[type]),
-        {
-          name: type,
-        }
+        { name: type },
+        { width: TILE_SIZE, height: TILE_SIZE } // a target is one cell
       )
     ),
+    ...HUD_ANCHORS.map((name) => {
+      const { type, cells, tall } = HUD_ENTITIES[name];
+      const at = hud[name];
+      return entity(
+        type,
+        name,
+        { x: at.x, y: at.y },
+        undefined,
+        { width: cells * TILE_SIZE, height: (tall ? 2 : 1) * TILE_SIZE },
+        parts[name]
+      );
+    }),
   ];
   return {
     version: 1,
@@ -128,6 +189,8 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
       collision: { values: collisionValues, cells: collision },
       collectibles: { values: collectibleValues, cells: collectibles },
     },
+    // Back to front: the maze, what is to eat, the actors and markers, the HUD over them
+    drawOrder: drawLayersOfMaze(maze),
     entities,
     fields: { wallColor: maze.wallColor, dotColor: maze.dotColor, gateColor: maze.gateColor },
   };
@@ -255,41 +318,30 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
   const enemies = byName("Enemy");
   const corners = byName("ScatterTarget");
 
-  // The house and the fruit stay where the arcade's logic has them (see the header)
-  const fixedHouse =
-    "The enemy house and the fruit's spot can't move yet (the arcade's house logic is at fixed places)";
-  for (let row = 0; row < MAZE_ROWS; row++) {
-    for (let col = 0; col < MAZE_COLS; col++) {
-      const want = classic.tiles[row][col];
-      const have = tiles[row][col];
-      if (
-        (want === "GATE" || want === "ENEMY_HOUSE" || have === "GATE" || have === "ENEMY_HOUSE") &&
-        want !== have
-      ) {
-        errors.push(`${fixedHouse}: cell (${col}, ${row}) must be ${COLLISION[want] ?? "empty"}.`);
-      }
-    }
-  }
+  // The enemies: each on a seam; Blinky starts outside, the other three wait in the house (the
+  // arcade's release rules count on it). Where the house is comes from its cells and these seats
+  // (enemyHouse.ts), and is checked with the rest of the maze below
+  const enemySpawns = {} as MazeData["enemySpawns"];
   for (const type of ENEMIES) {
     const e = enemies[type];
-    const want = seam(classic.enemySpawns[type].candidates);
-    if (e && (e.x !== want.x || e.y !== want.y)) {
-      errors.push(`${fixedHouse}: ${type} must start at (${want.x}, ${want.y}).`);
-    }
-    if (
-      e &&
-      e.fields?.inHouse !== undefined &&
-      e.fields.inHouse !== classic.enemySpawns[type].inHouse
-    ) {
+    if (!e) continue;
+    const pair = seamPair(e);
+    const inHouse = type !== "BLINKY";
+    if (e.fields?.inHouse !== undefined && e.fields.inHouse !== inHouse) {
       errors.push(
-        `${fixedHouse}: ${type} ${classic.enemySpawns[type].inHouse ? "starts" : "doesn't start"} in the house.`
+        `${type} ${inHouse ? "must start in" : "must start outside"} the enemy house: on the arcade, Blinky starts outside and Pinky, Inky and Clyde wait inside, and their release rules count on it.`
       );
     }
+    if (!pair) continue;
+    enemySpawns[type] = {
+      x: pair[0].col,
+      y: pair[0].row,
+      inHouse,
+      initialDir: dirOf(e, classic.enemySpawns[type].initialDir),
+      candidates: pair,
+    };
   }
-  const fruitAt = seam(classic.fruitSpawn!.candidates!);
-  if (fruit && (fruit.x !== fruitAt.x || fruit.y !== fruitAt.y)) {
-    errors.push(`${fixedHouse}: the Fruit must be at (${fruitAt.x}, ${fruitAt.y}).`);
-  }
+  const fruitPair = fruit ? seamPair(fruit) : null;
 
   const playerPair = player ? seamPair(player) : null;
   const scatterTargets = {} as Record<EnemyType, TileCoord>;
@@ -305,7 +357,44 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     }
     scatterTargets[type] = { col, row };
   }
-  if (errors.length > 0 || !player || !playerPair) return { errors };
+  // The screen's texts and HUD: where the level puts them, else the arcade's places
+  const hud = structuredClone(ARCADE_HUD);
+  for (const name of HUD_ANCHORS) {
+    const { type } = HUD_ENTITIES[name];
+    const list = ofType(type);
+    if (list.length > 1) errors.push(`The level has ${list.length} ${type}; one at most.`);
+    const at = list[0];
+    if (!at) continue;
+    const width = MAZE_COLS * TILE_SIZE;
+    const height = MAZE_ROWS * TILE_SIZE;
+    if (at.x < 0 || at.x > width || at.y < 0 || at.y > height) {
+      errors.push(`${type} must be on the level (it is at (${at.x}, ${at.y})).`);
+    }
+    hud[name] = { ...hud[name], x: at.x, y: at.y };
+  }
+
+  // What is drawn on which layer, in the level's drawOrder (else the game's: the grids, the
+  // actors' layers, then the HUD's)
+  const drawLayers: DrawLayers = defaultDrawLayers();
+  if (player) drawLayers.parts.player = player.layer;
+  if (fruit) drawLayers.parts.fruit = fruit.layer;
+  for (const type of ENEMIES) if (enemies[type]) drawLayers.parts[type] = enemies[type].layer;
+  for (const name of HUD_ANCHORS) {
+    const at = ofType(HUD_ENTITIES[name].type)[0];
+    if (at) drawLayers.parts[name] = at.layer;
+  }
+  drawLayers.order = level.drawOrder
+    ? [...level.drawOrder]
+    : [
+        ...new Set([
+          COLLISION_LAYER,
+          COLLECTIBLES_LAYER,
+          ...(["player", "fruit", ...ENEMIES] as const).map((p) => drawLayers.parts[p]),
+          ...HUD_ANCHORS.map((n) => drawLayers.parts[n]),
+        ]),
+      ];
+
+  if (errors.length > 0 || !player || !playerPair || !fruitPair) return { errors };
 
   // Tunnels: the rows whose tunnel cells reach both edges
   const tunnels: MazeData["tunnels"] = [];
@@ -328,18 +417,13 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
       dir: dirOf(player, "LEFT"),
       candidates: playerPair,
     },
-    enemySpawns: Object.fromEntries(
-      ENEMIES.map((type) => [
-        type,
-        {
-          ...classic.enemySpawns[type],
-          initialDir: dirOf(enemies[type]!, classic.enemySpawns[type].initialDir),
-        },
-      ])
-    ) as MazeData["enemySpawns"],
+    enemySpawns,
+    fruitSpawn: { candidates: fruitPair },
     scatterTargets,
     tunnels,
     specialNoUpTiles,
+    hud,
+    drawLayers,
     bgColor: level.background ?? classic.bgColor,
     wallColor: color("wallColor", classic.wallColor),
     dotColor: color("dotColor", classic.dotColor),

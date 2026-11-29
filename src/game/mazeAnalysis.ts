@@ -1,4 +1,5 @@
 import type { MazeData, TileCoord, TileType } from "../types";
+import { analyzeHouse } from "./enemyHouse";
 
 /**
  * What can be worked out from a maze's tiles alone (plan A4): its corridors, its intersections,
@@ -118,13 +119,28 @@ export function validateMaze(maze: MazeData): string[] {
     }
   }
 
-  const gates: TileCoord[] = [];
-  maze.tiles.forEach((r, row) =>
-    r.forEach((tile, col) => tile === "GATE" && gates.push({ col, row }))
-  );
-  if (gates.length === 0) problems.push("no enemy house door");
-  else if (!gates.some((g) => corridors.has(key(g.col, g.row - 1)))) {
+  // The enemy house: its door, doorstep, seats and inside (see enemyHouse.ts)
+  const { house, problems: houseProblems } = analyzeHouse(maze);
+  problems.push(...houseProblems);
+  if (house && !house.doorstep.every((c) => corridors.has(key(c.col, c.row)))) {
     problems.push("the enemy house door is not reachable from a corridor");
+  }
+  for (const [type, s] of Object.entries(maze.enemySpawns)) {
+    if (s.inHouse) continue;
+    for (const c of s.candidates) {
+      if (!corridors.has(key(c.col, c.row))) {
+        problems.push(
+          `${type} starts outside the house, so its spawn (${c.col}, ${c.row}) must be a corridor`
+        );
+      }
+    }
+  }
+
+  // The fruit: on the seam of two tiles the player can reach, so it can be eaten
+  for (const c of maze.fruitSpawn?.candidates ?? []) {
+    if (!corridors.has(key(c.col, c.row))) {
+      problems.push(`the fruit spot (${c.col}, ${c.row}) must be a corridor the player can reach`);
+    }
   }
 
   for (const c of maze.playerSpawn.candidates) {

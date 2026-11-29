@@ -1,3 +1,5 @@
+import type { HudAnchor, HudAnchorName } from "../game/hudAnchors";
+import type { DrawLayers } from "../game/drawLayers";
 export type EnemyType = "BLINKY" | "PINKY" | "INKY" | "CLYDE";
 
 /** What an enemy is doing, as shown to players and tools. Derived from EnemyLocation, frightened and the wave. */
@@ -74,7 +76,6 @@ export interface MazeData {
       initialDir: Direction;
       /** The two tiles the enemy starts between (it stands on their seam). */
       candidates: DualTileCoord;
-      respawnSlot: DualTileCoord;
     }
   >;
   fruitSpawn?: {
@@ -88,6 +89,10 @@ export interface MazeData {
   gateColor: string;
   specialNoUpTiles?: TileCoord[];
   intersections?: TileCoord[];
+  /** Where the screen's texts and HUD go (hudAnchors.ts); absent, the arcade's places. */
+  hud?: Partial<Record<HudAnchorName, HudAnchor>>;
+  /** Which level layer each drawn part is on, and their order (drawLayers.ts); absent, the game's. */
+  drawLayers?: DrawLayers;
 }
 
 export interface PlayerState {

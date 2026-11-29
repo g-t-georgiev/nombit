@@ -14,6 +14,9 @@ import {
   RENDER_TILE_SIZE as TILE_SIZE,
 } from "./constants";
 import { renderDebugOverlay } from "./debugOverlay";
+import { HUD_ANCHORS, type HudAnchorName, hudOf } from "./hudAnchors";
+import { type DrawPart, drawLayersOf, drawPasses } from "./drawLayers";
+import type { EnemyType } from "../types";
 import { renderArcadeHud } from "./arcadeHud";
 import type { Cabinet } from "./cabinet/Cabinet";
 
@@ -22,12 +25,6 @@ const px = (simPx: number) => simPx * RENDER_SCALE;
 
 /** An energizer's radius in canvas pixels: nearly its whole tile. */
 const ENERGIZER_RADIUS = 7;
-
-/**
- * "PLAYER ONE" (or "PLAYER TWO") sits on the row above the enemy house, where Blinky starts: it
- * names whose turn starts, and in a two-player game whose game is over.
- */
-const PLAYER_ONE_Y = 14 * TILE_SIZE;
 
 export default class GameRenderer {
   private ctx: CanvasRenderingContext2D;
@@ -93,49 +90,43 @@ export default class GameRenderer {
       return;
     }
 
-    // Render Maze Walls, Dots, and Gates
-    this.renderMaze(engine);
-
-    // Practice overlays: the saved pattern and the first-death heatmap (Phase 5)
-    this.practice?.render(ctx, engine, px);
-
-    // Render Fruit / Treats
-    renderFruit(ctx, engine);
-
-    // The Learn overlays: enemy targets and paths
-    renderPlayerOverlay(ctx, engine);
-
-    // Render Enemies
-    renderEnemies(ctx, engine);
-
-    // Render the player / Hero
-    renderPlayer(ctx, engine);
-
-    // Arcade score and status texts in the maze's blank rows (T13)
-    // The demo: the score stays 00 and the bottom row shows the credits, as on the original
-    const cabinet = this.cabinet;
-    if (cabinet?.inDemo) {
-      renderArcadeHud(ctx, engine, {
-        credits: cabinet.creditText,
-        demo: { highScore: cabinet.shownHighScore },
-        twoUp: true,
-      });
-    } else {
-      // A two-player game: both scores, and the label of whoever is playing blinks
-      const scores = cabinet?.scores;
-      renderArcadeHud(ctx, engine, {
-        players: scores && cabinet ? { current: cabinet.currentPlayer, scores } : undefined,
-      });
+    // The level's layers, back to front (its drawOrder; drawLayers.ts): the walls, the dots, the
+    // actors, the HUD, each drawn when its layer comes. On the arcade's maze: the walls, the dots,
+    // the actors, then the HUD over them
+    const enemyTypes = Object.keys(engine.enemies) as EnemyType[];
+    let actorsBegun = false;
+    let learnDrawn = false;
+    for (const pass of drawPasses(drawLayersOf(engine.maze))) {
+      if (pass.has("walls")) this.renderWalls(engine);
+      if (pass.has("dots")) this.renderDots(engine);
+      const enemies = new Set(enemyTypes.filter((t) => pass.has(t)));
+      const actors = pass.has("fruit") || pass.has("player") || enemies.size > 0;
+      if (actors && !actorsBegun) {
+        // Practice overlays (the saved pattern, the first-death heatmap; Phase 5) under the actors
+        this.practice?.render(ctx, engine, px);
+        actorsBegun = true;
+      }
+      if (pass.has("fruit")) renderFruit(ctx, engine);
+      // The Learn overlays (enemy targets and paths) under the enemies, over the fruit
+      if (enemies.size > 0 && !learnDrawn) {
+        renderPlayerOverlay(ctx, engine);
+        learnDrawn = true;
+      }
+      if (enemies.size > 0) renderEnemies(ctx, engine, enemies);
+      if (pass.has("player")) {
+        renderPlayer(ctx, engine);
+        // The points an eaten enemy or fruit is worth, over the actors
+        this.popups?.render(ctx, px);
+      }
+      const anchors = new Set(HUD_ANCHORS.filter((n) => pass.has(n as DrawPart)));
+      if (anchors.size > 0) {
+        this.renderHud(engine, anchors);
+        this.renderStateBanners(engine, anchors);
+      }
     }
 
-    // Debug overlay layers (F1, dev builds; plan T1-T3)
+    // Debug overlay layers (F1, dev builds; plan T1-T3), over everything
     if (engine.settings.debugOverlay) renderDebugOverlay(ctx, engine, this.latency?.stats ?? null);
-
-    // Render Floating Score Popups
-    this.popups?.render(ctx, px);
-
-    // Render State Messages ("READY!", "GAME OVER", "LEVEL CLEAR")
-    this.renderStateBanners(engine);
 
     // Render CRT Scanlines if enabled
     if (crtFilter) {
@@ -191,11 +182,40 @@ export default class GameRenderer {
     return canvas;
   }
 
-  private renderMaze(engine: GameEngine) {
-    const ctx = this.ctx;
+  /**
+   * The arcade score and status texts (T13) for the anchors on this layer. In the demo the score
+   * stays 00 and the bottom row shows the credits, as on the original; in a two-player game both
+   * scores show and the playing player's label blinks.
+   */
+  private renderHud(engine: GameEngine, only: ReadonlySet<HudAnchorName>) {
+    const cabinet = this.cabinet;
+    if (cabinet?.inDemo) {
+      renderArcadeHud(this.ctx, engine, {
+        credits: cabinet.creditText,
+        demo: { highScore: cabinet.shownHighScore },
+        twoUp: true,
+        only,
+      });
+      return;
+    }
+    const scores = cabinet?.scores;
+    renderArcadeHud(this.ctx, engine, {
+      players: scores && cabinet ? { current: cabinet.currentPlayer, scores } : undefined,
+      only,
+    });
+  }
+
+  /** The walls and the gate (the collision grid). */
+  private renderWalls(engine: GameEngine) {
     const maze = engine.maze;
     const wallColor = mazeFlashWallColor(engine) ?? maze.wallColor;
-    ctx.drawImage(this.wallLayer(maze, wallColor), 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    this.ctx.drawImage(this.wallLayer(maze, wallColor), 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+
+  /** The dots and energizers (the collectibles grid). */
+  private renderDots(engine: GameEngine) {
+    const ctx = this.ctx;
+    const maze = engine.maze;
 
     for (let r = 0; r < maze.height; r++) {
       for (let c = 0; c < maze.width; c++) {
@@ -221,14 +241,21 @@ export default class GameRenderer {
     }
   }
 
-  private renderStateBanners(engine: GameEngine) {
+  /** The board's messages; `only`: just the anchors on the layer being drawn. */
+  private renderStateBanners(engine: GameEngine, only?: ReadonlySet<HudAnchorName>) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const centerX = CANVAS_WIDTH / 2;
-    const centerY = 20 * TILE_SIZE;
+    // Where the level puts them (its HudAnchor entities; the arcade's places by default:
+    // "READY!" and "GAME OVER" under the house, "PLAYER ONE" where Blinky starts)
+    const hud = hudOf(engine.maze);
+    const say = (text: string, name: HudAnchorName) => {
+      if (only && !only.has(name)) return;
+      const at = hud[name];
+      ctx.textAlign = at.align;
+      ctx.fillText(text, px(at.x), px(at.y));
+    };
 
     // The attract loop's demo: READY! as a game starts, then "DEMO PLAY" in its place to the end
     // (the original shows "GAME OVER" there all along; this one says what it is)
@@ -236,7 +263,7 @@ export default class GameRenderer {
       ctx.font = arcadeFont(16);
       const ready = engine.playState === "READY";
       ctx.fillStyle = ready ? "#ffff00" : "#ff0000";
-      ctx.fillText(ready ? "READY!" : "DEMO PLAY", centerX, centerY);
+      say(ready ? "READY!" : "DEMO PLAY", "message");
       ctx.restore();
       return;
     }
@@ -245,32 +272,31 @@ export default class GameRenderer {
     if (engine.watchingReplay) {
       ctx.font = arcadeFont(12);
       ctx.fillStyle = "#ff3b3b";
-      ctx.fillText("● REPLAY", CANVAS_WIDTH / 2, 35 * TILE_SIZE);
+      say("● REPLAY", "replay");
     }
 
     if (engine.playState === "READY") {
       ctx.font = arcadeFont(16);
-      // A new game (or turn) first shows "PLAYER ONE" (or TWO) where Blinky starts, before the
-      // actors appear
+      // A new game (or turn) first shows "PLAYER ONE" (or TWO), before the actors appear
       if (engine.phase === "PLAYER_ONE") {
         ctx.fillStyle = "#00ffff";
-        ctx.fillText(this.cabinet?.playerLabel ?? "PLAYER ONE", centerX, PLAYER_ONE_Y);
+        say(this.cabinet?.playerLabel ?? "PLAYER ONE", "playerLabel");
       }
       ctx.fillStyle = "#ffff00";
-      ctx.fillText("READY!", centerX, centerY);
+      say("READY!", "message");
     } else if (engine.playState === "GAME_OVER") {
       ctx.font = arcadeFont(16);
       // Two players: whose game is over
       if (this.cabinet?.players === 2) {
         ctx.fillStyle = "#00ffff";
-        ctx.fillText(this.cabinet.playerLabel, centerX, PLAYER_ONE_Y);
+        say(this.cabinet.playerLabel, "playerLabel");
       }
       ctx.fillStyle = "#ff0000";
-      ctx.fillText("GAME OVER", centerX, centerY);
+      say("GAME OVER", "message");
     } else if (engine.playState === "LEVEL_CLEAR") {
       ctx.font = arcadeFont(16);
       ctx.fillStyle = "#00ff88";
-      ctx.fillText("LEVEL CLEARED!", centerX, centerY);
+      say("LEVEL CLEARED!", "message");
     }
 
     ctx.restore();

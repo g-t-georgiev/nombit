@@ -1,4 +1,5 @@
 import type GameEngine from "../game/GameEngine";
+import { houseOf } from "../game/enemyHouse";
 import { TILE_SIZE } from "../game/constants";
 
 export interface DiagnosticRule {
@@ -63,7 +64,7 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
       id: "RULE_EATEN_DESCENT_SEAM_ALIGNMENT",
       name: "Eaten Eyes Door Seam Alignment",
       description:
-        "Eaten eyes descending through the door must align with the door seam between cols 13 and 14 (x = 14 tiles)",
+        "Eaten eyes descending through the door must align with the door's seam (between cols 13 and 14 on the arcade)",
       enabled: true,
       passes: 0,
       failures: 0,
@@ -71,7 +72,7 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
         for (const type of Object.keys(engine.enemies) as Array<keyof typeof engine.enemies>) {
           const g = engine.enemies[type];
           if (g.mode === "EATEN" && g.enteringHousePhase === "DESCENDING_DOOR") {
-            const seamX = 14 * TILE_SIZE;
+            const seamX = houseOf(engine.maze).doorX;
             if (Math.abs(g.x - seamX) > 1) {
               return {
                 pass: false,

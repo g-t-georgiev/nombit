@@ -9,6 +9,9 @@ import {
 } from "../../src/game/arcadeHud";
 import { FRUIT_CATALOG, type FruitName, RENDER_TILE_SIZE as T } from "../../src/game/constants";
 import { CLIP, skin } from "../../src/assets/skin";
+import { ARCADE_HUD, HUD_ANCHORS, HUD_ENTITIES } from "../../src/game/hudAnchors";
+import { levelFromMaze, mazeFromLevel } from "../../src/game/levels";
+import { getMazeData } from "../../src/game/mazes";
 
 /** A skin where each icon is its own 1-pixel sprite, so a draw names what it drew. */
 const ICONS = [CLIP.life, ...(Object.keys(FRUIT_CATALOG) as FruitName[]).map(CLIP.fruit)];
@@ -157,7 +160,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     renderArcadeHud(r.ctx, engine);
     const fruit = r.fruit().filter((t) => t.row === 35 || t.row === 34);
     const cols = fruit.map((t) => t.col);
-    expect(Math.max(...cols)).toBe(HUD_LAYOUT.fruitEndCol + 1); // centered on the 2-tile icon
+    expect(Math.max(...cols)).toBe(25); // centered on the 2-tile icon left of the anchor (x 208)
     expect(cols).toEqual([25, 23, 21]);
     // Left to right on screen: the newest first, as on footage of the original
     const leftToRight = [...fruit].sort((a, b) => a.col - b.col).map((t) => t.name);
@@ -184,5 +187,59 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     expect(r.lives()).toBe(0); // no life icons
     expect(r.fruit()).toHaveLength(0);
     expect(r.row(0)).toBe("...1UP...HIGH SCORE.........");
+  });
+});
+
+describe("The level lays out the HUD (its anchor entities)", () => {
+  it("a level's anchors move the texts and icons; the ones it leaves out stay where the arcade has them", () => {
+    const level = levelFromMaze(getMazeData(), "moved", "Moved");
+    const anchor = (type: string) => level.entities!.find((e) => e.type === type)!;
+    anchor("HighScoreLabel").x = 12 * 8; // HIGH SCORE three tiles further right
+    anchor("OneUpScore").y = 35 * 8 + 4; // player one's score down to the bottom row
+    level.entities = level.entities!.filter((e) => e.type !== "OneUpLabel"); // left out
+    const { maze, errors } = mazeFromLevel(level);
+    expect(errors).toBeUndefined();
+    expect(maze!.hud!.oneUpLabel).toEqual(ARCADE_HUD.oneUpLabel);
+
+    const engine = new GameEngine(0);
+    engine.maze = maze!;
+    engine.score = 1230;
+    const r = recordingContext();
+    renderArcadeHud(r.ctx, engine);
+    expect(r.row(0)).toBe("...1UP......HIGH SCORE......");
+    expect(r.row(1)).toBe("...............00..........."); // the high score stays
+    expect(r.row(35)).toBe("...1230....................."); // player one's score, moved
+  });
+
+  it("the game's preset carries every anchor, one entity type each, at the arcade's places", () => {
+    const level = levelFromMaze(getMazeData(), "classic", "Classic");
+    for (const name of HUD_ANCHORS) {
+      const list = level.entities!.filter((e) => e.type === HUD_ENTITIES[name].type);
+      expect(list).toHaveLength(1);
+      expect(list[0].layer).toBe("hud"); // its own layer, above the actors
+      expect({ x: list[0].x, y: list[0].y }).toEqual({
+        x: ARCADE_HUD[name].x,
+        y: ARCADE_HUD[name].y,
+      });
+    }
+  });
+
+  it("the actors and markers stay on the entities layer", () => {
+    const level = levelFromMaze(getMazeData(), "classic", "Classic");
+    const others = level.entities!.filter(
+      (e) => !HUD_ANCHORS.some((n) => HUD_ENTITIES[n].type === e.type)
+    );
+    expect(others).toHaveLength(10);
+    expect(new Set(others.map((e) => e.layer))).toEqual(new Set(["entities"]));
+  });
+
+  it("refuses two anchors of one type, or one off the level", () => {
+    const level = levelFromMaze(getMazeData(), "bad", "Bad");
+    const message = level.entities!.find((e) => e.type === "Message")!;
+    level.entities!.push({ ...message, id: "message-2" });
+    level.entities!.find((e) => e.type === "Replay")!.x = 500;
+    const errors = mazeFromLevel(level).errors!.join(" ");
+    expect(errors).toMatch(/The level has 2 Message; one at most/);
+    expect(errors).toMatch(/Replay must be on the level \(it is at \(500, /);
   });
 });

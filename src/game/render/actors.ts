@@ -52,7 +52,12 @@ export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) 
   drawClip(ctx, CLIP.playerMove(p.dir), { mouth: mouthShown(engine) }, x, y);
 }
 
-export function renderEnemies(ctx: CanvasRenderingContext2D, engine: GameEngine) {
+export function renderEnemies(
+  ctx: CanvasRenderingContext2D,
+  engine: GameEngine,
+  /** Just these enemies (the ones on the layer being drawn); absent, all four. */
+  only?: ReadonlySet<string>
+) {
   if (!engine.enemiesVisible) return;
   const { eatenEnemy, eatenPoints } = engine.sequencer.state;
   const time = { frame: engine.lifeFrame };
@@ -61,15 +66,14 @@ export function renderEnemies(ctx: CanvasRenderingContext2D, engine: GameEngine)
   const steadyEnding = engine.settings.reducedFlash && frightenedEnding(engine);
 
   (Object.keys(engine.enemies) as EnemyType[]).forEach((type) => {
+    if (only && !only.has(type)) return;
     const g = engine.enemies[type];
     const x = px(g.x);
     const y = px(g.y);
 
-    // While the action is paused after eating an enemy, its score shows in its place
-    if (type === eatenEnemy) {
-      drawPoints(ctx, eatenPoints, x, y);
-      return;
-    }
+    // While the action is paused after eating an enemy, its score shows in its place (below,
+    // over the others)
+    if (type === eatenEnemy) return;
     if (g.mode === "EATEN") {
       drawClip(ctx, CLIP.enemyEyes(g.dir), time, x, y);
       return;
@@ -88,6 +92,15 @@ export function renderEnemies(ctx: CanvasRenderingContext2D, engine: GameEngine)
     }
     drawClip(ctx, CLIP.enemyMove(type, g.dir), time, x, y, { variant });
   });
+
+  // The eaten enemy's score goes over the other enemies: two can reach the player on one tile in
+  // the same frame (the attract demo's Blinky and Inky do). One is eaten per frame, so the other
+  // waits frozen on that tile, still blue, through the pause, and is eaten on the frame after it
+  // (the next score up). Drawn under that enemy, the first score was hidden.
+  if (eatenEnemy && (!only || only.has(eatenEnemy))) {
+    const g = engine.enemies[eatenEnemy];
+    drawPoints(ctx, eatenPoints, px(g.x), px(g.y));
+  }
 }
 
 /** Points where something was eaten: the skin's `score.<points>` sprite, else the number. */

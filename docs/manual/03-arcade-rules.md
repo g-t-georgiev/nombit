@@ -271,7 +271,7 @@ clear it is a closed circle (all seen on footage of the original).
 | Fruit                  | by level, below      |
 
 - **Lives.** 3 per game; one extra at 10,000 points.
-- **Fruit** appears below the enemy house after the 70th and the 170th dot of a level, and stays
+- **Fruit** appears below the enemy house (on a level from the Studio, on its fruit spot) after the 70th and the 170th dot of a level, and stays
   9 to 10 seconds (the exact time comes from the game's random stream; Dossier, "The Basics").
   A fruit still showing when the player dies stays on the board through the death, its time still
   running (so it can run out partway), and goes when the death is over; it doesn't come back

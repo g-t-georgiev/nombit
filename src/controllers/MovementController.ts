@@ -4,12 +4,6 @@ import type { EnemyAiController } from "./EnemyAiController";
 import type { Direction, MazeData } from "../types";
 import { TILE_SIZE } from "../game/constants";
 
-/** The house door: the seam between columns 13 and 14. */
-const HOUSE_DOOR_X = 14 * TILE_SIZE;
-/** Centerline of the house interior (row 17). */
-export const HOUSE_CENTER_Y = 17 * TILE_SIZE + TILE_SIZE / 2;
-/** Centerline of the row just outside the door (row 14), where enemies appear when leaving. */
-export const HOUSE_EXIT_Y = 14 * TILE_SIZE + TILE_SIZE / 2;
 /**
  * How far waiting enemies bob above and below the house centerline: 8 px from top to bottom, as on
  * footage of the original.
@@ -22,7 +16,7 @@ import {
   isTileWalkableForEnemy,
 } from "../game/enemyAiUtils";
 import { getPixelStepsThisFrame } from "../game/speedMasks";
-import { houseSlotX } from "../game/mazes";
+import { houseOf } from "../game/enemyHouse";
 
 /** Everything an enemy's move needs besides the enemy itself. */
 interface EnemyMoveContext {
@@ -84,10 +78,11 @@ export class MovementController {
 
     // Eaten house descent logic
     const isDescendingHouse = enemy.enteringHousePhase && enemy.enteringHousePhase !== "NONE";
+    const { doorstep } = houseOf(maze);
     const atDoorstep =
       enemy.mode === "EATEN" &&
-      enemy.tileCoord.row === 14 &&
-      (enemy.tileCoord.col === 13 || enemy.tileCoord.col === 14);
+      enemy.tileCoord.row === doorstep[0].row &&
+      (enemy.tileCoord.col === doorstep[0].col || enemy.tileCoord.col === doorstep[1].col);
 
     if (isDescendingHouse || atDoorstep) {
       if (!enemy.enteringHousePhase || enemy.enteringHousePhase === "NONE") {
@@ -98,7 +93,7 @@ export class MovementController {
       enemy.speed = steps;
 
       if (steps > 0) {
-        this.handleEatenDescent(enemy, steps);
+        this.handleEatenDescent(enemy, steps, maze);
       }
       return;
     }
@@ -186,38 +181,42 @@ export class MovementController {
     enemy: Enemy,
     lifeFrame: number,
     speedPct: number,
-    turboMultiplier: number
+    turboMultiplier: number,
+    maze: MazeData
   ): void {
     const steps = getPixelStepsThisFrame(lifeFrame, speedPct, turboMultiplier);
     enemy.speed = steps;
+    const house = houseOf(maze);
+    const seatY = house.seatY;
+    const doorX = house.doorX;
 
     for (let step = 0; step < steps && enemy.inHouse; step++) {
       if (enemy.location === "HOUSE") {
         if (enemy.dir !== "UP" && enemy.dir !== "DOWN") enemy.dir = "UP";
-        if (enemy.y <= HOUSE_CENTER_Y - HOUSE_BOB) enemy.dir = "DOWN";
-        else if (enemy.y >= HOUSE_CENTER_Y + HOUSE_BOB) enemy.dir = "UP";
+        if (enemy.y <= seatY - HOUSE_BOB) enemy.dir = "DOWN";
+        else if (enemy.y >= seatY + HOUSE_BOB) enemy.dir = "UP";
         enemy.y += enemy.dir === "UP" ? -1 : 1;
         continue;
       }
 
       // LEAVING
-      if (enemy.y !== HOUSE_CENTER_Y && enemy.x !== HOUSE_DOOR_X) {
-        enemy.dir = enemy.y < HOUSE_CENTER_Y ? "DOWN" : "UP";
-        enemy.y += Math.sign(HOUSE_CENTER_Y - enemy.y);
-      } else if (enemy.x !== HOUSE_DOOR_X) {
-        enemy.dir = enemy.x < HOUSE_DOOR_X ? "RIGHT" : "LEFT";
-        enemy.x += Math.sign(HOUSE_DOOR_X - enemy.x);
+      if (enemy.y !== seatY && enemy.x !== doorX) {
+        enemy.dir = enemy.y < seatY ? "DOWN" : "UP";
+        enemy.y += Math.sign(seatY - enemy.y);
+      } else if (enemy.x !== doorX) {
+        enemy.dir = enemy.x < doorX ? "RIGHT" : "LEFT";
+        enemy.x += Math.sign(doorX - enemy.x);
       } else {
         enemy.dir = "UP";
         enemy.y--;
-        if (enemy.y <= HOUSE_EXIT_Y) this.exitHouse(enemy);
+        if (enemy.y <= house.exitY) this.exitHouse(enemy, house.exitY);
       }
     }
     if (enemy.inHouse) enemy.nextDir = enemy.dir;
   }
 
-  private exitHouse(enemy: Enemy): void {
-    enemy.y = HOUSE_EXIT_Y;
+  private exitHouse(enemy: Enemy, exitY: number): void {
+    enemy.y = exitY;
     enemy.location = "ACTIVE";
     // Always leave to the left. Any latched reversal is kept and obeyed at the next tile.
     enemy.dir = "LEFT";
@@ -229,18 +228,18 @@ export class MovementController {
 
   /**
    * Dedicated arcade routing for disembodied enemy eyes descending into the enemy house:
-   * 1. APPROACH_SEAM: Aligns on doorstep row 14 and glides horizontally to the seam between cols 13 and 14.
-   * 2. DESCENDING_DOOR: Descents vertically DOWN through the door tiles (GATE row 15) down to row 17.
-   * 3. MOVING_TO_SLOT: Navigates horizontally to the enemy's seat inside the house, the same seam
-   *    point it starts on (Blinky takes Pinky's on the 13/14 seam; Inky 11/12; Clyde 15/16).
+   * 1. APPROACH_SEAM: aligns on the doorstep row and glides horizontally to the door's seam.
+   * 2. DESCENDING_DOOR: goes straight down through the door to the seat row.
+   * 3. MOVING_TO_SLOT: moves along the seat row to the enemy's seat, the same seam point it
+   *    starts on (one that starts outside, Blinky, takes the seat under the door). On the arcade:
+   *    the doorstep is row 14, the door the 13/14 seam, the seats row 17 (see enemyHouse.ts).
    */
-  public handleEatenDescent(enemy: Enemy, steps: number): boolean {
-    const seamX = 14 * TILE_SIZE; // Seam between columns 13 and 14
-    const doorstepY = 14 * TILE_SIZE + TILE_SIZE / 2; // Centerline of doorstep row 14
-    const houseLevelY = 17 * TILE_SIZE + TILE_SIZE / 2; // Centerline of house row 17
-
-    // The enemy's seat in the house: the same seam point it starts on (Blinky takes Pinky's)
-    const slotX = houseSlotX(enemy.type);
+  public handleEatenDescent(enemy: Enemy, steps: number, maze: MazeData): boolean {
+    const house = houseOf(maze);
+    const seamX = house.doorX;
+    const doorstepY = house.exitY;
+    const houseLevelY = house.seatY;
+    const slotX = house.seatX[enemy.type];
 
     for (let step = 0; step < steps; step++) {
       if (!enemy.enteringHousePhase || enemy.enteringHousePhase === "NONE") {
@@ -278,7 +277,7 @@ export class MovementController {
         if (enemy.y >= houseLevelY) {
           enemy.y = houseLevelY;
           if (slotX === seamX) {
-            this.reviveEnemyInHouse(enemy);
+            this.reviveEnemyInHouse(enemy, house.seatRow);
             return true;
           } else {
             enemy.enteringHousePhase = "MOVING_TO_SLOT";
@@ -299,7 +298,7 @@ export class MovementController {
         }
 
         if (enemy.x === slotX) {
-          this.reviveEnemyInHouse(enemy);
+          this.reviveEnemyInHouse(enemy, house.seatRow);
           return true;
         }
       }
@@ -307,13 +306,13 @@ export class MovementController {
     return enemy.inHouse;
   }
 
-  private reviveEnemyInHouse(enemy: Enemy): void {
+  private reviveEnemyInHouse(enemy: Enemy, seatRow: number): void {
     enemy.location = "HOUSE";
     enemy.frightened = false;
     enemy.enteringHousePhase = "NONE";
     enemy.dir = "UP";
     enemy.nextDir = "UP";
     enemy.reversalPrimed = false;
-    enemy.lastOccupiedTile = { col: Math.floor(enemy.x / TILE_SIZE), row: 17 };
+    enemy.lastOccupiedTile = { col: Math.floor(enemy.x / TILE_SIZE), row: seatRow };
   }
 }

@@ -1,7 +1,9 @@
 import type { MazeData, TileType } from "../types";
 import { deriveIntersections } from "./mazeAnalysis";
+import { ARCADE_HUD } from "./hudAnchors";
+import { defaultDrawLayers } from "./drawLayers";
 import { DEFAULT_SCATTER_TARGETS, DEFAULT_SPAWN_CANDIDATES, TILE_SIZE } from "./constants";
-import type { DualTileCoord, EnemyType } from "../types";
+import type { DualTileCoord } from "../types";
 
 /**
  * Where an actor stands for a pair of tiles: on the seam between them, on the row centerline
@@ -10,11 +12,6 @@ import type { DualTileCoord, EnemyType } from "../types";
  */
 export function seamPx(pair: DualTileCoord): { x: number; y: number } {
   return { x: pair[1].col * TILE_SIZE, y: pair[0].row * TILE_SIZE + TILE_SIZE / 2 };
-}
-
-/** The x of an enemy's seat in the house when its eyes come home (Blinky uses Pinky's). */
-export function houseSlotX(type: EnemyType): number {
-  return seamPx(DEFAULT_SPAWN_CANDIDATES[type === "BLINKY" ? "PINKY" : type]).x;
 }
 
 /**
@@ -114,7 +111,6 @@ function buildMaze(): MazeData {
         inHouse: false,
         initialDir: "LEFT",
         candidates: DEFAULT_SPAWN_CANDIDATES.BLINKY,
-        respawnSlot: DEFAULT_SPAWN_CANDIDATES.PINKY,
       },
       PINKY: {
         x: 13,
@@ -124,7 +120,6 @@ function buildMaze(): MazeData {
         // (seen on footage of the original.
         initialDir: "DOWN",
         candidates: DEFAULT_SPAWN_CANDIDATES.PINKY,
-        respawnSlot: DEFAULT_SPAWN_CANDIDATES.PINKY,
       },
       INKY: {
         x: 11,
@@ -132,7 +127,6 @@ function buildMaze(): MazeData {
         inHouse: true,
         initialDir: "UP",
         candidates: DEFAULT_SPAWN_CANDIDATES.INKY,
-        respawnSlot: DEFAULT_SPAWN_CANDIDATES.INKY,
       },
       CLYDE: {
         x: 15,
@@ -140,7 +134,6 @@ function buildMaze(): MazeData {
         inHouse: true,
         initialDir: "UP",
         candidates: DEFAULT_SPAWN_CANDIDATES.CLYDE,
-        respawnSlot: DEFAULT_SPAWN_CANDIDATES.CLYDE,
       },
     },
     fruitSpawn: {
@@ -153,6 +146,8 @@ function buildMaze(): MazeData {
       CLYDE: scatterTargets.CLYDE,
     },
     tunnels: [{ y: 17, leftExit: 0, rightExit: 27 }],
+    hud: structuredClone(ARCADE_HUD),
+    drawLayers: defaultDrawLayers(),
     wallColor: "#2121ff", // Iconic arcade blue neon
     dotColor: "#ffb8ae", // Arcade warm peach/yellow dots
     bgColor: "#000000",

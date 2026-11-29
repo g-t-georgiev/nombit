@@ -88,9 +88,10 @@ export function checkCollisions(engine: GameEngine): void {
   if (engine.fruit && engine.fruit.active) {
     const fruitRow = engine.fruit.row;
     const fruitCol = engine.fruit.col;
+    // The fruit stands on the seam of its two tiles (13 and 14 on the arcade)
     const isFruitTile =
       playerTile.row === fruitRow &&
-      (playerTile.col === fruitCol || playerTile.col === 13 || playerTile.col === 14);
+      (playerTile.col === fruitCol || playerTile.col === fruitCol + 1);
 
     if (isFruitTile) {
       engine.addScore(engine.fruit.points);

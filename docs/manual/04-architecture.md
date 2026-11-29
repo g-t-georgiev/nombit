@@ -119,13 +119,67 @@ Mazes made in Game Studio 2D's **Levels** tool are levels in its `level` contrac
   `collectibles` grid (dot, energizer), read by their values' names; entities `Player` (`dir`),
   four `Enemy` (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by
   their pivot in pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
-- **Free:** walls, dots, energizers, tunnels (tunnel cells at both edges of a row), no-up tiles,
-  the player's spawn (on the seam between two tiles, as on the arcade) and the scatter targets.
-- **Fixed for now:** the enemy house (its door, inside and the enemies' seats) and the fruit's
-  spot: the simulation follows the arcade's house logic at fixed places. A level that moves them
-  is refused, with the reason.
-- A level is also checked as any maze is (no dead ends, every dot reachable, the house door
-  reachable); `mazeFromLevel` returns every reason it can't be played.
+- **All of it is the level's:** walls, dots, energizers, tunnels (tunnel cells at both edges of a
+  row), no-up tiles, the spawns (each on the seam between two tiles, as on the arcade), the
+  scatter targets, the enemy house and the fruit's spot.
+- **The enemy house** is read from the maze, not placed by numbers
+  ([enemyHouse.ts](../../src/game/enemyHouse.ts)): the door is the two `gate` cells, the seats
+  are where the enemies waiting inside start. It must follow what the arcade's house logic needs:
+  - the door: two gate cells side by side, with open maze in the two cells above (the doorstep,
+    where enemies come out and where eaten eyes head);
+  - the seats: Pinky, Inky and Clyde wait inside, on one row below the door; Blinky starts
+    outside, and his eyes come home to the seat under the door;
+  - inside (`enemy_house` cells): the way down from the door to the seat row, each seat with the
+    rows just above and below it (a 16 px enemy bobs 4 px), and the seat row from each seat to
+    the door.
+
+  The simulation's house paths and the eyes' targets follow from it. On the built-in maze it is
+  the arcade's: door 13/14 on row 15, doorstep row 14, seats on row 17.
+
+- **The fruit** stands where the `Fruit` entity is: on the seam of two corridor tiles the player
+  can reach (13/14 on row 20 on the arcade), and is eaten from either tile.
+- **The screen's texts and HUD** are placed by the level too, one optional entity type per
+  anchor ([hudAnchors.ts](../../src/game/hudAnchors.ts), agreed with the Studio, whose Levels tool
+  gives each type its box and allows one per level). A type a level leaves out keeps the arcade's
+  place; none is worked out from the house or the fruit. The anchor is the entity's x, y in
+  pixels; how the text lines up on it is fixed per type. Texts are one character per 8 px tile;
+  the icon rows grow from their anchor (lives rightward, fruit leftward, the oldest at the right):
+
+  | Entity type        | Places                                    | Arcade x, y | Lines up on | Cells |
+  | :----------------- | :---------------------------------------- | :---------- | :---------- | ----: |
+  | `OneUpLabel`       | 1UP                                       | 24, 4       | left edge   |     3 |
+  | `HighScoreLabel`   | HIGH SCORE                                | 72, 4       | left edge   |    10 |
+  | `TwoUpLabel`       | 2UP                                       | 176, 4      | left edge   |     3 |
+  | `OneUpScore`       | Player one's score                        | 56, 12      | right edge  |     7 |
+  | `HighScore`        | The high score                            | 136, 12     | right edge  |     7 |
+  | `TwoUpScore`       | Player two's score                        | 208, 12     | right edge  |     7 |
+  | `Paused`           | PAUSED                                    | 168, 4      | left edge   |     6 |
+  | `PausedTwoPlayers` | PAUSED in a two-player game               | 88, 284     | left edge   |     6 |
+  | `Lives`            | The spare lives (2-cell icons)            | 16, 280     | left edge   |    10 |
+  | `FruitRack`        | The recent levels' fruit (2-cell icons)   | 208, 280    | right edge  |    14 |
+  | `Credits`          | FREE PLAY / CREDIT n, outside a game      | 16, 284     | left edge   |     9 |
+  | `PlayerLabel`      | PLAYER ONE / TWO                          | 112, 116    | center      |    10 |
+  | `Message`          | READY!, GAME OVER, DEMO PLAY, LEVEL CLEAR | 112, 164    | center      |    14 |
+  | `Replay`           | The marker while a replay is watched      | 112, 280    | center      |     8 |
+
+  A second entity of one type, or one off the level, is refused. `vp run level:export` writes
+  all fourteen at the arcade's places, on their own layer, `hud`, above the actors and markers
+  (layer `entities`).
+
+- **Draw order comes from layers**, never from the order of entities within one, as in LDtk and
+  the engines its importers target (Unity, Godot, Bevy...): they take an entity's position, pivot
+  and size as they are, and stack by layer. A level lists its layers back to front in
+  `drawOrder` (the Studio's contract: every grid, tile layer and entity layer once; the classic
+  level's is collision, collectibles, entities, hud). The game draws in that order
+  ([drawLayers.ts](../../src/game/drawLayers.ts)): the walls and gate with the `collision` grid,
+  the dots with `collectibles`, and the player, each enemy, the fruit and each HUD spot with the
+  layer its entity is on, so a level can, say, put Blinky on a layer of his own over the HUD. A
+  part on a layer the order doesn't name is drawn last; a level without `drawOrder` gets the
+  game's order (the grids, the actors' layers, then the HUD's). The practice and Learn overlays
+  and the score popups go with the actors; the debug overlay stays on top.
+
+- A level is checked as any maze is (no dead ends, every dot reachable, the house and its door as
+  above, the fruit's spot); `mazeFromLevel` returns every reason it can't be played.
 
 The files live in `assets/levels/` (and sprite sheets in `assets/sprites/`), as the game's
 [gs2d.json](../../gs2d.json) tells the Studio; [assetFolders.ts](../../src/game/assetFolders.ts)

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { HouseController } from "../../src/controllers/HouseController";
@@ -13,6 +13,10 @@ import { playReplay } from "../../src/game/replay";
 import { applyRulesPresetTo } from "../../src/game/presets";
 import { faceBlinky, playing, randomInput } from "../helpers";
 import { live } from "../helpers";
+import { DEMO_REPLAY } from "../../src/game/cabinet/Cabinet";
+import { renderEnemies } from "../../src/game/render/actors";
+import { CLIP, skin } from "../../src/assets/skin";
+import type { Direction } from "../../src/types";
 
 /**
  * Regression suite (plan T6), part 2: one test per bug fixed so far, named after what went
@@ -409,5 +413,75 @@ describe("Restarting a two-player game (2026-11-29)", () => {
     expect(runner.cabinet.players).toBe(1);
     expect(engine.level).toBe(2);
     expect(engine.score).toBe(700);
+  });
+});
+
+describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
+  beforeAll(() => {
+    skin.clear();
+    skin.addSheet(
+      {
+        version: 1,
+        kind: "spritesheet",
+        id: "test-frightened",
+        name: "Test",
+        image: "test.png",
+        width: 2,
+        height: 1,
+        frames: {
+          [CLIP.enemyFrightened]: { x: 0, y: 0, w: 1, h: 1 },
+          [CLIP.enemyFrightenedFlash]: { x: 1, y: 0, w: 1, h: 1 },
+        },
+      },
+      {} as CanvasImageSource
+    );
+  });
+  afterAll(() => skin.clear());
+
+  it("2026-11-29: two enemies eaten on one tile: the first score was drawn under the second enemy", () => {
+    // The demo's Blinky and Inky reach the player on one tile in one frame: Blinky is eaten (800),
+    // Inky waits there frozen through the pause and is eaten on the next frame (1600)
+    const engine = new GameEngine(0);
+    const demo = DEMO_REPLAY;
+    Object.assign(engine.rules, demo.settings);
+    engine.playMaze(demo.maze?.data ?? null, demo.maze?.id);
+    engine.setState(demo.start);
+    engine.watchingReplay = true;
+    const inputs = new Map<number, Direction[]>();
+    for (const [t, d] of demo.inputs) inputs.set(t, [...(inputs.get(t) ?? []), d]);
+    const scores: number[] = [];
+    let atPause: { blinky: string; inky: string } | null = null;
+    while (engine.tick < demo.endTick && scores.length < 4) {
+      for (const d of inputs.get(engine.tick + 1) ?? []) engine.setInputDirection(d, true);
+      engine.update();
+      for (const e of engine.drainEvents()) if (e.type === "ENEMY_EATEN") scores.push(e.points);
+      if (scores.length === 3 && !atPause) {
+        const tile = (t: { col: number; row: number }) => `${t.col},${t.row}`;
+        atPause = {
+          blinky: tile(engine.enemies.BLINKY.tileCoord),
+          inky: tile(engine.enemies.INKY.tileCoord),
+        };
+        // Drawn now: Inky (blue, on the same tile) first, the 800 over it
+        const drawn: string[] = [];
+        const ctx = {
+          save() {},
+          restore() {},
+          translate() {},
+          scale() {},
+          rotate() {},
+          drawImage: () => drawn.push("enemy"),
+          fillText: (text: string) => drawn.push(text),
+          font: "",
+          textAlign: "",
+          textBaseline: "",
+          fillStyle: "",
+        } as unknown as CanvasRenderingContext2D;
+        renderEnemies(ctx, engine);
+        expect(drawn.at(-1)).toBe("800");
+        expect(drawn).toContain("enemy");
+      }
+    }
+    expect(atPause?.blinky).toBe(atPause?.inky);
+    expect(scores).toEqual([200, 400, 800, 1600]); // the fourth enemy of one energizer: 1600
   });
 });

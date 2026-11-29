@@ -39,7 +39,13 @@ export function moveEnemies(engine: GameEngine, speeds: LevelSpeedConfig): void 
   for (const g of Object.values(engine.enemies)) {
     if (g.inHouse) {
       const pct = g.getSpeedPercentage(engine.maze, speeds);
-      engine.movementController.updateHouseEnemy(g, engine.lifeFrame, pct, turboOf(engine));
+      engine.movementController.updateHouseEnemy(
+        g,
+        engine.lifeFrame,
+        pct,
+        turboOf(engine),
+        engine.maze
+      );
     } else {
       moveActiveEnemy(engine, g, speeds);
     }

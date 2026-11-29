@@ -3,6 +3,7 @@ import type { Player } from "../core/Player";
 import type { Direction, ElroyStage, MazeData, TileCoord } from "../types";
 import { getElroyDotThresholds } from "../game/levelTable";
 import { TILE_SIZE } from "../game/constants";
+import { houseOf } from "../game/enemyHouse";
 import {
   chooseNextEnemyDirection,
   getDirectionVector,
@@ -52,14 +53,18 @@ export class EnemyAiController {
     const enemyCol = Math.floor(enemy.x / TILE_SIZE);
     const enemyRow = Math.floor(enemy.y / TILE_SIZE);
 
-    // 1. EATEN Mode: Route to house doorstep (col 13, row 14), then inside pen to designated respawn slot
+    // 1. EATEN: to the house's doorstep (13, 14 on the arcade), then inside to its seat
     if (enemy.mode === "EATEN") {
-      if ((enemyCol === 13 || enemyCol === 14) && enemyRow >= 14 && enemyRow <= 17) {
-        if (enemy.type === "INKY") return { col: 11, row: 17 };
-        if (enemy.type === "CLYDE") return { col: 15, row: 17 };
-        return { col: 13, row: 17 };
+      const house = houseOf(maze);
+      const [left, right] = house.doorstep;
+      if (
+        (enemyCol === left.col || enemyCol === right.col) &&
+        enemyRow >= left.row &&
+        enemyRow <= house.seatRow
+      ) {
+        return { col: Math.floor(house.seatX[enemy.type] / TILE_SIZE) - 1, row: house.seatRow };
       }
-      return { col: 13, row: 14 };
+      return { col: left.col, row: left.row };
     }
 
     // 2. SCATTER Mode: Home corner (unless Blinky is in Cruise Elroy)

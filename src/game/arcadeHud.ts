@@ -3,62 +3,44 @@ import { type FruitName, RENDER_TILE_SIZE as T, arcadeFont } from "./constants";
 import { CLIP } from "../assets/skin";
 import { drawClip } from "./render/skinDraw";
 import { levelRow } from "./levelTable";
+import { type HudAnchor, type HudAnchorName, hudOf, rowStart } from "./hudAnchors";
 
 /**
  * The arcade's score and status texts, drawn in the maze's blank rows like the original screen
  * (plan T13): 1UP and HIGH SCORE with their scores in the top two rows, spare lives and the
  * recent levels' fruit in the bottom two. Text sits on the tile grid, one character per tile.
- *
- * Placement follows the arcade screen as commonly reproduced (lives at the bottom left, fruit at
- * the bottom right drawn leftward two tiles at a time); the exact columns are constants here so
- * they are easy to adjust against footage.
+ * Where each goes is the level's (its HudAnchor entities, hudAnchors.ts); the arcade's places are
+ * the default.
  */
 export const HUD_LAYOUT = {
-  /** Row 0: labels. */
-  labelRow: 0,
-  oneUpCol: 3,
-  highScoreLabelCol: 9,
-  /** 2UP: shown in the attract loop and in a two-player game (measured on footage). */
-  twoUpCol: 22,
-  /** Row 1: scores, right-aligned to these columns (inclusive). */
-  scoreRow: 1,
-  oneUpScoreEndCol: 6,
-  highScoreEndCol: 16,
-  twoUpScoreEndCol: 25,
-  /** Rows 34-35: 2x2-tile icons. */
-  iconRow: 34,
-  livesStartCol: 2,
   maxLivesShown: 5,
-  /**
-   * The oldest shown fruit's left column; newer ones go leftward, two tiles each (on the
-   * original the first level's cherry stays at the right: seen on footage).
-   */
-  fruitEndCol: 24,
   maxFruitShown: 7,
   /**
-   * PAUSED (not an arcade text): top right, where it never covers the fruit or an actor. With
-   * 2UP there (a two-player game), the bottom row between the lives and the fruit instead.
-   */
-  pausedCol: 21,
-  pausedRow: 0,
-  pausedColTwoUp: 11,
-  pausedRowTwoUp: 35,
-  /**
    * 1UP blinks from a game's PLAYER ONE on, through deaths and level clears, toggling this often
-   * (frames; seen on footage of the original.
+   * (frames; seen on footage of the original).
    */
   oneUpBlinkFrames: 16,
 } as const;
+
+/** One tile in level pixels; the HUD's icons are two tiles wide. */
+const TILE_PX = 8;
+const ICON_PX = 2 * TILE_PX;
+const S = T / TILE_PX; // level pixels to canvas pixels
 
 const TEXT = "#ffffff";
 const PAUSED_COLOR = "#00ffff";
 /** Emulogic at one tile (16 px): the arcade's one character per tile. */
 const FONT = arcadeFont(T);
 
-/** Draws `text` one character per tile, starting at tile `col` of `row`. */
-function drawTiles(ctx: CanvasRenderingContext2D, text: string, col: number, row: number): void {
+/** An anchor's place, or null when it isn't drawn in this pass (another layer's). */
+type Hud = (name: HudAnchorName) => HudAnchor | null;
+
+/** Draws `text` one character per tile, lined up on `at` as its align says (null: not now). */
+function drawText(ctx: CanvasRenderingContext2D, text: string, at: HudAnchor | null): void {
+  if (!at) return;
+  const left = rowStart(at, text.length, TILE_PX);
   for (let i = 0; i < text.length; i++) {
-    ctx.fillText(text[i], (col + i) * T + T / 2, row * T + T / 2 + 1);
+    ctx.fillText(text[i], (left + i * TILE_PX + TILE_PX / 2) * S, at.y * S + 1);
   }
 }
 
@@ -103,6 +85,7 @@ export function renderArcadeHud(
     demo,
     twoUp = false,
     players,
+    only,
   }: {
     scoreRows?: boolean;
     credits?: string;
@@ -110,6 +93,8 @@ export function renderArcadeHud(
     demo?: { highScore: number };
     twoUp?: boolean;
     players?: { current: 1 | 2; scores: [number, number] };
+    /** Just these anchors (the ones on the layer being drawn); absent, all of them. */
+    only?: ReadonlySet<HudAnchorName>;
   } = {}
 ): void {
   ctx.save();
@@ -117,15 +102,19 @@ export function renderArcadeHud(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = TEXT;
-  if (scoreRows) renderScoreRows(ctx, engine, demo, twoUp, players);
-  if (credits === undefined) renderBottomRows(ctx, engine);
-  else drawTiles(ctx, credits, HUD_LAYOUT.livesStartCol, HUD_LAYOUT.iconRow + 1);
+  const anchors = hudOf(engine.maze);
+  /** Where an anchor's text or icons go, or null when it isn't drawn in this pass. */
+  const hud: Hud = (name) => (only && !only.has(name) ? null : anchors[name]);
+  if (scoreRows) renderScoreRows(ctx, engine, hud, demo, twoUp, players);
+  if (credits === undefined) renderBottomRows(ctx, engine, hud);
+  else drawText(ctx, credits, hud("credits"));
   ctx.restore();
 }
 
 function renderScoreRows(
   ctx: CanvasRenderingContext2D,
   engine: GameEngine,
+  hud: Hud,
   demo: { highScore: number } | undefined,
   twoUp: boolean,
   players: { current: 1 | 2; scores: [number, number] } | undefined
@@ -141,38 +130,41 @@ function renderScoreRows(
     !engine.paused &&
     Math.floor(engine.tick / L.oneUpBlinkFrames) % 2 === 1;
   const current = players?.current ?? 1;
-  if (!(blinkOff && current === 1)) drawTiles(ctx, "1UP", L.oneUpCol, L.labelRow);
+  if (!(blinkOff && current === 1)) drawText(ctx, "1UP", hud("oneUpLabel"));
   if (twoUp || players) {
-    if (!(blinkOff && current === 2)) drawTiles(ctx, "2UP", L.twoUpCol, L.labelRow);
+    if (!(blinkOff && current === 2)) drawText(ctx, "2UP", hud("twoUpLabel"));
   }
+  // PAUSED (not an arcade text): where 2UP is in a two-player game, it moves to its own place
   if (engine.playState === "PAUSED") {
     ctx.fillStyle = PAUSED_COLOR;
-    if (players) drawTiles(ctx, "PAUSED", L.pausedColTwoUp, L.pausedRowTwoUp);
-    else drawTiles(ctx, "PAUSED", L.pausedCol, L.pausedRow);
+    drawText(ctx, "PAUSED", hud(players ? "pausedTwoPlayers" : "paused"));
     ctx.fillStyle = TEXT;
   }
-  drawTiles(ctx, "HIGH SCORE", L.highScoreLabelCol, L.labelRow);
-  const score = formatScore(demo ? 0 : (players?.scores[0] ?? engine.score));
-  drawTiles(ctx, score, L.oneUpScoreEndCol - score.length + 1, L.scoreRow);
-  const high = formatScore(demo ? demo.highScore : engine.highScore);
-  drawTiles(ctx, high, L.highScoreEndCol - high.length + 1, L.scoreRow);
-  if (players) {
-    const second = formatScore(players.scores[1]);
-    drawTiles(ctx, second, L.twoUpScoreEndCol - second.length + 1, L.scoreRow);
-  }
+  drawText(ctx, "HIGH SCORE", hud("highScoreLabel"));
+  drawText(ctx, formatScore(demo ? 0 : (players?.scores[0] ?? engine.score)), hud("oneUpScore"));
+  drawText(ctx, formatScore(demo ? demo.highScore : engine.highScore), hud("highScore"));
+  if (players) drawText(ctx, formatScore(players.scores[1]), hud("twoUpScore"));
 }
 
-function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const L = HUD_LAYOUT;
-  // Bottom left: spare lives as 2x2-tile the player icons facing left
-  const iconY = (L.iconRow + 1) * T;
-  for (let i = 0; i < livesShown(engine.lives, engine.phase === "PLAYER_ONE"); i++) {
-    drawClip(ctx, CLIP.life, {}, (L.livesStartCol + i * 2 + 1) * T, iconY);
+function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine, hud: Hud): void {
+  // Spare lives as 2x2-tile player icons (bottom left on the arcade)
+  const livesAt = hud("lives");
+  if (livesAt) {
+    const lives = livesShown(engine.lives, engine.phase === "PLAYER_ONE");
+    const left = rowStart(livesAt, lives, ICON_PX);
+    for (let i = 0; i < lives; i++) {
+      drawClip(ctx, CLIP.life, {}, (left + i * ICON_PX + ICON_PX / 2) * S, livesAt.y * S);
+    }
   }
 
-  // Bottom right: the recent levels' fruit, oldest at the right and the newest at the left
-  fruitShown(engine.level).forEach((name, i) => {
-    const col = L.fruitEndCol - i * 2;
-    drawClip(ctx, CLIP.fruit(name), {}, (col + 1) * T, iconY, { scale: HUD_FRUIT_SCALE });
-  });
+  // The recent levels' fruit, the oldest rightmost and the newest leftmost (bottom right)
+  const rackAt = hud("fruitRack");
+  if (rackAt) {
+    const fruit = fruitShown(engine.level);
+    const left = rowStart(rackAt, fruit.length, ICON_PX);
+    fruit.forEach((name, i) => {
+      const x = left + (fruit.length - 1 - i) * ICON_PX + ICON_PX / 2;
+      drawClip(ctx, CLIP.fruit(name), {}, x * S, rackAt.y * S, { scale: HUD_FRUIT_SCALE });
+    });
+  }
 }

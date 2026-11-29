@@ -32,6 +32,27 @@ describe("Levels (the Studio's level contract)", () => {
     expect(read.maze).toEqual(getMazeData());
   });
 
+  it("the classic level lists its layers back to front: the maze, what is to eat, actors, the HUD", () => {
+    const level = classicLevel();
+    expect(level.drawOrder).toEqual(["collision", "collectibles", "entities", "hud"]);
+    expect(validateLevel(level).valid).toBe(true);
+  });
+
+  it("drawOrder (the Studio's contract): each layer once, none missing; without it, the game's order", () => {
+    const twice = {
+      ...classicLevel(),
+      drawOrder: ["collision", "collision", "collectibles", "entities", "hud"],
+    };
+    expect(validateLevel(twice).errors).toContain("drawOrder must name each layer once.");
+    const short = { ...classicLevel(), drawOrder: ["collision", "entities"] };
+    expect(validateLevel(short).errors).toContain(
+      "drawOrder must list every layer; missing: collectibles, hud."
+    );
+    const none = classicLevel();
+    delete none.drawOrder;
+    expect(mazeFromLevel(none).errors).toBeUndefined();
+  });
+
   it("walls, dots, tunnels, no-up tiles, the player's spawn and the corners can change", () => {
     const level = classicLevel();
     // An energizer instead of the first dot, and no dot two tiles further
@@ -64,7 +85,7 @@ describe("Levels (the Studio's level contract)", () => {
     expect(maze!.wallColor).toBe("#ff00ff");
   });
 
-  it("says why it can't play a level: size, grids, entities, the fixed house, a broken maze", () => {
+  it("says why it can't play a level: size, grids, entities, the house, a broken maze", () => {
     const sized = { ...classicLevel(), columns: 20 };
     expect(mazeFromLevel(sized).errors!.join(" ")).toMatch(/cells must hold|28 × 36/);
 
@@ -76,9 +97,9 @@ describe("Levels (the Studio's level contract)", () => {
     noPinky.entities = noPinky.entities!.filter((e) => e.id !== "pinky");
     expect(mazeFromLevel(noPinky).errors!.join(" ")).toMatch(/needs a Enemy for: PINKY/);
 
-    const movedHouse = classicLevel();
-    setCollision(movedHouse, 13, 15, "wall"); // the door
-    expect(mazeFromLevel(movedHouse).errors!.join(" ")).toMatch(/enemy house .* can't move yet/);
+    const halfDoor = classicLevel();
+    setCollision(halfDoor, 13, 15, "wall"); // half the door (the house's rules: movableHouse.test.ts)
+    expect(mazeFromLevel(halfDoor).errors!.join(" ")).toMatch(/two gate cells side by side/);
 
     const offSeam = classicLevel();
     offSeam.entities!.find((e) => e.type === "Player")!.x += 3;

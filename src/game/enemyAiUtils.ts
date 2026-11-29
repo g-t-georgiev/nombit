@@ -1,4 +1,5 @@
 import type { Direction, EnemyState, MazeData, TileCoord } from "../types";
+import { houseOf } from "./enemyHouse";
 import { PRNG_DIRECTIONS } from "../core/PRNG";
 import { TILE_SIZE } from "./constants";
 import { tileAt } from "./mazeAnalysis";
@@ -135,8 +136,15 @@ export function chooseNextEnemyDirection(
 
   // Standard target-distance decision among candidates (tie-breaker order: UP > LEFT > DOWN > RIGHT)
   let targetToUse = target;
-  if (enemy.mode === "EATEN" && (evalCol === 13 || evalCol === 14) && evalRow === 14) {
-    targetToUse = { col: 13, row: 17 };
+  // Eaten eyes on the doorstep: down through the door (on the arcade, from (13, 14) to (13, 17))
+  if (enemy.mode === "EATEN") {
+    const { doorstep, seatRow } = houseOf(maze);
+    if (
+      evalRow === doorstep[0].row &&
+      (evalCol === doorstep[0].col || evalCol === doorstep[1].col)
+    ) {
+      targetToUse = { col: doorstep[0].col, row: seatRow };
+    }
   }
 
   let bestDir: Direction = candidates[0];

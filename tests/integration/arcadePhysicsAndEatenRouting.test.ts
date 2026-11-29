@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { houseOf } from "../../src/game/enemyHouse";
 import GameEngine from "../../src/game/GameEngine";
 import { TILE_SIZE } from "../../src/game/constants";
 import { Enemy } from "../../src/core/Enemy";
@@ -148,7 +149,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     // Advance descent step by step
     for (let i = 0; i < 150; i++) {
       if (blinky.inHouse) break;
-      movement.handleEatenDescent(blinky, 1);
+      movement.handleEatenDescent(blinky, 1, getMazeData());
     }
 
     expect(blinky.inHouse).toBe(true);
@@ -173,7 +174,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
 
     for (let i = 0; i < 200; i++) {
       if (inky.inHouse) break;
-      movement.handleEatenDescent(inky, 1);
+      movement.handleEatenDescent(inky, 1, getMazeData());
     }
 
     expect(inky.inHouse).toBe(true);
@@ -198,7 +199,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
 
     for (let i = 0; i < 200; i++) {
       if (clyde.inHouse) break;
-      movement.handleEatenDescent(clyde, 1);
+      movement.handleEatenDescent(clyde, 1, getMazeData());
     }
 
     expect(clyde.inHouse).toBe(true);
@@ -220,10 +221,9 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
       { col: 13, row: 14 },
       { col: 14, row: 14 },
     ]);
-    expect(maze.enemySpawns.BLINKY.respawnSlot).toEqual([
-      { col: 13, row: 17 },
-      { col: 14, row: 17 },
-    ]);
+    // Blinky starts outside: his eyes come home to the seat under the door (Pinky's, 13/14 row 17)
+    expect(houseOf(maze).seatX.BLINKY).toBe(14 * TILE_SIZE);
+    expect(houseOf(maze).seatRow).toBe(17);
 
     expect(maze.enemySpawns.PINKY.candidates).toEqual([
       { col: 13, row: 17 },
@@ -308,7 +308,7 @@ describe("Arcade Faithful Physics, Integer Tile Collision & Eaten Descent", () =
     // 3. Inky executes full descent to his seat on the 11/12 seam
     let finishedDescent = false;
     for (let frame = 0; frame < 200; frame++) {
-      finishedDescent = engine.movementController.handleEatenDescent(inky, 2);
+      finishedDescent = engine.movementController.handleEatenDescent(inky, 2, engine.maze);
       if (finishedDescent) break;
     }
     expect(finishedDescent).toBe(true);

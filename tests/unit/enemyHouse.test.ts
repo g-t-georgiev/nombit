@@ -7,7 +7,11 @@ import {
   getHouseDotLimit,
   getHouseIdleLimit,
 } from "../../src/controllers/HouseController";
-import { HOUSE_CENTER_Y, HOUSE_EXIT_Y } from "../../src/controllers/MovementController";
+import { houseOf } from "../../src/game/enemyHouse";
+import { getMazeData } from "../../src/game/mazes";
+
+/** The arcade's house: seats on row 17, the doorstep on row 14 (centerlines, in pixels). */
+const { seatY: HOUSE_CENTER_Y, exitY: HOUSE_EXIT_Y } = houseOf(getMazeData());
 import type { EnemyType } from "../../src/types";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { hashGameState } from "../../src/game/gameState";
