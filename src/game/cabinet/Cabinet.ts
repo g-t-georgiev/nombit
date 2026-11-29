@@ -6,6 +6,7 @@ import type { AttractScreen } from "./AttractScreen";
 import { IntroScreen, START_HINT } from "./IntroScreen";
 import { StartScreen } from "./StartScreen";
 import demoFile from "./demo.json";
+import { EXTRA_LIFE_SCORE } from "../constants";
 
 /**
  * What the cabinet is doing: looping its attract mode with no game running, showing the start
@@ -232,20 +233,69 @@ export class Cabinet {
       if (this.credits < players) return false;
       this.credits -= players;
     }
+    this.begin(players, [
+      { score: 0, level: 1 },
+      { score: 0, level: 1 },
+    ]);
+    return true;
+  }
+
+  /**
+   * The Restart panel's Start New Game: a new game at level 1 with as many players as the last
+   * one (a two-player game stays a two-player game). Free, in coin mode too, as the button is.
+   */
+  public newGame(): void {
+    this.begin(this.players, [
+      { score: 0, level: 1 },
+      { score: 0, level: 1 },
+    ]);
+  }
+
+  /**
+   * The Restart panel's Restart Level: fresh lives on the level reached, the score kept (see
+   * `GameEngine.restartLevel`), with as many players as the game had; in a two-player game each
+   * player goes back to their own level and score, player one first.
+   */
+  public restartLevel(): void {
+    const [one, two] = this.results;
+    this.begin(this.players, [one, two ?? one], true);
+  }
+
+  /**
+   * Starts a game for one or two players from each player's score and level: a new game
+   * (`initGame`) when both are 0 and 1 and `restart` is off, else a restart of that level with
+   * the score kept. Player two's game is set up the same way and saved until their first turn.
+   */
+  private begin(
+    players: 1 | 2,
+    from: [{ score: number; level: number }, { score: number; level: number }],
+    restart = false
+  ): void {
+    const engine = this.engine;
+    const start = ({ score, level }: { score: number; level: number }) => {
+      if (!restart) return engine.initGame(level);
+      engine.score = score;
+      engine.extraLifeAwarded = score >= EXTRA_LIFE_SCORE; // given once the score passed it
+      engine.restartLevel(level);
+      engine.emitScore();
+    };
     this.endDemo();
     this.endTurns();
-    this.engine.initGame(1);
-    this.gameNumber = this.engine.gameNumber;
-    this.players = players;
+    let second: Turn | null = null;
     if (players === 2) {
-      // Player two's game starts as player one's does; saved until their first turn
-      const fresh = (): Turn => ({ saved: null, out: false, score: 0, level: 1 });
-      this.turns = [fresh(), { ...fresh(), saved: this.engine.getState() }];
-      this.engine.onTurnEnd = () => this.passTurn();
+      start(from[1]);
+      second = { saved: engine.getState(), out: false, ...from[1] };
+      engine.drainEvents(); // player two's start isn't heard or shown; player one's is
+    }
+    start(from[0]);
+    this.gameNumber = engine.gameNumber;
+    this.players = players;
+    if (second) {
+      this.turns = [{ saved: null, out: false, ...from[0] }, second];
+      engine.onTurnEnd = () => this.passTurn();
     }
     this.state = "GAME";
     this.gameOverFrames = 0;
-    return true;
   }
 
   /**

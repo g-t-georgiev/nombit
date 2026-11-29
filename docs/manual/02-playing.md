@@ -7,8 +7,8 @@ The game opens on its **attract loop**, as the arcade machine does when nobody p
 the original's, on its clock), then a **demo game** that plays itself ("DEMO PLAY" where READY!
 was, the score held at 00, silent), round and round, with "FREE PLAY" at the bottom. The bottom of the intro says what to press. Press **1** or **Enter** (or click
 or tap the game, or press Start or A on a gamepad) to start a game, or **2** for two players. A
-game started from the buttons (Restart, Start New Game) or by a replay link starts at once, for
-one player.
+game started from the buttons (Restart, Start New Game) starts at once, with as many players as
+the game before it; one from a replay link starts at once, for one player.
 
 **Coin mode** (Options → Cabinet) plays it as on the arcade: press **5** to put a coin in (a
 gamepad's Select, or a click or tap in the attract loop, does too; up to 99 credits). The start
@@ -51,44 +51,61 @@ Every panel holds the game while it is open, and so does this manual: close it a
 goes on from the exact frame it stopped on. A death, a new READY, a level clear or a game over
 closes any open panel, so a panel never hides the board when something happens.
 
-## Keyboard
+## Controls
 
-| Action                               | Keys                                |
-| :----------------------------------- | :---------------------------------- |
-| Start a game (from the attract loop) | 1 or Enter                          |
-| Start a two-player game              | 2                                   |
-| Put a coin in (coin mode)            | 5                                   |
-| Move                                 | Arrow keys or W A S D (remappable)  |
-| Pause / resume (closes open panels)  | Space                               |
-| Close a panel; with none open, pause | Escape                              |
-| Turbo on/off                         | T                                   |
-| Lab, Learn tab / Practice tab        | L / P                               |
-| Rewind 2 seconds (Lab open)          | R                                   |
-| After a game over: back before death | R (on the Restart panel)            |
-| Debug overlay (dev builds)           | F1                                  |
-| Step one frame / to the next mode    | `.` / `>` while paused (dev builds) |
+Every input goes through the same **actions**: the keyboard, each gamepad and the panels all
+speak them, and each can be bound on the keyboard and on any controller.
 
-Movement keys come first: if you bind a letter such as T to a direction, it steers and no longer
-toggles turbo. Space, Escape, F1, `.`, `>`, Tab and Enter are reserved and can't be bound.
+| Action                | Keyboard        | Standard gamepad  | What it does                                                 |
+| :-------------------- | :-------------- | :---------------- | :----------------------------------------------------------- |
+| Up, down, left, right | Arrows, W A S D | D-pad, left stick | Steer; in a panel, move between its rows                     |
+| Confirm               | Enter           | A                 | Pick in a panel; start a game; skip an intermission          |
+| Back                  | Escape (fixed)  | B                 | Close a panel (with none open, pause); leave a replay        |
+| Start, 1 player       | 1               | Start             | Start from the attract loop or the start screen              |
+| Start, 2 players      | 2               |                   | The same, for two players                                    |
+| Coin                  | 5               | Select            | Put a coin in (coin mode)                                    |
+| Pause                 | Space           | Start, in a game  | Pause and resume; close an open panel; skip an intermission  |
+| Turbo                 | T               |                   | Turbo on and off                                             |
+| Lab: Learn / Practice | L / P           |                   | The Lab on its Learn or Practice tab                         |
+| Options               |                 |                   | This panel                                                   |
+| Rewind                | R               |                   | In the Lab, 2 s back; on the Restart panel, before the death |
+
+The dev builds add **F1** (the debug overlay) and **`.`** / **`>`** while paused (one frame, or on
+to the next mode); with Escape and Tab, these keys can't be bound.
 
 A direction is **buffered**: press it a little before a turn and the player takes the turn when it
 gets there. You don't need to hold the key.
 
-## Remapping the keys
+**In a panel** the directions move between its rows (a ring shows where), left and right change a
+slider's value, **Confirm** clicks and **Back** closes: every panel works with a gamepad alone, on a
+TV with no mouse. Tab, Enter and the mouse work as always.
 
-**⚙️ Options → Movement keys.** Each direction has two keys. Click one and press the new key
-(Escape cancels). A key that was bound elsewhere moves here, so one key never means two
-directions. **Reset** restores the arrows and W A S D. The mapping is saved in this browser.
+## Binding the controls
+
+**⚙️ Options → Controls** lists every action with its keys and the selected controller's inputs.
+**+** binds by pressing: a key, or on a pad a button, the stick or the D-pad pushed one way
+(Escape cancels). **×** removes one. A key or input that was bound to another action moves here,
+so one never means two actions. **Reset keys** and **Reset pad** go back to the defaults. Keys are
+saved in this browser; a controller's bindings are saved for its model, so it plays the same the
+next time it is connected.
 
 ## Touch, D-pad and gamepads
 
 - **Swipes.** Swipe on the screen in a direction (at least 18 px) to steer.
 - **On-screen D-pad.** Shown on touch devices: below the screen in portrait, beside it (under
   your right thumb) in landscape. **✚** in the button bar shows or hides it anywhere.
-- **Gamepads.** Any standard gamepad: the D-pad (buttons 12-15) or the left stick (past 40%
-  of its travel). Letting go counts as releasing the direction (see joystick feel below). Pads
-  the browser doesn't map the standard way may not work yet, and their buttons can't be
-  remapped: that's planned ([the input-devices plan](../plans/input-devices.md)).
+- **Gamepads, any of them.** Options → Controls lists every controller connected (browsers show
+  one only after a button press): its name, whether the browser maps it the standard way, and
+  what it sends, live (buttons pressed, each axis), with the actions those inputs make now.
+  - **Standard pads** start with the layout in the table above.
+  - **Pads the browser doesn't map** (many cheap and TV-stick pads report their own numbering)
+    start with a guess: the D-pad as a "hat" on axis 9, the stick on axes 0 and 1, A on
+    button 0. Bind what doesn't match by pressing.
+  - A stick counts past 40% of its travel, and sticks and D-pad hats count only once steady for
+    two frames, so a pad's noise doesn't steer. Letting go counts as releasing the direction (see
+    joystick feel below).
+- **Two players and pads.** By default any pad steers whoever's turn it is. With **Each player
+  their own pad** on, the first pad connected steers for player one and the second for player two.
 
 ## Mazes
 
@@ -99,7 +116,7 @@ attract demo always plays the arcade's maze.
 
 ## Rules presets and joystick feel
 
-**⚙️ Options → Rules** picks the rules, and **⚙️ Options → Movement keys** has the joystick feel:
+**⚙️ Options → Rules** picks the rules, and **⚙️ Options → Controls** has the joystick feel:
 
 - **Rules: Arcade** (default) or **Modern.**
   - **Arcade** keeps the original's targeting overflow (when the player faces up, Pinky and Inky
@@ -149,14 +166,17 @@ audio only after you have pressed a key or clicked, so the first sound may wait 
 
 - You start with 3 lives (the one in play and 2 spares) and get one extra life at 10,000 points.
 - Dot 10, energizer 50, enemies 200 / 400 / 800 / 1,600 per energizer, fruit 100 to 5,000 by level.
-- A fruit appears below the enemy house after 70 and after 170 dots, for 9 to 10 seconds.
+- A fruit appears below the enemy house after 70 and after 170 dots, for 9 to 10 seconds, and
+  hops now and then to catch your eye.
 - The high score table keeps the top 10 per browser; a score good enough is offered to it after a
   game over.
 
 ## When the game is over
 
 The board stays in view, then the Restart panel opens: **Restart Level** (same level, score
-kept, everything else as on a fresh start), or **Start New Game**. Press
+kept, everything else as on a fresh start), or **Start New Game**. Both keep the number of
+players: after a two-player game, each player restarts on their own level with their own score,
+player one first. Press
 **R** first to go back to about 2 seconds before the fatal collision and play it again from
 there; the game holds until you press Space. Once GAME OVER has stood for 5.5 s with no panel
 open, the attract loop comes back, as on the arcade.

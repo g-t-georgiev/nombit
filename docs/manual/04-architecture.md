@@ -290,9 +290,28 @@ state changes, chosen by [siren.ts](../../src/game/siren.ts).
 React components in [src/components/](../../src/components/), with the behavior in hooks:
 [usePanels](../../src/hooks/usePanels.ts) (which panel is open, what panels do to the game),
 [useGameOver](../../src/hooks/useGameOver.ts), [useReplays](../../src/hooks/useReplays.ts),
-[useGameInput](../../src/hooks/useGameInput.ts) (keyboard, touch, gamepad) and
+[useGameInput](../../src/hooks/useGameInput.ts) (wires the input layer, below) and
 [useEngineSettings](../../src/hooks/useEngineSettings.ts). The cabinet creates one engine and one
 runner on mount and keeps them for the page's life.
+
+### Input: devices, adapters, commands
+
+Input lives in [src/input/](../../src/input/), apart from React. An
+[InputController](../../src/input/InputController.ts) owns one **adapter** per kind of device
+([adapters.ts](../../src/input/adapters.ts)): the keyboard, gamepads, touch on the screen and the
+on-screen D-pad. An adapter knows its device and the bindings ([controls.ts](../../src/input/controls.ts)),
+never the game: it turns raw input into **commands** (the [actions](../../src/input/actions.ts),
+plus a tap and the dev keys) and sends them to one handler,
+[GameCommands](../../src/input/GameCommands.ts), which knows the game and no device: it steers,
+starts, puts coins in, moves through an open panel ([menuFocus.ts](../../src/input/menuFocus.ts)),
+pauses. It answers whether a command did anything, so the keyboard adapter stops a key's default
+only then, and the gamepad adapter tries a pad's Start as "start a game" before "pause".
+
+Only the devices there are take part: without the Gamepad API there is no gamepad adapter, and
+the gamepad adapter reads the pads (every frame, from the runner's `onPreUpdate`) only while the
+browser says one is connected. The engine's own input (`setInputDirection`) is unchanged, so
+replays don't change. Each adapter, the controller and the handler have their own tests
+(tests/unit/input/), with fake devices.
 
 ## How the classic mechanics map to code
 

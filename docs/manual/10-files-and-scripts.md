@@ -111,24 +111,25 @@ The files in `scripts/`:
 
 ### components/
 
-| File                                    | Owns                                                                                               |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `components/ArcadeCabinet.tsx`          | The page: header, button bar, canvas, panels, the manual; creates the engine and runner            |
-| `components/HUD.tsx`                    | The button bar above the screen (a column beside it on short landscape screens)                    |
-| `components/LabPanel.tsx`               | The Lab panel and its tabs                                                                         |
-| `components/LearnPanel.tsx`             | The Learn tab: the enemy AI explained, and the Targets and Enemy paths overlays' switches          |
-| `components/PracticePanel.tsx`          | The Practice tab: rewind, speed, invincibility, actions, patterns, clips                           |
-| `components/DebugPanel.tsx`             | The Debug tab: overlay, stepping, measurements, diagnostics                                        |
-| `components/ReplayBar.tsx`              | The replay viewer's controls                                                                       |
-| `components/RestartPanel.tsx`           | Restart Level, New Game, Change Mode; game over                                                    |
-| `components/OptionsPanel.tsx`           | Options: rules preset, key remapping, joystick feel, reduce flashing, colorblind colors, coin mode |
-| `components/HighScoresModal.tsx`        | The high score table (local storage)                                                               |
-| `components/DocsPage.tsx`               | This manual's page                                                                                 |
-| `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload                        |
-| `components/PanelTransitionWrapper.tsx` | A panel's backdrop and open/close transition                                                       |
-| `components/VirtualDpad.tsx`            | The on-screen D-pad                                                                                |
-| `components/learn/EnemyCard.tsx`        | One enemy's card in the Learn tab                                                                  |
-| `components/ui/ToggleCard.tsx`          | The toggle cards of the Practice tab                                                               |
+| File                                    | Owns                                                                                             |
+| :-------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `components/ArcadeCabinet.tsx`          | The page: header, button bar, canvas, panels, the manual; creates the engine and runner          |
+| `components/HUD.tsx`                    | The button bar above the screen (a column beside it on short landscape screens)                  |
+| `components/LabPanel.tsx`               | The Lab panel and its tabs                                                                       |
+| `components/LearnPanel.tsx`             | The Learn tab: the enemy AI explained, and the Targets and Enemy paths overlays' switches        |
+| `components/PracticePanel.tsx`          | The Practice tab: rewind, speed, invincibility, actions, patterns, clips                         |
+| `components/DebugPanel.tsx`             | The Debug tab: overlay, stepping, measurements, diagnostics                                      |
+| `components/ReplayBar.tsx`              | The replay viewer's controls                                                                     |
+| `components/RestartPanel.tsx`           | Restart Level, New Game; game over                                                               |
+| `components/ControlsSection.tsx`        | Options → Controls: every action on keys and pads, binding by pressing, the pads connected, live |
+| `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, reduce flashing, colorblind colors, coin mode             |
+| `components/HighScoresModal.tsx`        | The high score table (local storage)                                                             |
+| `components/DocsPage.tsx`               | This manual's page                                                                               |
+| `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload                      |
+| `components/PanelTransitionWrapper.tsx` | A panel's backdrop and open/close transition                                                     |
+| `components/VirtualDpad.tsx`            | The on-screen D-pad                                                                              |
+| `components/learn/EnemyCard.tsx`        | One enemy's card in the Learn tab                                                                |
+| `components/ui/ToggleCard.tsx`          | The toggle cards of the Practice tab                                                             |
 
 ### config/
 
@@ -235,16 +236,28 @@ The files in `scripts/`:
 | `hooks/usePanels.ts`         | Which panel is open; panels hold the game and close on round events |
 | `hooks/useGameOver.ts`       | Game over: the Restart panel's delay, the high score offer          |
 | `hooks/useReplays.ts`        | Watching clips, links and downloads                                 |
-| `hooks/useGameInput.ts`      | Keyboard, touch and gamepad                                         |
+| `hooks/useGameInput.ts`      | Wires the page to the input controller and its device adapters      |
 | `hooks/useEngineSettings.ts` | Changing settings and re-rendering on them                          |
 | `hooks/useGameEvent.ts`      | Subscribing a component to one UI event                             |
+
+### input/
+
+| File                       | Owns                                                                                       |
+| :------------------------- | :----------------------------------------------------------------------------------------- |
+| `input/actions.ts`         | The actions every device maps to, and how Options names them                               |
+| `input/InputController.ts` | Commands, device adapters, and the controller that connects them to the game's handler     |
+| `input/adapters.ts`        | The device adapters: keyboard, gamepads (only while one is connected), touch, screen D-pad |
+| `input/GameCommands.ts`    | The game's command handler: what a command does now                                        |
+| `input/keyboard.ts`        | Key bindings per action: defaults, binding, saving                                         |
+| `input/gamepad.ts`         | Pad inputs (buttons, axes, hats), profiles, the steady reader, binding by pressing         |
+| `input/controls.ts`        | The bindings in one place, saved per controller model; each player their own pad           |
+| `input/menuFocus.ts`       | Moving through an open panel with directions, Confirm and Back                             |
 
 ### types/ and utils/
 
 | File                   | Owns                                                           |
 | :--------------------- | :------------------------------------------------------------- |
 | `types/index.ts`       | Shared types: directions, tiles, modes, settings, debug layers |
-| `utils/keyBindings.ts` | Key bindings: defaults, remapping, saving                      |
 | `utils/preferences.ts` | Reading and writing preferences in local storage, safely       |
 | `utils/fontLoader.ts`  | Loads the canvas pixel font, and retries if that request fails |
 

@@ -16,9 +16,13 @@ describe("e2e: options, presets and remapped keys", () => {
   it("a remapped key steers the player, and the mapping survives a reload", async () => {
     let agent = await playingApp();
     await page.getByRole("button", { name: /Options/ }).click();
-    await page.getByRole("button", { name: /^Left key 1:/ }).click();
+    // Left: remove the arrow, add J by pressing it
+    await page.getByRole("button", { name: "Left: ←. Press to remove." }).click();
+    await page.getByRole("button", { name: "Left: add a key" }).click();
     await userEvent.keyboard("j");
-    await expect.element(page.getByRole("button", { name: /^Left key 1: J/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Left: J. Press to remove." }))
+      .toBeVisible();
     await page.getByRole("button", { name: "Done" }).click();
     await expect.poll(() => agent.view().pausedBy).toEqual([]);
 
@@ -27,7 +31,7 @@ describe("e2e: options, presets and remapped keys", () => {
     await userEvent.keyboard("j");
     await expect.poll(() => agent.view().player.dir).toBe("LEFT");
     await userEvent.keyboard("{ArrowRight}");
-    await userEvent.keyboard("{ArrowLeft}"); // no longer bound: Left key 1 is J now
+    await userEvent.keyboard("{ArrowLeft}"); // no longer bound: Left has A and J now
     await wait(200);
     expect(agent.view().player.dir).toBe("RIGHT");
 

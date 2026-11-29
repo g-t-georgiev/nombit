@@ -342,3 +342,72 @@ describe("Practice aids and the high score table (2026-11-28)", () => {
     expect(agent.engine.practiceAssisted).toBe(false);
   });
 });
+
+describe("Restarting a two-player game (2026-11-29)", () => {
+  /** A two-player game in free play, both players out: player one at level 1, two at level 3. */
+  function twoPlayerGameOver(): { engine: GameEngine; runner: GameRunner } {
+    const { engine, runner } = liveCabinet();
+    const cabinet = runner.cabinet;
+    cabinet.enterAttract();
+    expect(cabinet.pressStart(2)).toBe(true);
+    engine.score = 1200;
+    engine.lives = 1;
+    engine.enterPhase("DEATH_WAIT", 1);
+    engine.update(); // player one's last life: their GAME OVER
+    for (let i = 0; i < 200; i++) {
+      cabinet.beforeTick(false);
+      engine.update();
+      if (cabinet.currentPlayer === 2) break;
+    }
+    expect(cabinet.currentPlayer).toBe(2);
+    engine.score = 12_500;
+    engine.level = 3;
+    engine.lives = 1;
+    engine.enterPhase("DEATH_WAIT", 1);
+    engine.update();
+    expect(engine.phase).toBe("GAME_OVER");
+    expect(cabinet.gameOverIsFinal).toBe(true);
+    return { engine, runner };
+  }
+
+  it("2026-11-29: Start New Game after a two-player game over started a one-player game", () => {
+    const { engine, runner } = twoPlayerGameOver();
+    runner.cabinet.newGame();
+    runner.cabinet.beforeTick(false);
+    expect(runner.cabinet.players).toBe(2);
+    expect(runner.cabinet.currentPlayer).toBe(1);
+    expect(runner.cabinet.scores).toEqual([0, 0]);
+    expect(engine.level).toBe(1);
+    expect(engine.phase).toBe("PLAYER_ONE");
+  });
+
+  it("2026-11-29: Restart Level after a two-player game over started a one-player game", () => {
+    const { engine, runner } = twoPlayerGameOver();
+    const cabinet = runner.cabinet;
+    cabinet.restartLevel();
+    cabinet.beforeTick(false);
+    expect(cabinet.players).toBe(2);
+    expect(cabinet.currentPlayer).toBe(1); // player one first, on their own level and score
+    expect(engine.level).toBe(1);
+    expect(cabinet.scores).toEqual([1200, 12_500]);
+    expect(engine.lives).toBe(3);
+    // Player one loses a life: player two goes on from their level, fresh lives, score kept
+    engine.enterPhase("DEATH_WAIT", 1);
+    engine.update();
+    expect(cabinet.currentPlayer).toBe(2);
+    expect(engine.level).toBe(3);
+    expect(engine.score).toBe(12_500);
+    expect(engine.lives).toBe(3);
+    expect(engine.extraLifeAwarded).toBe(true); // their score had passed it
+  });
+
+  it("2026-11-29: restarting a one-player game stays a one-player game", () => {
+    const { engine, runner } = liveCabinet();
+    engine.score = 700;
+    engine.level = 2;
+    runner.cabinet.restartLevel();
+    expect(runner.cabinet.players).toBe(1);
+    expect(engine.level).toBe(2);
+    expect(engine.score).toBe(700);
+  });
+});

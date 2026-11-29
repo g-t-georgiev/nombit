@@ -1,7 +1,9 @@
 # Proposal: controllers and the actions they map to
 
-Status: **written down, not started** (2026-11-22). Today the keyboard's movement keys can be
-remapped, and gamepads work through a fixed, hard-coded mapping (`useGameInput.ts`).
+Status: **done** (2026-11-29), all six steps: an input controller with device adapters (src/input/,
+see the manual's architecture chapter, "Input: devices, adapters, commands"). Not done: matching
+known pads by name for profiles beyond the standard layout and the unmapped guess; testing real
+pads (the Game Stick 4.0 Lite among them).
 
 ## Why
 

@@ -43,9 +43,9 @@ describe("e2e: the manual (DOC1)", () => {
   });
 
   it("a deep link opens the manual on load, with the game held from the start", async () => {
-    history.replaceState(null, "", "#docs/playing/keyboard");
+    history.replaceState(null, "", "#docs/playing/controls");
     const agent = await mountApp();
-    await expect.element(page.getByRole("heading", { name: /Keyboard/ })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: /^Controls$/ })).toBeVisible();
     expect(agent.view().pausedBy).toContain("docs");
     expect(agent.view().lifeFrame).toBe(0);
     await page.getByRole("button", { name: /Back to the game/ }).click();

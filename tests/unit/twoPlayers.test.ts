@@ -116,7 +116,7 @@ describe("Two players taking turns", () => {
     expect(engine.onTurnEnd).toBeNull();
   });
 
-  it("a game started another way (New Game, the agent driver) is a one-player game", () => {
+  it("a game started another way (the agent driver) is a one-player game", () => {
     const { engine, cabinet } = twoPlayerGame();
     engine.initGame(1);
     frame(cabinet, engine);

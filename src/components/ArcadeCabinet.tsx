@@ -26,7 +26,6 @@ import {
   loadPreference,
   savePreference,
 } from "../utils/preferences";
-import { type KeyBindings, loadBindings, saveBindings } from "../utils/keyBindings";
 import { OptionsPanel } from "./OptionsPanel";
 import { RestartPanel } from "./RestartPanel";
 import { VirtualDpad } from "./VirtualDpad";
@@ -114,9 +113,6 @@ export const ArcadeCabinet: React.FC = () => {
     measure();
     return () => observer.disconnect();
   }, []);
-  const [bindings, setBindings] = useState<KeyBindings>(() => loadBindings());
-  const bindingsRef = useRef(bindings);
-  bindingsRef.current = bindings;
 
   useSettingsVersion(); // re-render when a setting changes
   const engine = engineRef.current;
@@ -159,6 +155,8 @@ export const ArcadeCabinet: React.FC = () => {
     history.replaceState(null, "", location.pathname + location.search);
     setDocsRoute(null);
   };
+  const closeDocsRef = useRef(closeDocs);
+  closeDocsRef.current = closeDocs;
   // A failed load stays failed in React: each try gets a fresh request for the manual's code
   const [docsAttempt, setDocsAttempt] = useState(0);
   const DocsPage = useMemo(
@@ -166,13 +164,15 @@ export const ArcadeCabinet: React.FC = () => {
     [docsAttempt]
   );
 
-  const input = useGameInput(engineRef, runnerRef, bindingsRef, {
+  const input = useGameInput(engineRef, runnerRef, {
     docsOpen: () => docsOpenRef.current,
+    closeDocs: () => closeDocsRef.current(),
     anyPanelOpen: () => panels.anyPanelOpenRef.current,
     labOpen: () => panels.labRef.current !== null,
     togglePause: panels.togglePause,
     closeAllPanels: panels.closeAllPanels,
     toggleLab: panels.toggleLab,
+    toggleOptions: () => panels.setShowOptions((open) => !open),
     toggleTurbo: handleToggleTurbo,
     exitReplay: replays.exitReplay,
     refresh,
@@ -252,7 +252,7 @@ export const ArcadeCabinet: React.FC = () => {
     fitCanvas();
 
     // Gamepads are polled before every tick
-    runner.onPreUpdate = () => input.pollGamepads(engine);
+    runner.onPreUpdate = () => input.poll();
 
     // Load the canvas pixel font now (canvas text alone does not trigger @font-face loading),
     // and again if that request fails: else every canvas text stays in a thin fallback font
@@ -377,7 +377,7 @@ export const ArcadeCabinet: React.FC = () => {
   const handleRestartLevel = () => {
     if (!engineRef.current) return;
     gameOver.cancelDelayedPanel();
-    engineRef.current.restartLevel(engineRef.current.level);
+    runnerRef.current?.cabinet.restartLevel(); // as many players as the game had
     runnerRef.current?.setPaused("user", false);
     panels.setShowRestartPanel(false);
     gameOver.setIsGameOver(false);
@@ -386,7 +386,7 @@ export const ArcadeCabinet: React.FC = () => {
   const handleNewGame = () => {
     if (!engineRef.current) return;
     gameOver.cancelDelayedPanel();
-    engineRef.current.initGame(1);
+    runnerRef.current?.cabinet.newGame(); // as many players as the game had
     runnerRef.current?.setPaused("user", false);
     panels.setShowRestartPanel(false);
     gameOver.setIsGameOver(false);
@@ -506,7 +506,9 @@ export const ArcadeCabinet: React.FC = () => {
         {showDpad && engineRef.current && (
           <div className="shrink-0">
             <VirtualDpad
-              onDirection={(dir: Direction) => engineRef.current?.setInputDirection(dir)}
+              onDirection={(dir: Direction) =>
+                dir !== "NONE" && input.dpad.press(dir, performance.now())
+              }
               currentDir={engineRef.current.player.dir}
             />
           </div>
@@ -561,11 +563,6 @@ export const ArcadeCabinet: React.FC = () => {
         onClose={() => panels.setShowOptions(false)}
       >
         <OptionsPanel
-          bindings={bindings}
-          onChangeBindings={(next) => {
-            setBindings(next);
-            saveBindings(next);
-          }}
           reducedFlash={reducedFlash}
           onToggleReducedFlash={() => toggleDisplayOption("reducedFlash", PREF_REDUCED_FLASH)}
           colorblindPalette={colorblindPalette}

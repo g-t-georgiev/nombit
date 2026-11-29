@@ -1,18 +1,9 @@
-import React, { useEffect, useState } from "react";
-import {
-  DEFAULT_BINDINGS,
-  type KeyBindings,
-  type MoveDirection,
-  RESERVED_KEYS,
-  keyLabel,
-  rebind,
-} from "../utils/keyBindings";
+import React from "react";
+import { ControlsSection } from "./ControlsSection";
 import { RULES_PRESETS, type RulesPreset } from "../game/presets";
 import type { LevelEntry } from "../game/levelLibrary";
 
 interface OptionsPanelProps {
-  bindings: KeyBindings;
-  onChangeBindings: (bindings: KeyBindings) => void;
   reducedFlash: boolean;
   onToggleReducedFlash: () => void;
   colorblindPalette: boolean;
@@ -30,21 +21,12 @@ interface OptionsPanelProps {
   onClose: () => void;
 }
 
-const DIRECTIONS: Array<{ dir: MoveDirection; label: string }> = [
-  { dir: "UP", label: "Up" },
-  { dir: "DOWN", label: "Down" },
-  { dir: "LEFT", label: "Left" },
-  { dir: "RIGHT", label: "Right" },
-];
-
 /**
- * Player options: the rules preset (Arcade or Modern), the controls (movement keys, joystick
- * feel), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
+ * Player options: the rules preset (Arcade or Modern), the controls (every action on the keyboard
+ * and on controllers, joystick feel), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
  * Remembered in this browser. Like every panel, it holds the game while open.
  */
 export const OptionsPanel: React.FC<OptionsPanelProps> = ({
-  bindings,
-  onChangeBindings,
   reducedFlash,
   onToggleReducedFlash,
   colorblindPalette,
@@ -60,34 +42,6 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   onToggleReleaseClears,
   onClose,
 }) => {
-  /** The slot waiting for a key press, if any. */
-  const [capturing, setCapturing] = useState<{ dir: MoveDirection; slot: 0 | 1 } | null>(null);
-  const [message, setMessage] = useState<string>("");
-
-  // While capturing, the next key press is the new binding (and nothing else sees it)
-  useEffect(() => {
-    if (!capturing) return;
-    const onKey = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.key === "Escape") {
-        setCapturing(null);
-        setMessage("");
-        return;
-      }
-      const next = rebind(bindings, capturing.dir, capturing.slot, e.key);
-      if (!next) {
-        setMessage(`"${keyLabel(e.key)}" is used by the game itself; pick another key.`);
-        return;
-      }
-      onChangeBindings(next);
-      setCapturing(null);
-      setMessage("");
-    };
-    window.addEventListener("keydown", onKey, true); // capture: before the game's own handler
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [capturing, bindings, onChangeBindings]);
-
   const toggle = (on: boolean, onClick: () => void, label: string, hint: string) => (
     <label className="flex items-start gap-2 text-xs text-neutral-200 cursor-pointer">
       <input type="checkbox" checked={on} onChange={onClick} className="mt-0.5 accent-cyan-400" />
@@ -178,64 +132,11 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
         </p>
       </section>
 
-      <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
-        <span className="font-bold text-xs text-cyan-300">MOVEMENT KEYS</span>
-        <div className="grid grid-cols-[4rem_1fr_1fr] gap-1.5 items-center text-xs">
-          {DIRECTIONS.map(({ dir, label }) => (
-            <React.Fragment key={dir}>
-              <span className="text-neutral-300">{label}</span>
-              {([0, 1] as const).map((slot) => {
-                const waiting = capturing?.dir === dir && capturing.slot === slot;
-                return (
-                  <button
-                    key={slot}
-                    onClick={() => {
-                      setCapturing({ dir, slot });
-                      setMessage("");
-                    }}
-                    aria-label={`${label} key ${slot + 1}: ${keyLabel(bindings[dir][slot])}. Press to change.`}
-                    className={`py-1 rounded border font-bold transition-colors ${
-                      waiting
-                        ? "bg-cyan-900 border-cyan-400 text-cyan-100 animate-pulse"
-                        : "bg-neutral-950 border-neutral-700 hover:border-neutral-500"
-                    }`}
-                  >
-                    {waiting ? "press a key…" : keyLabel(bindings[dir][slot])}
-                  </button>
-                );
-              })}
-            </React.Fragment>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400">
-          <span>
-            {message ||
-              (capturing
-                ? "Press the new key (Escape cancels)."
-                : "Click a key to change it. A key moved here leaves its old slot.")}
-          </span>
-          <button
-            onClick={() => {
-              onChangeBindings(structuredClone(DEFAULT_BINDINGS));
-              setCapturing(null);
-              setMessage("");
-            }}
-            className="shrink-0 px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200"
-          >
-            Reset
-          </button>
-        </div>
-        <p className="text-[10px] text-neutral-500 leading-snug">
-          Reserved: {[...RESERVED_KEYS].map((k) => (k === " " ? "Space" : k)).join(", ")}. Movement
-          keys take priority over the letter shortcuts (T, L, P, R).
-        </p>
-        {toggle(
-          releaseClears,
-          onToggleReleaseClears,
-          "Joystick feel",
-          "Letting go of a direction cancels a turn you queued but haven't reached yet, as an arcade stick returning to center does. Off: a queued turn waits until it can be taken."
-        )}
-      </section>
+      <ControlsSection
+        releaseClears={releaseClears}
+        onToggleReleaseClears={onToggleReleaseClears}
+        toggle={toggle}
+      />
 
       <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-3">
         <span className="font-bold text-xs text-cyan-300">DISPLAY</span>

@@ -6,3 +6,9 @@
   src: url("/fonts/Emulogic.ttf") format("truetype");
   font-display: block;
 }
+
+/* A panel's control in focus after a gamepad or the arrow keys moved there (src/input/menuFocus.ts) */
+[data-pad-focus]:focus {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}

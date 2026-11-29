@@ -7,28 +7,6 @@ import {
   enemyBodyColor,
   mazeFlashWallColor,
 } from "../../src/game/accessibility";
-import { DEFAULT_BINDINGS, directionForKey, keyLabel, rebind } from "../../src/utils/keyBindings";
-
-describe("Key bindings (Phase 5)", () => {
-  it("defaults to arrows and WASD, letters in either case", () => {
-    expect(directionForKey(DEFAULT_BINDINGS, "ArrowLeft")).toBe("LEFT");
-    expect(directionForKey(DEFAULT_BINDINGS, "W")).toBe("UP");
-    expect(directionForKey(DEFAULT_BINDINGS, "x")).toBeNull();
-  });
-
-  it("rebinding moves a key: it never means two directions", () => {
-    const next = rebind(DEFAULT_BINDINGS, "UP", 1, "a")!; // A was Left's second key
-    expect(directionForKey(next, "a")).toBe("UP");
-    expect(next.LEFT).toEqual(["ArrowLeft", ""]);
-    expect(keyLabel(next.LEFT[1])).toBe("—");
-    expect(DEFAULT_BINDINGS.LEFT).toEqual(["ArrowLeft", "a"]); // the defaults are untouched
-  });
-
-  it("refuses the keys the game needs (Space, Escape, ...)", () => {
-    expect(rebind(DEFAULT_BINDINGS, "UP", 0, " ")).toBeNull();
-    expect(rebind(DEFAULT_BINDINGS, "UP", 0, "Escape")).toBeNull();
-  });
-});
 
 describe("Display options (Phase 5)", () => {
   it("the colorblind palette changes enemy and frightened colors only when on", () => {
