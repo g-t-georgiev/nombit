@@ -5,28 +5,29 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 ## Top level
 
-| File                                       | What it is                                                                                                                                |
-| :----------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                      |
-| `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                   |
-| `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                               |
-| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                             |
-| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                         |
-| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                     |
-| `gs2dOpenFiles.ts`                         | A dev-server plugin (copied from the Studio) that opens `.ldtk` and `.aseprite` files for the Studio's hub                                |
-| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                 |
-| `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                      |
-| `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                             |
-| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                 |
-| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                            |
-| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                    |
-| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /pacman/<branch>/, the list of builds at /pacman/) |
-| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                        |
-| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                            |
-| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                           |
-| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                   |
-| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                     |
-| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                              |
+| File                                       | What it is                                                                                                                                                                        |
+| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                                                              |
+| `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                           |
+| `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                       |
+| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                     |
+| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                 |
+| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                             |
+| `gs2dOpenFiles.ts`                         | A dev-server plugin (copied from the Studio) that opens `.ldtk` and `.aseprite` files for the Studio's hub                                                                        |
+| `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings in `art/` into `assets/sprites/` when a `.gs2dpack` beside them asks for it |
+| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                         |
+| `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                                                              |
+| `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                                                                     |
+| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                                                         |
+| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                                                                    |
+| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                                                            |
+| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /pacman/<branch>/, the list of builds at /pacman/)                                         |
+| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                                                                |
+| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                    |
+| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                   |
+| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                                                           |
+| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                                                             |
+| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                                                                      |
 
 ## Scripts
 

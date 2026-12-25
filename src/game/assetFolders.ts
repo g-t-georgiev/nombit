@@ -43,7 +43,12 @@ async function loadAssetFolders(): Promise<string[]> {
 
   const problems: string[] = [];
   const ids: string[] = [];
-  const imageUrl = (name: string) => spriteImages[`/assets/sprites/${name}`];
+  // In dev builds a new address each time: for one it has seen, the page reuses the old picture
+  const fresh = import.meta.hot ? `?t=${Date.now()}` : "";
+  const imageUrl = (name: string) => {
+    const url = spriteImages[`/assets/sprites/${name}`];
+    return url && url + fresh;
+  };
   const animations: AnimationAsset[] = [];
   for (const [path, raw] of Object.entries(spriteFiles)) {
     const kind = (raw as { kind?: unknown })?.kind;
