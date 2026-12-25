@@ -44,7 +44,8 @@ interface Turn {
 export const GAME_OVER_HOLD_FRAMES = 333;
 
 /**
- * The attract loop's demo game: a replay recorded by `vp run demo:record` (scripts/record-demo.ts).
+ * The attract loop's demo game: a replay recorded by `vp run demo:record` (scripts/record-demo.ts)
+ * on the game's own maze, assets/levels/maze.ldtk; it carries the maze when it isn't the built-in one.
  * It plays the same every time, as the original's does.
  */
 export const DEMO_REPLAY = demoFile as unknown as Replay;
@@ -430,7 +431,7 @@ export class Cabinet {
     const inputs = new Map<number, Direction[]>();
     for (const [t, dir] of replay.inputs) inputs.set(t, [...(inputs.get(t) ?? []), dir]);
     Object.assign(engine.rules, replay.settings);
-    // The demo plays on its own maze (the classic one); the player's choice stays for their game
+    // The demo plays on the maze it was recorded on; the player's choice stays for their game
     engine.playMaze(replay.maze?.data ?? null, replay.maze?.id);
     engine.setState(replay.start);
     engine.watchingReplay = true; // the player's input can't steer it

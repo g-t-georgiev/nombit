@@ -166,16 +166,21 @@ function buildMaze(): MazeData {
   };
 }
 
-/** Whether a maze plays and looks just as the built-in one (its layers may have other names). */
-export function isBuiltInMaze(maze: MazeData): boolean {
+/** Whether two mazes play and look the same (their layers may have other names). */
+export function sameMaze(one: MazeData, other: MazeData): boolean {
   const comparable = ({ drawLayers, ...rest }: MazeData): Record<string, unknown> => ({
     ...rest,
     passes: drawPasses(drawLayersOf({ drawLayers })).map((parts) => [...parts].sort()),
   });
-  const [a, b] = [comparable(maze), comparable(getMazeData())];
+  const [a, b] = [comparable(one), comparable(other)];
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
     (key) => JSON.stringify(a[key]) === JSON.stringify(b[key])
   );
+}
+
+/** Whether a maze is just like the built-in one, which every build has. */
+export function isBuiltInMaze(maze: MazeData): boolean {
+  return sameMaze(maze, getMazeData());
 }
 
 /** The points of the dot or energizer on a tile: its level's, else the arcade's. */

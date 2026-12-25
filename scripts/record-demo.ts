@@ -1,17 +1,19 @@
 /// <reference types="node" />
 //   vp run demo:record
 //
-// A short game played by a simple bot, recorded as a replay and shipped as
-// src/game/cabinet/demo.json. The bot only makes the recording; the demo itself is the replay, so
-// it plays the same every time, as the original's does. Re-record after a rules change (the demo
-// test says so when the replay no longer plays as recorded).
-import { writeFileSync } from "node:fs";
+// A short game played by a simple bot on the game's own maze (assets/levels/maze.ldtk), recorded
+// as a replay and shipped as src/game/cabinet/demo.json. The bot only makes the recording; the demo itself is the replay, so
+// it plays the same every time, as the original's does. Re-record after a rules change or an edit of
+// the maze (the demo tests say so).
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import GameEngine from "../src/game/GameEngine";
 import { recordReplay } from "../src/game/replay";
 import { Player } from "../src/core/Player";
 import { PHASE_FRAMES } from "../src/game/RoundSequencer";
-import type { Direction } from "../src/types";
+import { DEFAULT_LEVEL_FILE, LevelLibrary } from "../src/game/levelLibrary";
+import { CLASSIC_LEVEL_ID } from "../src/game/levels";
+import type { Direction, MazeData } from "../src/types";
 
 export const DEMO_FILE = "src/game/cabinet/demo.json";
 
@@ -60,7 +62,8 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
     const key = `${col},${row}`;
     if (key !== start) {
       const tile = maze.tiles[row]?.[col];
-      const fruit = engine.fruit?.active && row === engine.fruit.row && (col === 13 || col === 14);
+      const f = engine.fruit;
+      const fruit = f?.active && row === f.row && (col === f.col || col === f.col + 1);
       const worth =
         (blue.has(key) && dist <= 10) || fruit || tile === "DOT" || tile === "ENERGIZER";
       if (worth) return first.get(key)!;
@@ -77,9 +80,20 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
   return null; // boxed in: keep going
 }
 
+/** The game's own maze, from its file; throws with the reasons when it can't be played. */
+export function gameMaze(): MazeData {
+  const path = `assets/levels/${DEFAULT_LEVEL_FILE}`;
+  const library = new LevelLibrary();
+  library.setFiles({ [path]: readFileSync(path, "utf8") });
+  const { maze, errors } = library.get(CLASSIC_LEVEL_ID)!;
+  if (!maze) throw new Error(`${path} can't be played:\n${errors?.join("\n")}`);
+  return maze;
+}
+
 /** A demo's start: level 1 from its READY, one life. */
-function freshStart(): GameEngine {
+function freshStart(maze: MazeData): GameEngine {
   const engine = new GameEngine(0);
+  engine.setMaze(maze, CLASSIC_LEVEL_ID);
   engine.initGame(1);
   engine.lives = 1;
   engine.enterPhase("READY", PHASE_FRAMES.READY);
@@ -105,8 +119,8 @@ function botInput(engine: GameEngine): () => Direction | null {
  * Two passes with the same (deterministic) bot: the first finds how long that is and what
  * happens, the second records exactly that many frames.
  */
-export function recordDemo() {
-  const probe = freshStart();
+export function recordDemo(maze: MazeData = gameMaze()) {
+  const probe = freshStart(maze);
   const input = botInput(probe);
   const counts: Record<string, number> = {};
   let overAt: number | null = null;
@@ -123,7 +137,7 @@ export function recordDemo() {
     throw new Error(
       `the bot never got caught: ${JSON.stringify(counts)} phase ${probe.phase} level ${probe.level} dots ${probe.dotsRemaining} lives ${probe.lives}`
     );
-  const engine = freshStart();
+  const engine = freshStart(maze);
   const replay = recordReplay(engine, ticks + 1, botInput(engine));
   return { replay, counts, seconds: (ticks + 1) / 60.606, score: probe.score };
 }

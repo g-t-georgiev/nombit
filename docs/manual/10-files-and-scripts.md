@@ -44,7 +44,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `test:e2e`         | `vp test --project e2e`                   | The browser tests                                                                         |
 | `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                |
 | `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
-| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules change)                             |
+| `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules or maze change)                     |
 | `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the art tools write a sheet (PNG and `.sheet.json`)             |
 | `level:export`     | `scripts/export-classic-level.ts`         | Write the built-in maze as a level in the Studio's contract                               |
 | `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |

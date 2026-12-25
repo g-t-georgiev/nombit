@@ -13,7 +13,8 @@ import { playReplay } from "../../src/game/replay";
 import { applyRulesPresetTo } from "../../src/game/presets";
 import { faceBlinky, playing, randomInput } from "../helpers";
 import { live } from "../helpers";
-import { DEMO_REPLAY } from "../../src/game/cabinet/Cabinet";
+import { type Replay } from "../../src/game/replay";
+import doubleEat from "../fixtures/double-eat.json";
 import { renderEnemies } from "../../src/game/render/actors";
 import { CLIP, skin } from "../../src/assets/skin";
 import type { Direction } from "../../src/types";
@@ -442,7 +443,8 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
     // The demo's Blinky and Inky reach the player on one tile in one frame: Blinky is eaten (800),
     // Inky waits there frozen through the pause and is eaten on the next frame (1600)
     const engine = new GameEngine(0);
-    const demo = DEMO_REPLAY;
+    // (the demo as it was then, kept for this test: the shipped one follows the maze file)
+    const demo = doubleEat as unknown as Replay;
     Object.assign(engine.rules, demo.settings);
     engine.playMaze(demo.maze?.data ?? null, demo.maze?.id);
     engine.setState(demo.start);

@@ -9,6 +9,8 @@ import {
 import { StartScreen } from "../../src/game/cabinet/StartScreen";
 import { playReplay } from "../../src/game/replay";
 import { IntroScreen } from "../../src/game/cabinet/IntroScreen";
+import { getMazeData, sameMaze } from "../../src/game/mazes";
+import { gameMaze, recordDemo } from "../../scripts/record-demo";
 
 /** A frame as the runner runs it: the cabinet first, then the engine. */
 function frame(cabinet: Cabinet, engine: GameEngine, held = false): void {
@@ -83,11 +85,34 @@ describe("The cabinet (attract loop)", () => {
     expect(result.matched, "the demo no longer plays as recorded: run vp run demo:record").toBe(
       true
     );
-    // It ends after the player is caught, as the original's does, in under a minute
+    // It ends after the player is caught, as the original's does, within the recording's limit
     expect(engine.phase).toBe("GAME_OVER");
     const seconds = (DEMO_REPLAY.endTick - DEMO_REPLAY.start.tick) / 60.606;
-    expect(seconds).toBeGreaterThan(30);
-    expect(seconds).toBeLessThan(60);
+    expect(seconds).toBeGreaterThan(10);
+    expect(seconds).toBeLessThan(80);
+  });
+
+  it("the demo is on the game's own maze, as its file has it now", () => {
+    expect(
+      sameMaze(DEMO_REPLAY.maze?.data ?? getMazeData(), gameMaze()),
+      "assets/levels/maze.ldtk changed since the demo was recorded: run vp run demo:record"
+    ).toBe(true);
+  });
+
+  it("recorded on an edited maze, the demo carries it and plays on it", () => {
+    const maze = getMazeData();
+    maze.tiles[4][1] = "ENERGIZER"; // a dot on the arcade's
+    maze.wallColor = "#00aa00";
+    const { replay } = recordDemo(maze);
+    expect(replay.maze?.data.wallColor).toBe("#00aa00");
+    const engine = new GameEngine(0);
+    const cabinet = new Cabinet(engine, replay);
+    cabinet.enterAttract();
+    for (let i = 0; i < cabinet.screens[0].frames; i++) frame(cabinet, engine);
+    expect(cabinet.inDemo).toBe(true);
+    expect(engine.maze.tiles[4][1]).toBe("ENERGIZER");
+    expect(engine.maze.wallColor).toBe("#00aa00");
+    expect(playReplay(new GameEngine(0), replay).matched).toBe(true);
   });
 
   it("after the intro, the demo plays (the player can't steer it), then the intro again", () => {

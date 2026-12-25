@@ -106,8 +106,7 @@ engine and scenarios change the phase with `enterPhase()`.
 - **Mazes** are data: tiles with metadata (spawns, tunnels, no-up tiles, scatter corners). The
   game plays the one in `assets/levels/maze.ldtk` (see
   [Levels from the Studio](#levels-from-the-studio)). The arcade's is also built in, a text map in
-  [mazes.ts](../../src/game/mazes.ts): the demo, the replays that carry no maze and the tests play
-  on that.
+  [mazes.ts](../../src/game/mazes.ts): the replays that carry no maze and the tests play on that.
   [mazeAnalysis.ts](../../src/game/mazeAnalysis.ts) derives intersections and tunnel zones and
   validates a maze. A game plays one maze on every level.
 - **Levels** are one table: [levelTable.ts](../../src/game/levelTable.ts).
@@ -199,7 +198,8 @@ reads them when the page loads, and again in dev builds when the Studio writes o
 Maze lists every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)), the ones that can't be
 played with their reason. The first is the game's own (key `classic`): the level called `classic`
 in `maze.ldtk`, else that file's first one. The choice applies from the next new game or
-restart (`engine.setMaze`); the attract demo always plays the built-in maze.
+restart (`engine.setMaze`); the attract demo plays the game's own maze, as it
+was when the demo was recorded (`vp run demo:record`; a test fails when the file has changed since).
 
 `pickMaze` decides what is played when a level can't be: for another chosen level, the game's own;
 for the game's own, the built-in maze in development and nothing in a production build, where
