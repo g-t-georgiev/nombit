@@ -2,34 +2,33 @@ import { levelsFromLdtk } from "../assets/ldtk";
 import type { MazeData } from "../types";
 import { CLASSIC_LEVEL_ID, mazeFromLevel } from "./levels";
 
-/** A maze the player can choose: the built-in classic one, or a level file. */
+/**
+ * The file the game's own maze comes from, in `assets/levels/`: its level called `classic`, else
+ * its first one. The game's code also holds the arcade's maze (mazes.ts), for the demo, replays
+ * and tests, and to play on in development while this file can't be used (`pickMaze`).
+ */
+export const DEFAULT_LEVEL_FILE = "maze.ldtk";
+
+/** A maze the player can choose: the game's own, or another level in `assets/levels/`. */
 export interface LevelEntry {
-  /** How the game knows it: "classic", or "file:<level id>". Replays and practice records use it. */
+  /** How the game knows it: "classic" (its own maze), or "file:<level id>". */
   key: string;
   /** For people. */
   name: string;
-  /** The file it came from (none for the built-in maze). */
-  file?: string;
-  /** The maze to play; null for the built-in classic maze. Missing when the level can't be played. */
-  maze?: MazeData | null;
+  /** The file it comes from. */
+  file: string;
+  /** The maze to play; missing when the level can't be played. */
+  maze?: MazeData;
   /** Why it can't be played. */
   errors?: string[];
 }
-
-export const BUILT_IN: LevelEntry = {
-  key: CLASSIC_LEVEL_ID,
-  name: "Classic (built in)",
-  maze: null,
-};
 
 /** One level as an entry: its maze, or why it can't be played. */
 function levelEntry(raw: unknown, file: string): LevelEntry {
   const level = raw as { id?: unknown; name?: unknown };
   const id = typeof level?.id === "string" ? level.id : file;
-  const base = typeof level?.name === "string" ? level.name : id;
-  const name = id === CLASSIC_LEVEL_ID ? `${base} (edited copy)` : base;
-  const { maze, errors } = mazeFromLevel(raw);
-  return maze ? { key: `file:${id}`, name, file, maze } : { key: `file:${id}`, name, file, errors };
+  const name = typeof level?.name === "string" ? level.name : id;
+  return { key: `file:${id}`, name, file, ...mazeFromLevel(raw) };
 }
 
 /** An LDtk project's levels as entries, and one for what couldn't be read of it. */
@@ -47,13 +46,28 @@ function ldtkEntries(text: string, file: string): LevelEntry[] {
   return entries;
 }
 
+/** The game's own maze among the default file's entries (or why there is none). */
+function defaultEntry(entries: LevelEntry[]): LevelEntry {
+  const own = entries.filter((e) => e.file === DEFAULT_LEVEL_FILE);
+  // A level that couldn't be read must not make another one the game's maze unnoticed
+  const found =
+    own.find((e) => e.key === `file:${CLASSIC_LEVEL_ID}`) ?? own.find((e) => e.errors) ?? own[0];
+  if (found) return found;
+  return {
+    key: "",
+    name: DEFAULT_LEVEL_FILE,
+    file: DEFAULT_LEVEL_FILE,
+    errors: ["The file is missing, or has no levels."],
+  };
+}
+
 /**
- * The mazes there are: the built-in classic maze, and every level in the game's `assets/levels/`
- * folder (LDtk projects, or the Studio's level files; read by game/assetFolders.ts, again whenever a file
- * changes in dev builds). A level that can't be played is listed with its reasons.
+ * The mazes there are: every level in the game's `assets/levels/` folder (LDtk projects, or the
+ * Studio's older level files; read by game/assetFolders.ts, again whenever a file changes in dev
+ * builds), the game's own first. A level that can't be played is listed with its reasons.
  */
 export class LevelLibrary {
-  private list: LevelEntry[] = [BUILT_IN];
+  private list: LevelEntry[] = [];
   private listeners = new Set<() => void>();
 
   public get entries(): readonly LevelEntry[] {
@@ -72,7 +86,8 @@ export class LevelLibrary {
         const file = path.split("/").pop() ?? path;
         return file.endsWith(".ldtk") ? ldtkEntries(raw as string, file) : [levelEntry(raw, file)];
       });
-    this.list = [BUILT_IN, ...entries];
+    const own = defaultEntry(entries);
+    this.list = [{ ...own, key: CLASSIC_LEVEL_ID }, ...entries.filter((e) => e !== own)];
     for (const listener of this.listeners) listener();
   }
 
@@ -80,6 +95,47 @@ export class LevelLibrary {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
+}
+
+/** A maze that can't be played, for the notice (components/MazeNotice.tsx) and the console. */
+export interface MazeProblem {
+  /** The file, from the repository's root. */
+  path: string;
+  /** The maze's name. */
+  name: string;
+  errors: string[];
+  /** What is played in its place; null: nothing, the game can't start. */
+  instead: "built-in" | "default" | null;
+}
+
+export interface MazeChoice {
+  /** The maze to play and its id; a null maze is the built-in one. */
+  id: string;
+  maze: MazeData | null;
+  problem: MazeProblem | null;
+}
+
+/**
+ * The maze to play for the chosen `key`. A choice that no longer exists gives the game's own
+ * maze; one that can't be played does too, with the problem to report. When the game's own maze
+ * can't be played, `fallback` (development builds) plays the built-in one so work can go on; a
+ * production build has no substitute, and doesn't start (App.tsx).
+ */
+export function pickMaze(library: LevelLibrary, key: string, fallback: boolean): MazeChoice {
+  const problemOf = (e: LevelEntry, instead: MazeProblem["instead"]): MazeProblem => ({
+    path: `assets/levels/${e.file}`,
+    name: e.name,
+    errors: e.errors ?? [],
+    instead,
+  });
+  const own = library.get(CLASSIC_LEVEL_ID) ?? defaultEntry([]);
+  if (!own.maze) {
+    const problem = problemOf(own, fallback ? "built-in" : null);
+    return { id: CLASSIC_LEVEL_ID, maze: null, problem };
+  }
+  const chosen = library.get(key) ?? own;
+  if (chosen.maze) return { id: chosen.key, maze: chosen.maze, problem: null };
+  return { id: CLASSIC_LEVEL_ID, maze: own.maze, problem: problemOf(chosen, "default") };
 }
 
 /** The game's mazes. */

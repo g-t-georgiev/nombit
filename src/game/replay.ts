@@ -1,6 +1,7 @@
 import type { Direction, MazeData, RuleSettings } from "../types";
 import { type GameState, hashGameState } from "./gameState";
 import type GameEngine from "./GameEngine";
+import { isBuiltInMaze } from "./mazes";
 
 /**
  * Input recording and replay (plan T4), also the basis of rewind (T7).
@@ -163,10 +164,14 @@ export class ReplayLog {
   }
 }
 
-/** The maze field of a replay made now: only for a maze other than the classic one. */
+/**
+ * The maze field of a replay made now: only for a maze other than the built-in one, which every
+ * build has. The game's own maze file usually holds the same maze: its replays stay as short.
+ */
 function mazeOf(engine: GameEngine): Pick<Replay, "maze"> {
   const { id, template } = engine.mazeInPlay;
-  return template ? { maze: { id, data: structuredClone(template) } } : {};
+  if (!template || isBuiltInMaze(template)) return {};
+  return { maze: { id, data: structuredClone(template) } };
 }
 
 /**

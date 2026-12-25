@@ -1,7 +1,7 @@
 import type { MazeData, TileType } from "../types";
 import { deriveIntersections } from "./mazeAnalysis";
 import { ARCADE_HUD } from "./hudAnchors";
-import { defaultDrawLayers } from "./drawLayers";
+import { defaultDrawLayers, drawLayersOf, drawPasses } from "./drawLayers";
 import {
   DEFAULT_SCATTER_TARGETS,
   DEFAULT_SPAWN_CANDIDATES,
@@ -164,6 +164,18 @@ function buildMaze(): MazeData {
       { col: 15, row: 26 },
     ],
   };
+}
+
+/** Whether a maze plays and looks just as the built-in one (its layers may have other names). */
+export function isBuiltInMaze(maze: MazeData): boolean {
+  const comparable = ({ drawLayers, ...rest }: MazeData): Record<string, unknown> => ({
+    ...rest,
+    passes: drawPasses(drawLayersOf({ drawLayers })).map((parts) => [...parts].sort()),
+  });
+  const [a, b] = [comparable(maze), comparable(getMazeData())];
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
+    (key) => JSON.stringify(a[key]) === JSON.stringify(b[key])
+  );
 }
 
 /** The points of the dot or energizer on a tile: its level's, else the arcade's. */

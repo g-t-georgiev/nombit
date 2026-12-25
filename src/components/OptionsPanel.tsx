@@ -114,7 +114,8 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
               >
                 <div className="font-bold text-xs text-white">{m.name}</div>
                 <div className="text-[10px] text-neutral-400 leading-snug mt-0.5">
-                  {m.file ? `assets/levels/${m.file}` : "The arcade's maze"}
+                  assets/levels/{m.file}
+                  {m.key === "classic" && " (the game's default)"}
                   {m.errors && (
                     <span className="block text-amber-300">
                       Can't be played: {m.errors[0]}

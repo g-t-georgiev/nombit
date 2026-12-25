@@ -3,9 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
-import { getMazeData } from "../../src/game/mazes";
+import { getMazeData, isBuiltInMaze } from "../../src/game/mazes";
 import { LEVEL_REQUIREMENTS, levelFromMaze, mazeFromLevel } from "../../src/game/levels";
-import { LevelLibrary } from "../../src/game/levelLibrary";
+import { LevelLibrary, pickMaze } from "../../src/game/levelLibrary";
 import { playReplay } from "../../src/game/replay";
 import { REQUIRED_CLIPS } from "../../src/assets/skin";
 import type { MazeData } from "../../src/types";
@@ -52,7 +52,24 @@ describe("Choosing the maze", () => {
     expect(classic.engine.replayLog.export(classic.engine).maze).toBeUndefined();
   });
 
-  it("the library lists the built-in maze and every level file, with why one can't be played", () => {
+  it("a replay on a maze just like the built-in one, as the game's own file has, carries none", () => {
+    const library = new LevelLibrary();
+    library.setFiles({
+      "/assets/levels/maze.ldtk": readFileSync("tests/fixtures/maze.ldtk", "utf8"),
+    });
+    const { maze } = library.get("classic")!;
+    expect(isBuiltInMaze(maze!)).toBe(true);
+    expect(isBuiltInMaze(otherMaze())).toBe(false);
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.engine.setMaze(maze!, "classic");
+    agent.scenario({ level: 1, phase: "PLAYING" });
+    agent.step(300);
+    const replay = agent.engine.replayLog.export(agent.engine);
+    expect(replay.maze).toBeUndefined();
+    expect(playReplay(new GameEngine(0), replay).matched).toBe(true);
+  });
+
+  it("the library lists every level file, the game's own maze first, with why one can't be played", () => {
     const library = new LevelLibrary();
     let changes = 0;
     library.onChange(() => changes++);
@@ -66,13 +83,13 @@ describe("Choosing the maze", () => {
     });
     expect(changes).toBe(1);
     expect(library.entries.map((e) => e.key)).toEqual([
-      "classic",
+      "classic", // maze.ldtk isn't there
       "file:broken",
       "file:classic",
       "file:other",
     ]);
+    expect(library.get("classic")!.errors!.join(" ")).toMatch(/missing/);
     expect(library.get("file:other")!.maze!.tiles[4][1]).toBe("ENERGIZER");
-    expect(library.get("file:classic")!.name).toBe("Classic (edited copy)");
     expect(library.get("file:broken")!.errors!.join(" ")).toMatch(/exactly one Player/);
   });
 });
@@ -86,7 +103,7 @@ describe("LDtk projects", () => {
   };
 
   it("the classic maze drawn in LDtk plays as the built-in one", () => {
-    const entry = libraryOf(text).get("file:classic")!;
+    const entry = libraryOf(text).get("classic")!;
     expect(entry.errors).toBeUndefined();
     const { drawLayers, ...maze } = entry.maze!;
     const { drawLayers: _, ...classic } = getMazeData();
@@ -100,9 +117,48 @@ describe("LDtk projects", () => {
   });
 
   it("a project that can't be read is listed with the reason", () => {
-    expect(libraryOf("{ nope").get("file:maze.ldtk")!.errors![0]).toMatch(/isn't valid JSON/);
+    expect(libraryOf("{ nope").get("classic")!.errors![0]).toMatch(/isn't valid JSON/);
     const old = text.replace(/"jsonVersion": "[^"]*"/, '"jsonVersion": "1.4.0"');
-    expect(libraryOf(old).get("file:maze.ldtk")!.errors![0]).toMatch(/saved by LDtk 1\.4\.0/);
+    expect(libraryOf(old).get("classic")!.errors![0]).toMatch(/saved by LDtk 1\.4\.0/);
+  });
+
+  it("the game's own maze file can be played (assets/levels/maze.ldtk)", () => {
+    const own = libraryOf(readFileSync("assets/levels/maze.ldtk", "utf8")).get("classic")!;
+    expect(own.errors).toBeUndefined();
+    expect(own.maze).toBeDefined();
+  });
+
+  it("its own maze is played by default, and when the chosen one is gone", () => {
+    const library = libraryOf(text);
+    for (const key of ["classic", "file:gone"]) {
+      const { id, maze, problem } = pickMaze(library, key, true);
+      expect(id).toBe("classic");
+      expect(maze).toBe(library.get("classic")!.maze);
+      expect(problem).toBeNull();
+    }
+  });
+
+  it("its own maze broken: development plays the built-in one, production has nothing to play", () => {
+    const library = libraryOf("{ nope");
+    const dev = pickMaze(library, "classic", true);
+    expect(dev.maze).toBeNull(); // the built-in one
+    expect(dev.problem).toMatchObject({ path: "assets/levels/maze.ldtk", instead: "built-in" });
+    expect(dev.problem!.errors[0]).toMatch(/isn't valid JSON/);
+    expect(pickMaze(library, "classic", false).problem!.instead).toBeNull();
+  });
+
+  it("another chosen maze broken: the game's own is played, and the problem reported", () => {
+    const library = new LevelLibrary();
+    library.setFiles({
+      "/assets/levels/maze.ldtk": text,
+      "/assets/levels/broken.level.json": {
+        ...levelFromMaze(getMazeData(), "broken", "Broken"),
+        entities: [],
+      },
+    });
+    const { id, maze, problem } = pickMaze(library, "file:broken", false);
+    expect([id, maze]).toEqual(["classic", library.get("classic")!.maze]);
+    expect(problem).toMatchObject({ name: "Broken", instead: "default" });
   });
 });
 

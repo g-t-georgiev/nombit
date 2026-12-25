@@ -125,6 +125,7 @@ The files in `scripts/`:
 | `components/ReplayBar.tsx`              | The replay viewer's controls                                                                     |
 | `components/RestartPanel.tsx`           | Restart Level, New Game; game over                                                               |
 | `components/ControlsSection.tsx`        | Options → Controls: every action on keys and pads, binding by pressing, the pads connected, live |
+| `components/MazeNotice.tsx`             | The notice over the page when a maze file can't be used                                          |
 | `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, reduce flashing, colorblind colors, coin mode             |
 | `components/HighScoresModal.tsx`        | The high score table (local storage)                                                             |
 | `components/DocsPage.tsx`               | This manual's page                                                                               |
@@ -218,7 +219,7 @@ The files in `scripts/`:
 | `game/enemyHouse.ts`                           | The enemy house read from a maze (door, doorstep, seats, inside), with the rules it must follow                |
 | `game/hudAnchors.ts`                           | Where the screen's texts and HUD go: one level entity type each, the arcade's places by default                |
 | `game/drawLayers.ts`                           | What is drawn on which level layer, and the layers in the level's drawOrder                                    |
-| `game/levelLibrary.ts`                         | The mazes to choose: the built-in one and the level files                                                      |
+| `game/levelLibrary.ts`                         | The mazes to choose, the game's own first (`maze.ldtk`), and what is played when one can't be                  |
 | `game/assetFolders.ts`                         | Reads `assets/sprites/` and `assets/levels/` at start-up, again when the Studio writes in dev                  |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
 | `game/presets.ts`                              | The Arcade and Modern rules presets                                                                            |

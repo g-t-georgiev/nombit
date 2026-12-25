@@ -33,9 +33,9 @@ import { DiagnosticConsole } from "../diagnostics/components/DiagnosticConsole";
 import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
-import { levelLibrary } from "../game/levelLibrary";
+import { type LevelLibrary, type MazeProblem, pickMaze } from "../game/levelLibrary";
+import { MazeNotice } from "./MazeNotice";
 // The asset folders the Studio writes to (sprites, levels): read now, again when they change
-import "../game/assetFolders";
 import { skin } from "../assets/skin";
 import { installDefaultSkin, sheetPxPerUnit } from "../game/render/defaultSkin";
 import { keepArcadeFont } from "../utils/fontLoader";
@@ -55,7 +55,12 @@ import { useGameInput } from "../hooks/useGameInput";
  * The game screen (plan M3): creates the session (engine, runner, renderer) and wires the hooks
  * (panels, game over, replays, input) to the markup. Settings are read from the engine itself.
  */
-export const ArcadeCabinet: React.FC = () => {
+export const ArcadeCabinet: React.FC<{
+  /** The mazes there are. */
+  library: LevelLibrary;
+  /** Play the built-in maze when the game's own can't be (development builds). */
+  fallback: boolean;
+}> = ({ library, fallback }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -81,7 +86,8 @@ export const ArcadeCabinet: React.FC = () => {
   );
   const mazeKeyRef = useRef(mazeKey);
   mazeKeyRef.current = mazeKey;
-  const [mazes, setMazes] = useState(levelLibrary.entries);
+  const [mazes, setMazes] = useState(library.entries);
+  const [mazeProblem, setMazeProblem] = useState<MazeProblem | null>(null);
   const [rulesPreset, setRulesPreset] = useState<RulesPreset>(
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
@@ -198,16 +204,18 @@ export const ArcadeCabinet: React.FC = () => {
     engine.settings.releaseClearsBuffer = loadPreference<boolean>(PREF_RELEASE) === true;
     engine.settings.reducedFlash = loadPreference<boolean>(PREF_REDUCED_FLASH) === true;
     engine.settings.colorblindPalette = loadPreference<boolean>(PREF_COLORBLIND) === true;
-    // The chosen maze for the games to come (the classic one if it's gone or can't be played),
-    // again whenever the level files change (the Studio writes them)
+    // The chosen maze for the games to come (the game's own if it's gone or can't be played), again
+    // whenever the level files change (LDtk saves one); what can't be played is reported
     const applyMaze = () => {
-      const entry = levelLibrary.get(mazeKeyRef.current);
-      if (entry?.maze) engine.setMaze(entry.maze, entry.key);
-      else engine.setMaze(null);
-      setMazes(levelLibrary.entries);
+      const { maze, id, problem } = pickMaze(library, mazeKeyRef.current, fallback);
+      engine.setMaze(maze, id);
+      setMazes(library.entries);
+      setMazeProblem(problem);
     };
     applyMaze();
-    const stopLevelWatch = levelLibrary.onChange(applyMaze);
+    engine.drainEvents(); // the engine made a game on the built-in maze: start over on this one
+    engine.initGame(1);
+    const stopLevelWatch = library.onChange(applyMaze);
     engine.replayLog.reset(engine); // the recording starts with these settings
     const runner = new GameRunner(engine);
     runnerRef.current = runner;
@@ -320,9 +328,10 @@ export const ArcadeCabinet: React.FC = () => {
   // Rules preset and joystick feel (Phase 5), remembered in this browser
   /** A maze from Options: for the next new game or restart, remembered in this browser. */
   const handleSelectMaze = (key: string) => {
-    const entry = levelLibrary.get(key);
-    if (!entry || entry.errors) return;
-    engineRef.current?.setMaze(entry.maze ?? null, entry.key);
+    const entry = library.get(key);
+    if (!entry?.maze) return;
+    engineRef.current?.setMaze(entry.maze, entry.key);
+    setMazeProblem(null);
     setMazeKey(key);
     savePreference(PREF_MAZE, key);
   };
@@ -611,6 +620,9 @@ export const ArcadeCabinet: React.FC = () => {
           }}
         />
       )}
+
+      {/* A maze file that can't be used: over everything, until it's closed or fixed */}
+      <MazeNotice problem={mazeProblem} />
 
       {/* The manual, over everything; the game waits behind it */}
       {docsRoute && (

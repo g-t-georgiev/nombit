@@ -104,8 +104,10 @@ engine and scenarios change the phase with `enterPhase()`.
 ### Data, not branches
 
 - **Mazes** are data: tiles with metadata (spawns, tunnels, no-up tiles, scatter corners). The
-  built-in one is a text map in [mazes.ts](../../src/game/mazes.ts); others are levels from the
-  Studio (see [Levels from the Studio](#levels-from-the-studio)).
+  game plays the one in `assets/levels/maze.ldtk` (see
+  [Levels from the Studio](#levels-from-the-studio)). The arcade's is also built in, a text map in
+  [mazes.ts](../../src/game/mazes.ts): the demo, the replays that carry no maze and the tests play
+  on that.
   [mazeAnalysis.ts](../../src/game/mazeAnalysis.ts) derives intersections and tunnel zones and
   validates a maze. A game plays one maze on every level.
 - **Levels** are one table: [levelTable.ts](../../src/game/levelTable.ts).
@@ -194,10 +196,18 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
 The files live in `assets/levels/` (and sprite sheets in `assets/sprites/`), as the game's
 [gs2d.json](../../gs2d.json) tells the Studio; [assetFolders.ts](../../src/game/assetFolders.ts)
 reads them when the page loads, and again in dev builds when the Studio writes one. Options →
-Maze lists the built-in maze and every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)),
-the ones that can't be played with their reason. The choice applies from the next new game or
-restart (`engine.setMaze`); the attract demo always plays the built-in maze. A replay made on
-another maze carries it (its `maze` field), so it plays back the same anywhere, and practice
+Maze lists every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)), the ones that can't be
+played with their reason. The first is the game's own (key `classic`): the level called `classic`
+in `maze.ldtk`, else that file's first one. The choice applies from the next new game or
+restart (`engine.setMaze`); the attract demo always plays the built-in maze.
+
+`pickMaze` decides what is played when a level can't be: for another chosen level, the game's own;
+for the game's own, the built-in maze in development and nothing in a production build, where
+[App.tsx](../../src/App.tsx) shows the error in place of the game.
+[MazeNotice.tsx](../../src/components/MazeNotice.tsx) shows the problem over the page and writes it
+to the console; in dev builds it goes once the file is saved fixed.
+
+A replay made on a maze unlike the built-in one carries it (its `maze` field), so it plays back the same anywhere, and practice
 patterns and the death heatmap are kept per maze. `vp run level:export` writes the built-in maze
 as a level file to start from.
 

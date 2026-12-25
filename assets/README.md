@@ -9,5 +9,6 @@ file changes (`src/game/assetFolders.ts`).
   (`player.move.left/0`, `/1`...; see the manual, "Sprites, animations and skins"). A sheet here
   wins over the built-in look for the clips it has.
 - `levels/`: LDtk projects (`*.ldtk`, each level a maze) and the Studio's older levels
-  (`*.level.json`): mazes to choose in Options → Maze. `vp run level:export`
+  (`*.level.json`): mazes to choose in Options → Maze. `maze.ldtk` is the game's own maze, played
+  by default: a production build doesn't start without it. `vp run level:export`
   writes the built-in maze as one, to start from.
