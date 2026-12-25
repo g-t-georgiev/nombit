@@ -6,7 +6,9 @@
  * What a level holds (the names are the contract between the two; see `LEVEL_REQUIREMENTS`):
  * - 28 × 36 cells of 8 pixels (rows 0-2 and 34-35 are the HUD's rows);
  * - a `collision` grid: wall, gate, enemy_house, tunnel, no_up;
- * - a `collectibles` grid: dot, energizer;
+ * - what is to eat: `Dot` and `Energizer` entities in the middle of their tiles, all on one layer,
+ *   with their `points` (an enum of the level's, `P10`, `P50`...; without it the arcade's 10 and
+ *   50). Levels made before 2026-12-25 have a `collectibles` grid (dot, energizer) instead;
  * - entities: one Player (`dir`), four Enemy (`name` BLINKY/PINKY/INKY/CLYDE, `inHouse`, `dir`),
  *   one Fruit, four ScatterTarget (`name` of its enemy). An entity's x, y is its pivot in pixels,
  *   so a spawn on the seam between two tiles (as the arcade's) is exact.
@@ -28,8 +30,8 @@ import {
   validateLevel,
 } from "../assets/contracts";
 import type { Direction, DualTileCoord, EnemyType, MazeData, TileCoord, TileType } from "../types";
-import { MAZE_COLS, MAZE_ROWS, TILE_SIZE } from "./constants";
-import { getMazeData, seamPx } from "./mazes";
+import { DOT_POINTS, MAZE_COLS, MAZE_ROWS, TILE_SIZE } from "./constants";
+import { dotPointsAt, getMazeData, seamPx } from "./mazes";
 import { deriveIntersections, validateMaze } from "./mazeAnalysis";
 import { ARCADE_HUD, HUD_ANCHORS, HUD_ENTITIES, hudOf } from "./hudAnchors";
 import {
@@ -44,10 +46,14 @@ import {
 export const LEVEL_REQUIREMENTS = {
   grids: {
     collision: ["wall", "gate", "enemy_house", "tunnel", "no_up"],
-    collectibles: ["dot", "energizer"],
   },
-  /** The four the game needs, then the optional HUD anchors (one type each, hudAnchors.ts). */
+  /**
+   * What is to eat, the four actors and markers the game needs, then the optional HUD anchors
+   * (one type each, hudAnchors.ts).
+   */
   entities: [
+    "Dot",
+    "Energizer",
     "Player",
     "Enemy",
     "Fruit",
@@ -68,7 +74,13 @@ const COLLISION: Partial<Record<TileType, string>> = {
   ENEMY_HOUSE: "enemy_house",
   TUNNEL: "tunnel",
 };
-const COLLECTIBLE: Partial<Record<TileType, string>> = { DOT: "dot", ENERGIZER: "energizer" };
+/** What is to eat: its entity type, its value in older levels' grid, and its box in pixels. */
+const EDIBLE = {
+  DOT: { type: "Dot", value: "dot", size: 4 },
+  ENERGIZER: { type: "Energizer", value: "energizer", size: TILE_SIZE },
+} as const;
+type Edible = keyof typeof EDIBLE;
+const EDIBLES = Object.keys(EDIBLE) as Edible[];
 
 /** Seam point of a tile pair, in pixels (where the arcade stands an actor). */
 const seam = (pair: DualTileCoord) => seamPx(pair);
@@ -82,13 +94,8 @@ const valuesOf = (names: readonly string[]) =>
 /** A maze's draw order as a level writes it: every layer the level has, back to front. */
 function drawLayersOfMaze(maze: MazeData): string[] {
   const layers = maze.drawLayers ?? defaultDrawLayers();
-  // The grids, the scatter targets' layer, and every part's
-  const used = new Set([
-    COLLISION_LAYER,
-    COLLECTIBLES_LAYER,
-    ENTITY_LAYER,
-    ...Object.values(layers.parts),
-  ]);
+  // The grid, the scatter targets' layer, and every part's
+  const used = new Set([COLLISION_LAYER, ENTITY_LAYER, ...Object.values(layers.parts)]);
   return [
     ...layers.order.filter((l) => used.has(l)),
     ...[...used].filter((l) => !layers.order.includes(l)),
@@ -98,18 +105,14 @@ function drawLayersOfMaze(maze: MazeData): string[] {
 /** A maze as a level in the Studio's contract (the classic one: its reference file). */
 export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAsset {
   const collisionValues = valuesOf(LEVEL_REQUIREMENTS.grids.collision);
-  const collectibleValues = valuesOf(LEVEL_REQUIREMENTS.grids.collectibles);
   const noUp = new Set((maze.specialNoUpTiles ?? []).map((t) => `${t.col},${t.row}`));
   const collision: number[] = [];
-  const collectibles: number[] = [];
   maze.tiles.forEach((row, r) =>
     row.forEach((tile, c) => {
       const solid = COLLISION[tile];
       collision.push(
         solid ? collisionValues[solid] : noUp.has(`${c},${r}`) ? collisionValues.no_up : 0
       );
-      const item = COLLECTIBLE[tile];
-      collectibles.push(item ? collectibleValues[item] : 0);
     })
   );
   const entity = (
@@ -130,7 +133,22 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
   });
   const hud = hudOf(maze);
   const { parts } = maze.drawLayers ?? defaultDrawLayers();
+  const toEat = maze.tiles.flatMap((row, r) =>
+    row.flatMap((tile, col) => {
+      if (tile !== "DOT" && tile !== "ENERGIZER") return [];
+      const { type, size } = EDIBLE[tile];
+      return entity(
+        type,
+        `${type.toLowerCase()}-${col}-${r}`,
+        tileCenter({ col, row: r }),
+        { points: `P${dotPointsAt(maze, tile, col, r)}` },
+        { width: size, height: size },
+        parts.dots
+      );
+    })
+  );
   const entities: LevelEntity[] = [
+    ...toEat,
     entity(
       "Player",
       "player",
@@ -187,13 +205,20 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     background: maze.bgColor,
     grids: {
       collision: { values: collisionValues, cells: collision },
-      collectibles: { values: collectibleValues, cells: collectibles },
     },
     // Back to front: the maze, what is to eat, the actors and markers, the HUD over them
     drawOrder: drawLayersOfMaze(maze),
     entities,
     fields: { wallColor: maze.wallColor, dotColor: maze.dotColor, gateColor: maze.gateColor },
   };
+}
+
+/** The points a level's enum value (`P10`) or whole number gives; null when it is neither. */
+function pointsOf(value: unknown, arcade: number): number | null {
+  if (value === undefined || value === null) return arcade;
+  if (typeof value === "number") return Number.isInteger(value) && value >= 0 ? value : null;
+  const digits = typeof value === "string" && /^P(\d{1,6})$/.exec(value)?.[1];
+  return digits ? Number(digits) : null;
 }
 
 /** A level read into a maze, or every reason it can't be played. */
@@ -214,34 +239,38 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     );
     return { errors };
   }
-  const grid = (name: keyof typeof LEVEL_REQUIREMENTS.grids): LevelGrid | null => {
-    const g = level.grids[name];
-    if (!g) {
-      errors.push(`The level needs a "${name}" grid.`);
-      return null;
-    }
+  const usable = (name: string, g: LevelGrid, values: readonly string[]): LevelGrid | null => {
     if (g.grid && (g.grid.columns !== MAZE_COLS || g.grid.rows !== MAZE_ROWS)) {
       errors.push(`The "${name}" grid must be the level's own size.`);
       return null;
     }
-    const missing = LEVEL_REQUIREMENTS.grids[name].filter((v) => !(v in g.values));
+    const missing = values.filter((v) => !(v in g.values));
     if (missing.length > 0) {
       errors.push(`The "${name}" grid needs the values: ${missing.join(", ")}.`);
     }
     return g;
   };
-  const collision = grid("collision");
-  const collectibles = grid("collectibles");
-  if (!collision || !collectibles) return { errors };
+  const { collision: walls, collectibles: older } = level.grids;
+  if (!walls) return { errors: [...errors, 'The level needs a "collision" grid.'] };
+  const collision = usable("collision", walls, LEVEL_REQUIREMENTS.grids.collision);
+  const collectibles =
+    older &&
+    usable(
+      "collectibles",
+      older,
+      EDIBLES.map((t) => EDIBLE[t].value)
+    );
+  if (!collision || collectibles === null) return { errors };
 
   // Tiles: the collision grid first (a wall, the door, the house, a tunnel), else what is to eat
+  // on an older level's grid
   const tiles: TileType[][] = [];
   const specialNoUpTiles: TileCoord[] = [];
   for (let row = 0; row < MAZE_ROWS; row++) {
     const line: TileType[] = [];
     for (let col = 0; col < MAZE_COLS; col++) {
       const solid = cellName(collision, col, row, MAZE_COLS);
-      const item = cellName(collectibles, col, row, MAZE_COLS);
+      const item = collectibles && cellName(collectibles, col, row, MAZE_COLS);
       if (solid === "no_up") specialNoUpTiles.push({ col, row });
       line.push(
         solid === "wall"
@@ -269,6 +298,38 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     (t) => !(LEVEL_REQUIREMENTS.entities as readonly string[]).includes(t)
   );
   if (unknown.length > 0) errors.push(`Unknown entity types: ${unknown.join(", ")}.`);
+
+  // What is to eat, each in the middle of a free tile, with the points it gives
+  const dotPoints: Record<string, number> = {};
+  const eatLayers = new Set<string>(collectibles ? [COLLECTIBLES_LAYER] : []);
+  for (const tile of EDIBLES) {
+    const { type } = EDIBLE[tile];
+    for (const e of ofType(type)) {
+      const col = Math.floor(e.x / TILE_SIZE);
+      const row = Math.floor(e.y / TILE_SIZE);
+      const middle = tileCenter({ col, row });
+      const there = tiles[row]?.[col];
+      if (e.x !== middle.x || e.y !== middle.y) {
+        errors.push(`${type} must stand in the middle of a tile (it is at (${e.x}, ${e.y})).`);
+      } else if (there !== "EMPTY") {
+        const why = there === undefined ? "off the level" : `on a ${there.toLowerCase()} tile`;
+        errors.push(`${type} at tile (${col}, ${row}) is ${why}.`);
+      } else {
+        tiles[row][col] = tile;
+        eatLayers.add(e.layer);
+        const points = pointsOf(e.fields?.points, DOT_POINTS[tile]);
+        if (points === null) {
+          errors.push(
+            `${type} at tile (${col}, ${row}): points must be a "P" and a number, such as P${DOT_POINTS[tile]}.`
+          );
+        } else if (points !== DOT_POINTS[tile]) dotPoints[`${col},${row}`] = points;
+      }
+    }
+  }
+  if (eatLayers.size === 0) errors.push("The level needs something to eat: Dot, Energizer.");
+  if (eatLayers.size > 1) {
+    errors.push(`Dots and energizers must share one layer (${[...eatLayers].join(", ")}).`);
+  }
   const dirOf = (e: LevelEntity, fallback: Direction): Direction => {
     const d = e.fields?.dir;
     if (d === undefined) return fallback;
@@ -376,6 +437,7 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
   // What is drawn on which layer, in the level's drawOrder (else the game's: the grids, the
   // actors' layers, then the HUD's)
   const drawLayers: DrawLayers = defaultDrawLayers();
+  for (const layer of eatLayers) drawLayers.parts.dots = layer;
   if (player) drawLayers.parts.player = player.layer;
   if (fruit) drawLayers.parts.fruit = fruit.layer;
   for (const type of ENEMIES) if (enemies[type]) drawLayers.parts[type] = enemies[type].layer;
@@ -388,7 +450,7 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     : [
         ...new Set([
           COLLISION_LAYER,
-          COLLECTIBLES_LAYER,
+          drawLayers.parts.dots,
           ...(["player", "fruit", ...ENEMIES] as const).map((p) => drawLayers.parts[p]),
           ...HUD_ANCHORS.map((n) => drawLayers.parts[n]),
         ]),
@@ -422,6 +484,7 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     scatterTargets,
     tunnels,
     specialNoUpTiles,
+    ...(Object.keys(dotPoints).length > 0 && { dotPoints }),
     hud,
     drawLayers,
     bgColor: level.background ?? classic.bgColor,

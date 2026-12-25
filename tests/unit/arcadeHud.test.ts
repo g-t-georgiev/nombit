@@ -227,7 +227,7 @@ describe("The level lays out the HUD (its anchor entities)", () => {
   it("the actors and markers stay on the entities layer", () => {
     const level = levelFromMaze(getMazeData(), "classic", "Classic");
     const others = level.entities!.filter(
-      (e) => !HUD_ANCHORS.some((n) => HUD_ENTITIES[n].type === e.type)
+      (e) => e.layer !== "collectibles" && !HUD_ANCHORS.some((n) => HUD_ENTITIES[n].type === e.type)
     );
     expect(others).toHaveLength(10);
     expect(new Set(others.map((e) => e.layer))).toEqual(new Set(["entities"]));

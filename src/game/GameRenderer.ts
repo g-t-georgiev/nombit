@@ -212,7 +212,7 @@ export default class GameRenderer {
     this.ctx.drawImage(this.wallLayer(maze, wallColor), 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
-  /** The dots and energizers (the collectibles grid). */
+  /** The dots and energizers (the `collectibles` layer). */
   private renderDots(engine: GameEngine) {
     const ctx = this.ctx;
     const maze = engine.maze;

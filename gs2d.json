@@ -64,10 +64,11 @@
     },
     "level": {
       "grids": {
-        "collision": ["wall", "gate", "enemy_house", "tunnel", "no_up"],
-        "collectibles": ["dot", "energizer"]
+        "collision": ["wall", "gate", "enemy_house", "tunnel", "no_up"]
       },
       "entities": [
+        "Dot",
+        "Energizer",
         "Player",
         "Enemy",
         "Fruit",

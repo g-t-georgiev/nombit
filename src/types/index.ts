@@ -88,6 +88,8 @@ export interface MazeData {
   bgColor: string;
   gateColor: string;
   specialNoUpTiles?: TileCoord[];
+  /** Points of the dots and energizers that don't give the arcade's, by "col,row". */
+  dotPoints?: Record<string, number>;
   intersections?: TileCoord[];
   /** Where the screen's texts and HUD go (hudAnchors.ts); absent, the arcade's places. */
   hud?: Partial<Record<HudAnchorName, HudAnchor>>;

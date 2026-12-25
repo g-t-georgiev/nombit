@@ -6,8 +6,8 @@ import { HUD_ANCHORS, type HudAnchorName } from "./hudAnchors";
  * the level's `drawOrder` (back to front; the Studio's contract), as in LDtk and the engines that
  * load its levels, where layers stack and entities take their layer's place.
  *
- * - The walls and the gate belong to the `collision` grid, the dots and energizers to
- *   `collectibles`.
+ * - The walls and the gate belong to the `collision` grid, the dots and energizers to the one
+ *   layer they are all on (`collectibles` on the built-in maze).
  * - The player, each enemy, the fruit and each HUD anchor belong to the layer their entity is on.
  *
  * A part whose layer the order doesn't name is drawn last, over the rest (a HUD anchor the level

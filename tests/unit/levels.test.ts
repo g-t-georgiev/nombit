@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { type LevelAsset, validateLevel } from "../../src/assets/contracts";
+import { AgentDriver } from "../../src/agent/AgentDriver";
+import GameEngine from "../../src/game/GameEngine";
 import { getMazeData } from "../../src/game/mazes";
 import {
   CLASSIC_LEVEL_ID,
@@ -15,9 +17,25 @@ function setCollision(level: LevelAsset, col: number, row: number, name: string)
   const g = level.grids.collision;
   g.cells[at(level, col, row)] = name ? g.values[name] : 0;
 }
-function setCollectible(level: LevelAsset, col: number, row: number, name: string): void {
-  const g = level.grids.collectibles;
-  g.cells[at(level, col, row)] = name ? g.values[name] : 0;
+/** The dot or energizer on a tile. */
+const eaten = (level: LevelAsset, col: number, row: number) =>
+  level.entities!.find(
+    (e) =>
+      (e.type === "Dot" || e.type === "Energizer") && e.x === col * 8 + 4 && e.y === row * 8 + 4
+  )!;
+/** The level as made before dots were entities: on a `collectibles` grid. */
+function withGrid(level: LevelAsset): LevelAsset {
+  const values: Record<string, number> = { dot: 1, energizer: 2 };
+  const cells = level.grids.collision.cells.map(() => 0);
+  for (const e of level.entities!) {
+    const value = values[e.type.toLowerCase()];
+    if (value) cells[at(level, Math.floor(e.x / 8), Math.floor(e.y / 8))] = value;
+  }
+  return {
+    ...level,
+    grids: { ...level.grids, collectibles: { values, cells } },
+    entities: level.entities!.filter((e) => !(e.type.toLowerCase() in values)),
+  };
 }
 
 describe("Levels (the Studio's level contract)", () => {
@@ -56,8 +74,8 @@ describe("Levels (the Studio's level contract)", () => {
   it("walls, dots, tunnels, no-up tiles, the player's spawn and the corners can change", () => {
     const level = classicLevel();
     // An energizer instead of the first dot, and no dot two tiles further
-    setCollectible(level, 1, 4, "energizer");
-    setCollectible(level, 3, 4, "");
+    eaten(level, 1, 4).type = "Energizer";
+    level.entities!.splice(level.entities!.indexOf(eaten(level, 3, 4)), 1);
     // A no-up tile of our own
     setCollision(level, 9, 8, "no_up");
     // The player starts two tiles to the right, facing right
@@ -85,13 +103,59 @@ describe("Levels (the Studio's level contract)", () => {
     expect(maze!.wallColor).toBe("#ff00ff");
   });
 
+  it("dots and energizers are entities, with the points the level's enum gives them", () => {
+    const level = classicLevel();
+    expect(eaten(level, 1, 4).fields).toEqual({ points: "P10" });
+    expect(eaten(level, 1, 6)).toMatchObject({ type: "Energizer", fields: { points: "P50" } });
+    eaten(level, 1, 4).fields = { points: "P30" };
+    delete eaten(level, 2, 4).fields; // the arcade's
+    const maze = mazeFromLevel(level).maze!;
+    expect(maze.dotPoints).toEqual({ "1,4": 30 });
+    expect(eaten(levelFromMaze(maze, "a", "A"), 1, 4).fields).toEqual({ points: "P30" });
+
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.engine.setMaze(maze, "file:points");
+    agent.engine.initGame(1);
+    agent.scenario({ phase: "PLAYING", player: { col: 3, row: 4, dir: "LEFT" } });
+    agent.engine.maze.tiles[4][3] = "EMPTY"; // his own tile
+    agent.runUntil((v) => v.player.col === 2, 30);
+    expect(agent.engine.score).toBe(10);
+    agent.runUntil((v) => v.player.col === 1, 30);
+    expect(agent.engine.score).toBe(40);
+  });
+
+  it("a level with the older collectibles grid is the same maze", () => {
+    const older = withGrid(classicLevel());
+    expect(validateLevel(older).errors).toEqual([]);
+    expect(mazeFromLevel(older).maze).toEqual(getMazeData());
+  });
+
+  it("says which dot is wrong, and why", () => {
+    const errorsOf = (change: (level: LevelAsset) => void) => {
+      const level = classicLevel();
+      change(level);
+      return mazeFromLevel(level).errors?.join(" ");
+    };
+    expect(errorsOf((l) => (eaten(l, 1, 4).x += 2))).toMatch(
+      /Dot must stand in the middle.*14, 36/
+    );
+    expect(errorsOf((l) => (eaten(l, 1, 4).x -= 8))).toMatch(/Dot at tile \(0, 4\) is on a wall/);
+    expect(errorsOf((l) => (eaten(l, 1, 4).x += 8))).toMatch(/Dot at tile \(2, 4\) is on a dot/);
+    expect(errorsOf((l) => (eaten(l, 1, 4).fields = { points: "ten" }))).toMatch(/such as P10/);
+    expect(errorsOf((l) => (eaten(l, 1, 4).layer = "hud"))).toMatch(/must share one layer/);
+    expect(
+      errorsOf((l) => (l.entities = l.entities!.filter((e) => e.layer !== "collectibles")))
+    ).toMatch(/something to eat|drawOrder/);
+  });
+
   it("says why it can't play a level: size, grids, entities, the house, a broken maze", () => {
     const sized = { ...classicLevel(), columns: 20 };
     expect(mazeFromLevel(sized).errors!.join(" ")).toMatch(/cells must hold|28 × 36/);
 
     const noGrid = classicLevel();
-    delete (noGrid.grids as Record<string, unknown>).collectibles;
-    expect(mazeFromLevel(noGrid).errors).toContain('The level needs a "collectibles" grid.');
+    noGrid.grids = {};
+    noGrid.drawOrder = undefined;
+    expect(mazeFromLevel(noGrid).errors).toContain('The level needs a "collision" grid.');
 
     const noPinky = classicLevel();
     noPinky.entities = noPinky.entities!.filter((e) => e.id !== "pinky");
@@ -106,6 +170,7 @@ describe("Levels (the Studio's level contract)", () => {
     expect(mazeFromLevel(offSeam).errors!.join(" ")).toMatch(/seam between two tiles/);
 
     const deadEnd = classicLevel();
+    deadEnd.entities!.splice(deadEnd.entities!.indexOf(eaten(deadEnd, 1, 5)), 1);
     setCollision(deadEnd, 1, 5, "wall"); // the corridor down the left edge, cut
     expect(mazeFromLevel(deadEnd).errors!.join(" ")).toMatch(/The maze: (dead end|unreachable)/);
 

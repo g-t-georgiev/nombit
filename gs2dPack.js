@@ -1303,6 +1303,453 @@ async function decodePng(bytes) {
     data: out,
   };
 }
+// packages/atlas/src/webp.ts
+/**
+ * Lossless WebP encoder (VP8L, RFC 9649), without a browser: every byte is
+ * kept, also the colours of nearly transparent pixels, and every program
+ * that packs writes the same file. Pixels are ARGB numbers in here.
+ */
+/** The format stores sizes in 14 bits. */
+var MAX_WEBP_SIDE = 16383;
+var BitWriter = class {
+  constructor() {
+    this.bytes = /* @__PURE__ */ new Uint8Array(65536);
+    this.length = 0;
+    this.buffer = 0;
+    this.used = 0;
+  }
+  /** Writes the lowest `count` (up to 24) bits, lowest first. */
+  put(value, count) {
+    this.buffer |= value << this.used;
+    this.used += count;
+    while (this.used >= 8) {
+      if (this.length === this.bytes.length) {
+        const bigger = new Uint8Array(this.length * 2);
+        bigger.set(this.bytes);
+        this.bytes = bigger;
+      }
+      this.bytes[this.length++] = this.buffer & 255;
+      this.buffer >>>= 8;
+      this.used -= 8;
+    }
+  }
+  finish() {
+    if (this.used > 0) this.put(0, 8 - this.used);
+    return this.bytes.subarray(0, this.length);
+  }
+};
+/** Code lengths for how often each symbol occurs, none over `limit`. */
+function codeLengths(counts, limit) {
+  const lengths = new Uint8Array(counts.length);
+  const used = Array.from({ length: counts.length }, (_, i) => i).filter((i) => counts[i] > 0);
+  if (used.length === 0) return lengths;
+  if (used.length === 1) {
+    lengths[used[0]] = 1;
+    return lengths;
+  }
+  for (let least = 1; ; least *= 2) {
+    const leaves = used
+      .map((symbol) => ({
+        weight: Math.max(counts[symbol], least),
+        symbol,
+      }))
+      .sort((a, b) => a.weight - b.weight || a.symbol - b.symbol);
+    const joined = [];
+    let leaf = 0;
+    let join = 0;
+    const next = () =>
+      join >= joined.length || (leaf < leaves.length && leaves[leaf].weight <= joined[join].weight)
+        ? leaves[leaf++]
+        : joined[join++];
+    for (let i = 1; i < leaves.length; i++) {
+      const a = next();
+      const b = next();
+      joined.push({
+        weight: a.weight + b.weight,
+        symbol: -1,
+        children: [a, b],
+      });
+    }
+    let deepest = 0;
+    const stack = [[joined[joined.length - 1], 0]];
+    for (let top = stack.pop(); top; top = stack.pop()) {
+      const [node, depth] = top;
+      if (node.children) stack.push([node.children[0], depth + 1], [node.children[1], depth + 1]);
+      else {
+        lengths[node.symbol] = depth;
+        deepest = Math.max(deepest, depth);
+      }
+    }
+    if (deepest <= limit) return lengths;
+  }
+}
+function codeOf(counts, limit) {
+  const lengths = codeLengths(counts, limit);
+  const codes = new Uint16Array(lengths.length);
+  if (lengths.reduce((n, l) => n + (l > 0 ? 1 : 0), 0) < 2)
+    return {
+      lengths,
+      codes,
+      bits: new Uint8Array(lengths.length),
+    };
+  let code = 0;
+  for (let length = 1; length <= limit; length++) {
+    for (let symbol = 0; symbol < lengths.length; symbol++) {
+      if (lengths[symbol] !== length) continue;
+      let reversed = 0;
+      for (let i = 0; i < length; i++) reversed |= ((code >> i) & 1) << (length - 1 - i);
+      codes[symbol] = reversed;
+      code++;
+    }
+    code <<= 1;
+  }
+  return {
+    lengths,
+    codes,
+    bits: lengths,
+  };
+}
+/** The order the lengths of the length code are written in. */
+var LENGTH_ORDER = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+function writeCode(out, { lengths }) {
+  const used = [...lengths.keys()].filter((i) => lengths[i] > 0);
+  if (used.length <= 2 && used.every((s) => s < 256)) {
+    const [first = 0, second] = used;
+    out.put(1, 1);
+    out.put(second === void 0 ? 0 : 1, 1);
+    out.put(first > 1 ? 1 : 0, 1);
+    out.put(first, first > 1 ? 8 : 1);
+    if (second !== void 0) out.put(second, 8);
+    return;
+  }
+  const tokens = [];
+  let before = 8;
+  for (let i = 0; i < lengths.length;) {
+    const value = lengths[i];
+    let run = 1;
+    while (i + run < lengths.length && lengths[i + run] === value) run++;
+    i += run;
+    if (value === 0) {
+      while (run >= 11) {
+        const n = Math.min(run, 138);
+        tokens.push([18, n - 11, 7]);
+        run -= n;
+      }
+      if (run >= 3) {
+        tokens.push([17, run - 3, 3]);
+        run = 0;
+      }
+    } else {
+      if (value !== before) {
+        tokens.push([value, 0, 0]);
+        before = value;
+        run--;
+      }
+      while (run >= 3) {
+        const n = Math.min(run, 6);
+        tokens.push([16, n - 3, 2]);
+        run -= n;
+      }
+    }
+    for (; run > 0; run--) tokens.push([value, 0, 0]);
+  }
+  const counts = /* @__PURE__ */ new Uint32Array(19);
+  for (const [symbol] of tokens) counts[symbol]++;
+  const lengthCode = codeOf(counts, 7);
+  let size = 19;
+  while (size > 4 && lengthCode.lengths[LENGTH_ORDER[size - 1]] === 0) size--;
+  out.put(0, 1);
+  out.put(size - 4, 4);
+  for (let i = 0; i < size; i++) out.put(lengthCode.lengths[LENGTH_ORDER[i]], 3);
+  out.put(0, 1);
+  for (const [symbol, extra, bits] of tokens) {
+    out.put(lengthCode.codes[symbol], lengthCode.bits[symbol]);
+    if (bits) out.put(extra, bits);
+  }
+}
+var MIN_MATCH = 3;
+var MAX_MATCH = 4096;
+var MAX_DISTANCE = (1 << 20) - 120;
+/** How many earlier places are tried per pixel. */
+var TRIES = 24;
+/** A length or a distance: its symbol, and the bits that follow it. */
+function prefix(value) {
+  if (value <= 4) return [value - 1, 0, 0];
+  const d = value - 1;
+  const high = 31 - Math.clz32(d);
+  const bits = high - 1;
+  return [2 * high + ((d >> bits) & 1), d & ((1 << bits) - 1), bits];
+}
+/** Distances to pixels right beside or above have short codes of their own. */
+function distanceCode(distance, width) {
+  if (distance === width) return 1;
+  if (distance === 1) return 2;
+  if (distance === width + 1) return 3;
+  if (distance === width - 1) return 4;
+  return distance + 120;
+}
+/** Writes pixels as literals and copies. `main`: the picture itself, not a transform's data. */
+function writePixels(out, pixels, width, main) {
+  const total = pixels.length;
+  const tokens = [];
+  const heads = /* @__PURE__ */ new Int32Array(32768).fill(-1);
+  const chain = new Int32Array(total);
+  const hash = (i) =>
+    (Math.imul(pixels[i], 2654435761) ^
+      Math.imul(pixels[i + 1], 2246822507) ^
+      Math.imul(pixels[i + 2], 3266489909)) >>>
+    17;
+  const remember = (i) => {
+    if (i + MIN_MATCH > total) return;
+    const h = hash(i);
+    chain[i] = heads[h];
+    heads[h] = i;
+  };
+  const matchAt = (i, from, limit) => {
+    let n = 0;
+    while (n < limit && pixels[from + n] === pixels[i + n]) n++;
+    return n;
+  };
+  const green = /* @__PURE__ */ new Uint32Array(280);
+  const red = /* @__PURE__ */ new Uint32Array(256);
+  const blue = /* @__PURE__ */ new Uint32Array(256);
+  const alpha = /* @__PURE__ */ new Uint32Array(256);
+  const distances = /* @__PURE__ */ new Uint32Array(40);
+  for (let i = 0; i < total;) {
+    let best = 0;
+    let distance = 0;
+    if (i + MIN_MATCH <= total) {
+      const limit = Math.min(MAX_MATCH, total - i);
+      const consider = (from) => {
+        if (from < 0) return;
+        const n = matchAt(i, from, limit);
+        if (n > best) {
+          best = n;
+          distance = i - from;
+        }
+      };
+      consider(i - width);
+      consider(i - 1);
+      let from = heads[hash(i)];
+      for (let t = 0; t < TRIES && from >= 0 && i - from <= MAX_DISTANCE; t++) {
+        if (best >= limit) break;
+        consider(from);
+        from = chain[from];
+      }
+    }
+    if (best >= MIN_MATCH) {
+      const code = distanceCode(distance, width);
+      tokens.push(best, code);
+      green[256 + prefix(best)[0]]++;
+      distances[prefix(code)[0]]++;
+      const last = Math.min(best, 64);
+      for (let k = 0; k < last; k++) remember(i + k);
+      i += best;
+    } else {
+      const p = pixels[i];
+      tokens.push(p, 0);
+      alpha[p >>> 24]++;
+      red[(p >>> 16) & 255]++;
+      green[(p >>> 8) & 255]++;
+      blue[p & 255]++;
+      remember(i);
+      i++;
+    }
+  }
+  const [g, r, b, a, d] = [green, red, blue, alpha, distances].map((c) => codeOf(c, 15));
+  out.put(0, 1);
+  if (main) out.put(0, 1);
+  for (const code of [g, r, b, a, d]) writeCode(out, code);
+  const put = (code, symbol) => out.put(code.codes[symbol], code.bits[symbol]);
+  for (let t = 0; t < tokens.length; t += 2) {
+    const value = tokens[t];
+    if (tokens[t + 1] === 0) {
+      put(g, (value >>> 8) & 255);
+      put(r, (value >>> 16) & 255);
+      put(b, value & 255);
+      put(a, value >>> 24);
+      continue;
+    }
+    const [length, lengthExtra, lengthBits] = prefix(value);
+    put(g, 256 + length);
+    if (lengthBits) out.put(lengthExtra, lengthBits);
+    const [far, farExtra, farBits] = prefix(tokens[t + 1]);
+    put(d, far);
+    if (farBits) out.put(farExtra, farBits);
+  }
+}
+/** a - b, channel by channel, wrapping around. */
+var subtract = (a, b) =>
+  ((((a | 16711935) - (b & 4278255360)) & 4278255360) |
+    (((a | 4278255360) - (b & 16711935)) & 16711935)) >>>
+  0;
+/** Up to 256 colours: a palette and, with 16 or fewer, several pixels in one. */
+function writeIndexed(out, pixels, width, height, palette) {
+  out.put(1, 1);
+  out.put(3, 2);
+  out.put(palette.length - 1, 8);
+  writePixels(
+    out,
+    palette.map((c, i) => (i ? subtract(c, palette[i - 1]) : c)),
+    palette.length,
+    false
+  );
+  out.put(0, 1);
+  const n = palette.length;
+  const shift = n <= 2 ? 3 : n <= 4 ? 2 : n <= 16 ? 1 : 0;
+  const bits = 8 >> shift;
+  const packedWidth = Math.ceil(width / (1 << shift));
+  const packed = new Uint32Array(packedWidth * height).fill(4278190080);
+  const index = new Map([...palette].map((c, i) => [c, i]));
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const at = y * packedWidth + (x >> shift);
+      const place = 8 + (x & ((1 << shift) - 1)) * bits;
+      packed[at] = (packed[at] | (index.get(pixels[y * width + x]) << place)) >>> 0;
+    }
+  writePixels(out, packed, packedWidth, true);
+}
+/** Up to this many pixels, every way of writing the picture is tried. */
+var TRY_ALL = 1 << 20;
+var average = (a, b) => (((a ^ b) & 4278124286) >>> 1) + (a & b);
+/** Whichever of left and top is nearer to left + top - topLeft. */
+function select(left, top, topLeft) {
+  let toLeft = 0;
+  let toTop = 0;
+  for (let s = 0; s < 32; s += 8) {
+    const corner = (topLeft >>> s) & 255;
+    toLeft += Math.abs(((top >>> s) & 255) - corner);
+    toTop += Math.abs(((left >>> s) & 255) - corner);
+  }
+  return toLeft < toTop ? left : top;
+}
+function gradient(left, top, topLeft) {
+  let out = 0;
+  for (let s = 0; s < 32; s += 8) {
+    const v = ((left >>> s) & 255) + ((top >>> s) & 255) - ((topLeft >>> s) & 255);
+    out |= Math.min(255, Math.max(0, v)) << s;
+  }
+  return out >>> 0;
+}
+/** The predictions tried, by their number in the format. */
+var PREDICTIONS = [
+  [1, (l) => l],
+  [2, (_, t) => t],
+  [7, (l, t) => average(l, t) >>> 0],
+  [11, select],
+  [12, gradient],
+];
+/** Many colours: each pixel as the difference from a guess, chosen block by block. */
+function writePredicted(out, argb, width, height) {
+  const pixels = argb.map((p) => {
+    const g = (p >>> 8) & 255;
+    return subtract(p, (g << 16) | g);
+  });
+  out.put(1, 1);
+  out.put(2, 2);
+  const size = 4;
+  const columns = Math.ceil(width / 16);
+  const modes = new Uint32Array(columns * Math.ceil(height / 16));
+  const left = new Uint32Array(pixels.length);
+  const cost = (p) => {
+    let sum = 0;
+    for (let s = 0; s < 32; s += 8) {
+      const v = (p >>> s) & 255;
+      sum += v < 128 ? v : 256 - v;
+    }
+    return sum;
+  };
+  for (let block = 0; block < modes.length; block++) {
+    const x0 = (block % columns) << size;
+    const y0 = Math.floor(block / columns) << size;
+    const x1 = Math.min(width, x0 + 16);
+    const y1 = Math.min(height, y0 + 16);
+    const residual = (guess, i) =>
+      subtract(pixels[i], guess(pixels[i - 1], pixels[i - width], pixels[i - width - 1]));
+    let best = PREDICTIONS[0];
+    let least = Infinity;
+    for (const prediction of PREDICTIONS) {
+      let sum = 0;
+      for (let y = Math.max(1, y0); y < y1 && sum < least; y++)
+        for (let x = Math.max(1, x0); x < x1; x++)
+          sum += cost(residual(prediction[1], y * width + x));
+      if (sum < least) [best, least] = [prediction, sum];
+    }
+    modes[block] = (4278190080 | (best[0] << 8)) >>> 0;
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const i = y * width + x;
+        left[i] =
+          i === 0
+            ? subtract(pixels[0], 4278190080)
+            : y === 0
+              ? subtract(pixels[i], pixels[i - 1])
+              : x === 0
+                ? subtract(pixels[i], pixels[i - width])
+                : residual(best[1], i);
+      }
+  }
+  out.put(1, 1);
+  out.put(0, 2);
+  out.put(2, 3);
+  writePixels(out, modes, columns, false);
+  out.put(0, 1);
+  writePixels(out, left, width, true);
+}
+function encodeWebp({ width, height, data }) {
+  if (Math.max(width, height) > 16383)
+    throw new Error(
+      `WebP images end at ${MAX_WEBP_SIDE} pixels a side; use PNG or a smaller scale.`
+    );
+  const pixels = new Uint32Array(width * height);
+  const colors = /* @__PURE__ */ new Set();
+  let opaque = true;
+  for (let i = 0; i < pixels.length; i++) {
+    const at = i * 4;
+    const p = ((data[at + 3] << 24) | (data[at] << 16) | (data[at + 1] << 8) | data[at + 2]) >>> 0;
+    pixels[i] = p;
+    if (data[at + 3] !== 255) opaque = false;
+    if (colors.size <= 256) colors.add(p);
+  }
+  const write = (content) => {
+    const out = new BitWriter();
+    out.put(47, 8);
+    out.put(width - 1, 14);
+    out.put(height - 1, 14);
+    out.put(opaque ? 0 : 1, 1);
+    out.put(0, 3);
+    content(out);
+    return out.finish();
+  };
+  const plain = (out) => {
+    out.put(0, 1);
+    writePixels(out, pixels, width, true);
+  };
+  const predicted = (out) => writePredicted(out, pixels, width, height);
+  const palette = Uint32Array.from(colors).sort();
+  const indexed = (out) => writeIndexed(out, pixels, width, height, palette);
+  const few = palette.length <= 256;
+  const body = (
+    pixels.length <= TRY_ALL
+      ? [...(few ? [indexed] : []), plain, predicted]
+      : [few ? indexed : predicted]
+  )
+    .map(write)
+    .reduce((a, b) => (b.length < a.length ? b : a));
+  const padded = body.length + (body.length & 1);
+  const file = new Uint8Array(20 + padded);
+  const view = new DataView(file.buffer);
+  const name = (at, text) => {
+    for (let i = 0; i < 4; i++) file[at + i] = text.charCodeAt(i);
+  };
+  name(0, "RIFF");
+  view.setUint32(4, 12 + padded, true);
+  name(8, "WEBP");
+  name(12, "VP8L");
+  view.setUint32(16, body.length, true);
+  file.set(body, 20);
+  return file;
+}
 // packages/formats/src/gs2d.ts
 /**
  * Game Studio 2D's own contracts (roadmap 12.1): a `spritesheet` file, and
@@ -1902,6 +2349,14 @@ async function read(bytes) {
   const parents = [];
   const tags = [];
   const cels = [];
+  const tilesets = /* @__PURE__ */ new Map();
+  const bytesPerPixel = depth / 8;
+  const context = {
+    cels,
+    tilesets,
+    bytesPerPixel,
+    transparent,
+  };
   const frames = [];
   let palette = [];
   file.at = 128;
@@ -1927,7 +2382,7 @@ async function read(bytes) {
         case 8197: {
           const layer = layers[file.word()];
           if (!layer) throw new RangeError();
-          const cel = await readCel(file, end, layer, cels, depth / 8);
+          const cel = await readCel(file, end, layer, context);
           if (cel) frameCels.set(layer, cel);
           break;
         }
@@ -1943,6 +2398,11 @@ async function read(bytes) {
             });
           }
           break;
+        case 8227: {
+          const id = file.dword();
+          tilesets.set(id, await readTileset(file, bytesPerPixel));
+          break;
+        }
         case 8217:
           palette = readPalette(file, palette);
           newPalette = true;
@@ -1995,6 +2455,7 @@ function readLayer(file, layers, parents, flags) {
     blend: kind === "group" && !counts ? 0 : blend,
     opacity: counts ? opacity : 255,
     parent: level > 0 ? (parents[level - 1] ?? null) : null,
+    tileset: kind === "tilemap" ? file.dword() : -1,
   };
   if (!isBlendMode(layer.blend))
     throw new AsepriteError(`The layer "${layer.name}" has a blend mode this reader doesn't know.`);
@@ -2002,7 +2463,7 @@ function readLayer(file, layers, parents, flags) {
   parents[level] = layer;
   layers.push(layer);
 }
-async function readCel(file, end, layer, cels, bytesPerPixel) {
+async function readCel(file, end, layer, context) {
   const x = file.short();
   const y = file.short();
   const opacity = file.byte();
@@ -2010,7 +2471,7 @@ async function readCel(file, end, layer, cels, bytesPerPixel) {
   const z = file.short();
   file.skip(5);
   if (type === 1) {
-    const source = cels[file.word()]?.get(layer);
+    const source = context.cels[file.word()]?.get(layer);
     return source
       ? {
           ...source,
@@ -2018,23 +2479,108 @@ async function readCel(file, end, layer, cels, bytesPerPixel) {
         }
       : null;
   }
-  if (type === 3) {
-    if (!isShown(layer)) return null;
-    throw new AsepriteError(
-      `The layer "${layer.name}" is a tilemap, which can't be read yet. In Aseprite: Layer → Convert To → Layer.`
-    );
-  }
-  if (type !== 0 && type !== 2) throw new AsepriteError(`Unknown kind of cel (${type}).`);
+  if (type !== 0 && type !== 2 && type !== 3)
+    throw new AsepriteError(`Unknown kind of cel (${type}).`);
   const width = file.word();
   const height = file.word();
+  if (type === 3) {
+    const tiles = await readTiles(file, end, layer, width, height, context);
+    return (
+      tiles && {
+        x,
+        y,
+        opacity,
+        z,
+        ...tiles,
+      }
+    );
+  }
   const raw = file.take(end - file.at);
   const pixels = type === 2 ? await inflate(raw) : raw;
-  if (pixels.length < width * height * bytesPerPixel) throw new RangeError();
+  if (pixels.length < width * height * context.bytesPerPixel) throw new RangeError();
   return {
     x,
     y,
     opacity,
     z,
+    width,
+    height,
+    pixels,
+  };
+}
+async function readTileset(file, bytesPerPixel) {
+  const flags = file.dword();
+  const count = file.dword();
+  const width = file.word();
+  const height = file.word();
+  file.skip(16);
+  file.text();
+  if (flags & 1) file.skip(8);
+  const tileset = {
+    width,
+    height,
+    count,
+    emptyFirst: (flags & 4) !== 0,
+  };
+  if (!(flags & 2))
+    return {
+      ...tileset,
+      pixels: null,
+    };
+  const pixels = await inflate(file.take(file.dword()));
+  if (pixels.length < width * height * count * bytesPerPixel) throw new RangeError();
+  return {
+    ...tileset,
+    pixels,
+  };
+}
+/** A tilemap's cel drawn out: its tiles, turned as the map says, as one image. */
+async function readTiles(
+  file,
+  end,
+  layer,
+  columns,
+  rows,
+  { tilesets, bytesPerPixel, transparent }
+) {
+  if (file.word() !== 32) throw new RangeError();
+  const [idMask, flipX, flipY, turn] = [file.dword(), file.dword(), file.dword(), file.dword()];
+  file.skip(10);
+  const map = await inflate(file.take(end - file.at));
+  if (map.length < columns * rows * 4) throw new RangeError();
+  const cells = new DataView(map.buffer, map.byteOffset, map.byteLength);
+  const tileset = tilesets.get(layer.tileset);
+  if (!tileset) throw new RangeError();
+  if (!tileset.pixels) {
+    if (!isShown(layer)) return null;
+    throw new AsepriteError(
+      `The tiles of the layer "${layer.name}" are in another file, which can't be read from here.`
+    );
+  }
+  const { width: tw, height: th, count, pixels: tiles } = tileset;
+  const width = columns * tw;
+  const height = rows * th;
+  if (width * height > MAX_PIXELS) throw new RangeError();
+  const pixels = new Uint8Array(width * height * bytesPerPixel);
+  if (bytesPerPixel === 1) pixels.fill(transparent);
+  for (let cell = 0; cell < columns * rows; cell++) {
+    const tile = cells.getUint32(cell * 4, true);
+    const id = (tile & idMask) >>> 0;
+    if (id >= count || (id === 0 && tileset.emptyFirst)) continue;
+    const left = (cell % columns) * tw;
+    const top = Math.floor(cell / columns) * th;
+    for (let y = 0; y < th; y++)
+      for (let x = 0; x < tw; x++) {
+        let u = tile & flipX ? tw - 1 - x : x;
+        let v = tile & flipY ? th - 1 - y : y;
+        if (tile & turn) [u, v] = [v, u];
+        if (u >= tw || v >= th) continue;
+        const from = ((id * th + v) * tw + u) * bytesPerPixel;
+        const to = ((top + y) * width + left + x) * bytesPerPixel;
+        for (let b = 0; b < bytesPerPixel; b++) pixels[to + b] = tiles[from + b];
+      }
+  }
+  return {
     width,
     height,
     pixels,
@@ -2333,36 +2879,6 @@ function* sheetFiles(name, sheets, settings, animations = []) {
       };
     }
 }
-/** The format stores sizes in 14 bits. */
-var MAX_WEBP_SIDE = 16383;
-var NO_WEBP = "This browser can't write WebP; use PNG.";
-/**
- * Lossless WebP from the browser's encoder. The pixels go in as a bitmap that
- * was never premultiplied, so nearly transparent ones keep their colours;
- * drawing them on a 2D canvas would round those.
- */
-async function encodeWebp({ width, height, data }) {
-  if (Math.max(width, height) > MAX_WEBP_SIDE)
-    throw new Error(
-      `WebP images end at ${MAX_WEBP_SIDE} pixels a side; use PNG or a smaller scale.`
-    );
-  if (!("OffscreenCanvas" in globalThis)) throw new Error(NO_WEBP);
-  const pixels = new ImageData(data, width, height);
-  const bitmap = await createImageBitmap(pixels, {
-    premultiplyAlpha: "none",
-    colorSpaceConversion: "none",
-  });
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("bitmaprenderer");
-  if (!context) throw new Error(NO_WEBP);
-  context.transferFromImageBitmap(bitmap);
-  const blob = await canvas.convertToBlob({
-    type: "image/webp",
-    quality: 1,
-  });
-  if (blob.type !== "image/webp") throw new Error(NO_WEBP);
-  return new Uint8Array(await blob.arrayBuffer());
-}
 /** The files of an export: one ZIP, or every sheet and its data. */
 async function exportFiles(request) {
   const { name, settings } = request;
@@ -2656,8 +3172,6 @@ async function packForGame(json, drawings, manifest, fallbackName = "") {
     }
   }
   if (sprites.size === 0) throw new Error("There are no drawings beside it and no sprites in it.");
-  if (settings.imageFormat !== "png")
-    throw new Error("WebP sheets need Packer's window; choose PNG in the pack.");
   const { inputs, animations } = packInputs(sortSprites([...sprites.values()]), settings);
   const { sheets } = buildAtlas(inputs, atlasOptions(settings));
   return {

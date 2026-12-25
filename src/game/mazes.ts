@@ -2,7 +2,12 @@ import type { MazeData, TileType } from "../types";
 import { deriveIntersections } from "./mazeAnalysis";
 import { ARCADE_HUD } from "./hudAnchors";
 import { defaultDrawLayers } from "./drawLayers";
-import { DEFAULT_SCATTER_TARGETS, DEFAULT_SPAWN_CANDIDATES, TILE_SIZE } from "./constants";
+import {
+  DEFAULT_SCATTER_TARGETS,
+  DEFAULT_SPAWN_CANDIDATES,
+  DOT_POINTS,
+  TILE_SIZE,
+} from "./constants";
 import type { DualTileCoord } from "../types";
 
 /**
@@ -159,4 +164,14 @@ function buildMaze(): MazeData {
       { col: 15, row: 26 },
     ],
   };
+}
+
+/** The points of the dot or energizer on a tile: its level's, else the arcade's. */
+export function dotPointsAt(
+  maze: Pick<MazeData, "dotPoints">,
+  tile: keyof typeof DOT_POINTS,
+  col: number,
+  row: number
+): number {
+  return maze.dotPoints?.[`${col},${row}`] ?? DOT_POINTS[tile];
 }

@@ -13,8 +13,8 @@ import type { MazeData } from "../../src/types";
 /** The classic maze with the dot at (1, 4) made an energizer: a different maze, still valid. */
 function otherMaze(): MazeData {
   const level = levelFromMaze(getMazeData(), "other", "Other");
-  const g = level.grids.collectibles;
-  g.cells[4 * level.columns + 1] = g.values.energizer;
+  level.entities!.find((e) => e.x === 12 && e.y === 36)!.type = "Energizer";
+  level.entities!.find((e) => e.x === 12 && e.y === 36)!.fields = { points: "P50" };
   return mazeFromLevel(level).maze!;
 }
 
@@ -91,6 +91,7 @@ describe("LDtk projects", () => {
     const { drawLayers, ...maze } = entry.maze!;
     const { drawLayers: _, ...classic } = getMazeData();
     expect(maze).toMatchObject({ tiles: classic.tiles, playerSpawn: classic.playerSpawn });
+    expect(maze.dotPoints).toBeUndefined(); // its Points enum gives the arcade's 10 and 50
     expect(maze.enemySpawns).toEqual(classic.enemySpawns);
     expect(maze.scatterTargets).toEqual(classic.scatterTargets);
     // The characters have a layer of their own there, under the HUD's

@@ -166,7 +166,7 @@ audio only after you have pressed a key or clicked, so the first sound may wait 
 ## Lives, scores and fruit
 
 - You start with 3 lives (the one in play and 2 spares) and get one extra life at 10,000 points.
-- Dot 10, energizer 50, enemies 200 / 400 / 800 / 1,600 per energizer, fruit 100 to 5,000 by level.
+- Dot 10, energizer 50 (a maze can give its own points), enemies 200 / 400 / 800 / 1,600 per energizer, fruit 100 to 5,000 by level.
 - A fruit appears below the enemy house after 70 and after 170 dots, for 9 to 10 seconds, and
   hops now and then to catch your eye.
 - The high score table keeps the top 10 per browser; a score good enough is offered to it after a

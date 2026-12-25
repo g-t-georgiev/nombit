@@ -26,12 +26,13 @@ const seam = (leftCol: number, row: number) => ({
 function boxLevel(): LevelAsset {
   const level = levelFromMaze(getMazeData(), "box", "Box");
   const walls = level.grids.collision;
-  const items = level.grids.collectibles;
   walls.cells.fill(walls.values.wall);
-  items.cells.fill(0);
+  const dot = level.entities!.find((e) => e.type === "Dot")!;
+  level.entities = level.entities!.filter((e) => e.layer !== dot.layer);
+  const dots = new Set<string>();
   const set = (col: number, row: number, wall: string, item = "") => {
     walls.cells[row * COLS + col] = wall ? walls.values[wall] : 0;
-    items.cells[row * COLS + col] = item ? items.values[item] : 0;
+    if (item) dots.add(`${col},${row}`);
   };
   for (const row of [0, 1, 2, 34, 35]) for (let col = 0; col < COLS; col++) set(col, row, "");
   for (let col = 1; col <= 26; col++) for (const row of [4, 10, 32]) set(col, row, "", "dot");
@@ -40,6 +41,10 @@ function boxLevel(): LevelAsset {
   set(6, 11, "gate");
   for (let row = 12; row <= 14; row++)
     for (let col = 2; col <= 9; col++) set(col, row, "enemy_house");
+  for (const id of dots) {
+    const [col, row] = id.split(",").map(Number);
+    level.entities.push({ ...dot, id: `dot-${id}`, x: col * 8 + 4, y: row * 8 + 4 });
+  }
 
   const place = (id: string, at: { x: number; y: number }) => {
     const e = level.entities!.find((x) => x.id === id)!;
@@ -164,6 +169,7 @@ describe("A level's house and fruit must follow the arcade's rules", () => {
   const collision = (level: LevelAsset, col: number, row: number, name: string) => {
     const g = level.grids.collision;
     g.cells[row * COLS + col] = name ? g.values[name] : 0;
+    level.entities = level.entities!.filter((e) => e.id !== `dot-${col},${row}`);
   };
   const entity = (level: LevelAsset, id: string) => level.entities!.find((e) => e.id === id)!;
 

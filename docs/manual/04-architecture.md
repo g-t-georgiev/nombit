@@ -119,10 +119,16 @@ one, read by [ldtk.ts](../../src/assets/ldtk.ts) (copied from the Studio) into t
 too. In LDtk, the characters and the fruit are on a layer of their own moved right by half a cell,
 so its grid lock lands them on the seam between two tiles. What a level holds:
 
-- 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up) and a
-  `collectibles` grid (dot, energizer), read by their values' names; entities `Player` (`dir`),
-  four `Enemy` (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by
-  their pivot in pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
+- 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up), read by
+  its values' names; entities `Dot` and `Energizer` (`points`), `Player` (`dir`), four `Enemy`
+  (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by their pivot in
+  pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
+- **Dots and energizers** stand in the middle of a free tile, all on one layer (`collectibles`).
+  Their `points` name a value of the project's `Points` enum, a `P` and the number: `P10` for a
+  dot and `P50` for an energizer, as on the arcade (`DOT_POINTS` in
+  [constants.ts](../../src/game/constants.ts), also used when a level leaves it out). For a dot
+  worth 30, add `P30` to the enum and choose it. Levels made before 2026-12-25 have a
+  `collectibles` grid (dot, energizer) instead, which is still read.
 - **All of it is the level's:** walls, dots, energizers, tunnels (tunnel cells at both edges of a
   row), no-up tiles, the spawns (each on the seam between two tiles, as on the arcade), the
   scatter targets, the enemy house and the fruit's spot.
@@ -176,10 +182,10 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
   `drawOrder` (the Studio's contract: every grid, tile layer and entity layer once; the classic
   level's is collision, collectibles, entities, hud). The game draws in that order
   ([drawLayers.ts](../../src/game/drawLayers.ts)): the walls and gate with the `collision` grid,
-  the dots with `collectibles`, and the player, each enemy, the fruit and each HUD spot with the
+  the dots with the layer they are on, and the player, each enemy, the fruit and each HUD spot with the
   layer its entity is on, so a level can, say, put Blinky on a layer of his own over the HUD. A
   part on a layer the order doesn't name is drawn last; a level without `drawOrder` gets the
-  game's order (the grids, the actors' layers, then the HUD's). The practice and Learn overlays
+  game's order (the grid, the dots, the actors' layers, then the HUD's). The practice and Learn overlays
   and the score popups go with the actors; the debug overlay stays on top.
 
 - A level is checked as any maze is (no dead ends, every dot reachable, the house and its door as

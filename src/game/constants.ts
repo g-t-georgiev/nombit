@@ -211,6 +211,9 @@ export const DEFAULT_SPAWN_CANDIDATES: Record<"PLAYER" | "FRUIT" | EnemyType, Du
   ] as const,
 } as const;
 
+/** What eating each kind of dot scores on the arcade; a level can give others (its `Points` enum). */
+export const DOT_POINTS = { DOT: 10, ENERGIZER: 50 } as const;
+
 /** One bonus life at this score (the arcade's default DIP-switch setting). */
 export const EXTRA_LIFE_SCORE = 10_000;
 

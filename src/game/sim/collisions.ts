@@ -1,6 +1,7 @@
 import type GameEngine from "../GameEngine";
 import type { EnemyType } from "../../types";
 import { TILE_SIZE } from "../constants";
+import { dotPointsAt } from "../mazes";
 import { getFrightenedDuration } from "../levelTable";
 import { checkFruitSpawn } from "./fruit";
 
@@ -24,7 +25,7 @@ export function checkCollisions(engine: GameEngine): void {
 
     if (tile === "DOT") {
       engine.maze.tiles[playerRow][playerCol] = "EMPTY";
-      engine.addScore(10);
+      engine.addScore(dotPointsAt(engine.maze, tile, playerCol, playerRow));
       engine.dotsRemaining--;
       engine.dotsEatenThisLevel++;
       engine.player.eatingFreezeFrames = 1; // the player stops 1 frame per dot
@@ -34,7 +35,7 @@ export function checkCollisions(engine: GameEngine): void {
       checkLevelClear(engine);
     } else if (tile === "ENERGIZER") {
       engine.maze.tiles[playerRow][playerCol] = "EMPTY";
-      engine.addScore(50);
+      engine.addScore(dotPointsAt(engine.maze, tile, playerCol, playerRow));
       engine.dotsRemaining--;
       engine.dotsEatenThisLevel++;
       engine.player.eatingFreezeFrames = 3; // and 3 per energizer
