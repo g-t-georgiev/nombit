@@ -6,6 +6,7 @@
 import type GameEngine from "../GameEngine";
 import type { EnemyType } from "../../types";
 import {
+  FRUIT_CYCLE_FRAMES,
   type FruitName,
   arcadeFont,
   RENDER_SCALE,
@@ -144,29 +145,15 @@ export function mouthFrameShown(engine: GameEngine): 0 | 1 | 2 {
 }
 
 /**
- * The bonus fruit's hop, our own touch (the 1980 arcade's fruit sits still): a small, slow hop
- * every 1.5 s to draw the eye, in whole pixels held for whole frames (6 frames 1 px up, 8 frames
- * 2 px up, 6 frames 1 px up, then 70 frames at rest). Counted on the fruit's own frames left, so
- * it freezes with the game and replays draw it the same; it isn't part of the simulation.
+ * The bonus fruit. It plays its drawings (a hop) on its own frames left, so it holds still with
+ * the game and replays draw it the same; it isn't part of the simulation.
  */
-export const FRUIT_HOP_FRAMES = 90;
-const FRUIT_HOP: readonly number[] = [
-  ...Array<number>(6).fill(1),
-  ...Array<number>(8).fill(2),
-  ...Array<number>(6).fill(1),
-];
-
-/** How many sim pixels the fruit is raised with `framesLeft` of its time to go (0 at rest). */
-export function fruitHopHeight(framesLeft: number): number {
-  const frame = FRUIT_HOP_FRAMES - 1 - (Math.max(0, framesLeft) % FRUIT_HOP_FRAMES);
-  return FRUIT_HOP[frame] ?? 0;
-}
-
 export function renderFruit(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   const f = engine.fruit;
   if (!f || !f.active) return;
   // Centered on the seam between its two tiles (13/14), like the spawn points
   const x = (f.col + 1) * TILE_SIZE;
-  const y = f.row * TILE_SIZE + TILE_SIZE / 2 - px(fruitHopHeight(f.duration));
-  drawClip(ctx, CLIP.fruit(f.name as FruitName), {}, x, y);
+  const y = f.row * TILE_SIZE + TILE_SIZE / 2;
+  const frame = FRUIT_CYCLE_FRAMES - 1 - (Math.max(0, f.duration) % FRUIT_CYCLE_FRAMES);
+  drawClip(ctx, CLIP.fruit(f.name as FruitName), { frame }, x, y);
 }

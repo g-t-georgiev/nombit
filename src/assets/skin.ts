@@ -1,5 +1,11 @@
 import type { Direction, EnemyType } from "../types";
-import { ENEMY_BODY_FRAMES, type FruitName } from "../game/constants";
+import {
+  ENEMY_BODY_FRAMES,
+  ENERGIZER_BLINK_FRAMES,
+  FRUIT_CYCLE_FRAMES,
+  FRUIT_DRAWING_FRAMES,
+  type FruitName,
+} from "../game/constants";
 import { SkinRegistry } from "./SkinRegistry";
 
 /**
@@ -53,13 +59,17 @@ export const CLIP = {
  *   half, wide), as on the original. A 3-drawing clip is closed, half, wide; any other number of
  *   drawings is spread over the 8 pixels of one chomp.
  * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames).
- * - `frames`: the next drawing every `every` game frames (the enemies' body: ENEMY_BODY_FRAMES).
+ * - `frames`: the next drawing every `every` game frames (the enemies' body: ENEMY_BODY_FRAMES;
+ *   the energizers' blink: ENERGIZER_BLINK_FRAMES).
+ * - `burst`: once every `cycle` game frames, the drawings after the first one, `every` frames
+ *   each; the first one the rest of the time (the bonus fruit's hop).
  * - `still`: the first drawing.
  */
 export type ClipTiming =
   | { driver: "mouth" }
   | { driver: "phase" }
   | { driver: "frames"; every: number }
+  | { driver: "burst"; every: number; cycle: number }
   | { driver: "still" };
 
 /** The timing of a clip by its name (a variant has its clip's timing). */
@@ -68,6 +78,10 @@ export function clipTiming(name: string): ClipTiming {
   if (name.startsWith("player.")) return { driver: "mouth" };
   if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
     return { driver: "frames", every: ENEMY_BODY_FRAMES };
+  }
+  if (name === CLIP.energizer) return { driver: "frames", every: ENERGIZER_BLINK_FRAMES };
+  if (name.startsWith("fruit.")) {
+    return { driver: "burst", every: FRUIT_DRAWING_FRAMES, cycle: FRUIT_CYCLE_FRAMES };
   }
   return { driver: "still" };
 }

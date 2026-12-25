@@ -312,7 +312,8 @@ drawn from its tiles.
     by `gs2dPack.js`) into `assets/sprites/sprites.png` and `sprites.sheet.json`, and the open
     game shows them without a reload. The packed sheet is committed with the drawings, as builds
     don't pack; a test fails when it is older than they are.
-  - A drawing with no sheet isn't replaced by anything: the page says which clips are missing
+  - A drawing that is missing isn't replaced by anything: a notice over the page, in development
+    and in production, names the drawings or the image that can't be used
     ([AssetNotice.tsx](../../src/components/AssetNotice.tsx)), and a test checks they are all there.
 
 - **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
@@ -338,6 +339,10 @@ drawn from its tiles.
   - the death is spread over the death phase's 110 frames;
   - the enemies' two body drawings alternate every `ENEMY_BODY_FRAMES` (8) game frames, an
     estimate (see [Estimates](./03-arcade-rules.md#estimates-and-open-questions));
+  - the energizers show the next of their drawings every 10 frames (lit and blank: the arcade's
+    blink); with reduced flashing, and during READY, the first one;
+  - the bonus fruit rests on its first drawing, and every 90 frames plays the others once, 7
+    frames each (up 1, 2 and 1 pixels: a hop, our own). The HUD shows the first;
   - which look an enemy has (frightened, the 14-frame white flash, eyes) is the game's rules,
     not an animation;
   - everything else is one drawing.

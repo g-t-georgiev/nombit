@@ -4,7 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import App from "../../src/App";
 import { LevelLibrary } from "../../src/game/levelLibrary";
 import good from "../../assets/levels/maze.ldtk?raw";
-import { freshBrowser } from "./app";
+import { setArtProblems } from "../../src/assets/artProblems";
+import { loadSheets } from "../../src/assets/loadSheets";
+import { SkinRegistry } from "../../src/assets/SkinRegistry";
+import { freshBrowser, mountApp, unmountApp } from "./app";
 
 /** The page when the game's maze file can't be used: development and production builds. */
 describe("e2e: a broken maze file", () => {
@@ -55,5 +58,58 @@ describe("e2e: a broken maze file", () => {
     await expect.poll(() => window.gameAgent).toBeDefined();
     expect(window.gameAgent!.engine.mazeTemplate).not.toBeNull();
     expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("e2e: drawings that can't be used", () => {
+  const PIXEL =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const sheet = (sprites: string[]) => ({
+    version: 1,
+    kind: "spritesheet",
+    id: "s",
+    name: "s",
+    image: "s.png",
+    width: 1,
+    height: 1,
+    frames: Object.fromEntries(sprites.map((n) => [n, { x: 0, y: 0, w: 1, h: 1 }])),
+  });
+  const load = (raw: unknown, url: string | undefined) =>
+    loadSheets(new SkinRegistry(), { "/assets/sprites/s.sheet.json": raw }, () => url, [
+      "life",
+      "pellet.dot",
+    ]);
+
+  it("says what is wrong: no image, one that doesn't load, a broken sheet, a drawing missing", async () => {
+    const good = sheet(["life", "pellet.dot"]);
+    expect((await load(good, PIXEL)).problems).toEqual([]);
+    const nothing = "There is no drawing for anything in the game.";
+    expect((await load(good, undefined)).problems).toEqual([
+      "s.sheet.json: its image s.png is missing.",
+      nothing,
+    ]);
+    expect((await load(good, "/nowhere/s.png")).problems).toEqual([
+      "s.sheet.json: its image s.png can't be loaded, or isn't an image.",
+      nothing,
+    ]);
+    expect((await load({ ...good, width: 0 }, PIXEL)).problems[0]).toMatch(
+      /^s\.sheet\.json: width/
+    );
+    expect((await load(sheet(["life"]), PIXEL)).problems).toEqual([
+      "There is no drawing called pellet.dot.",
+    ]);
+  });
+
+  it("the page shows the notice until the drawings are fixed; the game goes on", async () => {
+    freshBrowser();
+    await mountApp();
+    const notice = () => document.querySelector('[role="alert"]')?.textContent ?? "";
+    expect(notice()).toBe(""); // the game's own art is complete
+    setArtProblems(["sprites.sheet.json: its image sprites.png is missing."]);
+    await expect.poll(notice).toContain("its image sprites.png is missing");
+    expect(notice()).toContain("assets/sprites/");
+    setArtProblems([]);
+    await expect.poll(notice).toBe("");
+    unmountApp();
   });
 });

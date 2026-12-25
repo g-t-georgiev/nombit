@@ -101,6 +101,7 @@ The files in `scripts/`:
 | `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
 | `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files), clip lookup with variants, `replace` while running |
 | `assets/artProblems.ts`   | What is wrong with the drawings, for the notice                                                               |
+| `assets/loadSheets.ts`    | Loads the sprite sheets and their images, with what is wrong or missing                                       |
 | `assets/skin.ts`          | The game's skin, its clip names (`CLIP`, `REQUIRED_CLIPS`) and their timing in game frames (`clipTiming`)     |
 
 ### audio/

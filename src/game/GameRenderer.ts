@@ -214,6 +214,9 @@ export default class GameRenderer {
   private renderDots(engine: GameEngine) {
     const ctx = this.ctx;
     const maze = engine.maze;
+    // The energizers blink on game frames (they hold still while paused and slow with the
+    // practice speed); always lit with reduced flashing
+    const energizerFrame = engine.settings.reducedFlash ? 0 : engine.energizerFrame;
 
     for (let r = 0; r < maze.height; r++) {
       for (let c = 0; c < maze.width; c++) {
@@ -224,9 +227,7 @@ export default class GameRenderer {
         if (tile === "DOT") {
           drawDotAt(ctx, x, y);
         } else if (tile === "ENERGIZER") {
-          // Blinks on and off on game frames (it holds still while paused and slows with the
-          // practice speed); always on with reduced flashing
-          if (engine.energizersShown || engine.settings.reducedFlash) drawEnergizerAt(ctx, x, y);
+          drawEnergizerAt(ctx, x, y, energizerFrame);
         }
       }
     }

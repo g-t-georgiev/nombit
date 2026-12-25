@@ -12,10 +12,9 @@
  * ("Send to game", or export on save), Vite runs this module again and the new art and levels show at
  * once, without reloading the game.
  */
-import { type AnimationAsset, type SpriteSheetAsset } from "../assets/contracts";
 import { setArtProblems } from "../assets/artProblems";
 import { REQUIRED_CLIPS, skin } from "../assets/skin";
-import { isTexturePackerJson, sheetFromTexturePacker } from "../assets/texturePacker";
+import { loadSheets } from "../assets/loadSheets";
 import { levelLibrary } from "./levelLibrary";
 
 const levelFiles = import.meta.glob("/assets/levels/*.level.json", {
@@ -43,49 +42,15 @@ const previous: string[] =
 async function loadAssetFolders(): Promise<void> {
   levelLibrary.setFiles({ ...levelFiles, ...ldtkFiles });
 
-  const problems: string[] = [];
-  const ids: string[] = [];
   // In dev builds a new address each time: for one it has seen, the page reuses the old picture
   const fresh = import.meta.hot ? `?t=${Date.now()}` : "";
   const imageUrl = (name: string) => {
     const url = spriteImages[`/assets/sprites/${name}`];
     return url && url + fresh;
   };
-  const animations: AnimationAsset[] = [];
-  for (const [path, raw] of Object.entries(spriteFiles)) {
-    const kind = (raw as { kind?: unknown })?.kind;
-    if (kind === "animation") {
-      animations.push(raw as AnimationAsset);
-      continue;
-    }
-    const sheet = isTexturePackerJson(raw)
-      ? sheetFromTexturePacker(raw)
-      : (raw as SpriteSheetAsset);
-    if (sheet?.kind !== "spritesheet") continue; // not an asset of ours
-    const url = typeof sheet.image === "string" ? imageUrl(sheet.image) : undefined;
-    if (!url) {
-      problems.push(`${path}: its image "${sheet.image}" isn't beside it`);
-      continue;
-    }
-    try {
-      await skin.replace(sheet, url);
-      ids.push(sheet.id);
-    } catch (error) {
-      problems.push(`${path}: ${String(error)}`);
-    }
-  }
-  for (const animation of animations) {
-    try {
-      await skin.replace(animation);
-      ids.push(animation.id);
-    } catch (error) {
-      problems.push(`animation "${animation.id}": ${String(error)}`);
-    }
-  }
+  const { ids, problems } = await loadSheets(skin, spriteFiles, imageUrl, REQUIRED_CLIPS);
   for (const id of previous) if (!ids.includes(id)) skin.remove(id);
   if (import.meta.hot) (import.meta.hot.data as { spriteIds?: string[] }).spriteIds = ids;
-  const missing = skin.missing(REQUIRED_CLIPS);
-  if (missing.length > 0) problems.push(`No sheet has: ${missing.join(", ")}`);
   setArtProblems(problems);
 }
 

@@ -19,7 +19,7 @@ export interface Mouth {
 
 /** What the game counts, for the clip's timing to pick from (each clip uses one). */
 export interface Counters {
-  /** Game frames (the enemies' body). */
+  /** Game frames (the enemies' body, the energizers, the bonus fruit in the maze). */
   frame?: number;
   /** The player's mouth. */
   mouth?: Mouth;
@@ -45,6 +45,11 @@ export function frameFor(name: string, drawings: number, counters: Counters): Fr
       return counters.phase ?? { done: 0, total: 1 };
     case "frames":
       return { step: Math.floor((counters.frame ?? 0) / timing.every) };
+    case "burst": {
+      if (counters.frame === undefined) return { step: 0 }; // at rest: the HUD's fruit
+      const step = Math.floor((counters.frame % timing.cycle) / timing.every) + 1;
+      return { step: step < drawings ? step : 0 };
+    }
     case "still":
       return { step: 0 };
   }

@@ -120,6 +120,8 @@ If a maze file can't be used, a notice in the top right corner says why and stay
 it or the file is fixed; the browser's console has every reason. In development the game plays on
 with the maze built into its code. A published build has no such fallback: when its own maze is
 broken, it shows the error instead of the game.
+The same notice tells of drawings (`assets/sprites/`) that are missing or can't be loaded; those
+don't show in the game.
 
 ## Rules presets and joystick feel
 

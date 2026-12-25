@@ -4,7 +4,6 @@ import type { Direction, EnemyType } from "../../types";
 import {
   ARCADE_REFRESH_HZ,
   CANVAS_WIDTH,
-  ENERGIZER_BLINK_FRAMES,
   RENDER_SCALE,
   RENDER_TILE_SIZE as T,
   arcadeFont,
@@ -204,8 +203,7 @@ export class IntroScreen extends AttractScreen {
     hint: string | null
   ): void {
     const reached = (seconds: number) => frame >= at(seconds);
-    const energizerOn =
-      engine.settings.reducedFlash || Math.floor(frame / ENERGIZER_BLINK_FRAMES) % 2 === 0;
+    const energizerFrame = engine.settings.reducedFlash ? 0 : frame;
     const text = (s: string, col: number, row: number, color: string) => {
       ctx.fillStyle = color;
       ctx.fillText(s, col * T, (row + 0.5) * T);
@@ -231,7 +229,7 @@ export class IntroScreen extends AttractScreen {
     // The points
     if (reached(INTRO_CLOCK.points)) {
       drawDotAt(ctx, 10.5 * T, (ROWS.dotPoints + 0.5) * T);
-      if (energizerOn) drawEnergizerAt(ctx, 10.5 * T, (ROWS.energizerPoints + 0.5) * T);
+      drawEnergizerAt(ctx, 10.5 * T, (ROWS.energizerPoints + 0.5) * T, energizerFrame);
       text("10 PTS", 12, ROWS.dotPoints, "#ffffff");
       text("50 PTS", 12, ROWS.energizerPoints, "#ffffff");
     }
@@ -250,8 +248,8 @@ export class IntroScreen extends AttractScreen {
     // The chase
     const chase = this.chaseAt(frame);
     const chaseY = CHASE.y * RENDER_SCALE;
-    if (reached(INTRO_CLOCK.energizer) && !chase?.energizerEaten && energizerOn) {
-      drawEnergizerAt(ctx, CHASE.energizerX * RENDER_SCALE, chaseY);
+    if (reached(INTRO_CLOCK.energizer) && !chase?.energizerEaten) {
+      drawEnergizerAt(ctx, CHASE.energizerX * RENDER_SCALE, chaseY, energizerFrame);
     }
     if (chase) {
       for (const g of chase.enemies) {

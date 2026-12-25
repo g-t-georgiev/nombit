@@ -12,9 +12,14 @@ export function drawDotAt(ctx: CanvasRenderingContext2D, x: number, y: number): 
   drawClip(ctx, CLIP.dot, {}, x, y);
 }
 
-/** An energizer at canvas (x, y), the middle of its tile. */
-export function drawEnergizerAt(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  drawClip(ctx, CLIP.energizer, {}, x, y);
+/** An energizer at canvas (x, y), the middle of its tile, blinking on `frame` (0: lit). */
+export function drawEnergizerAt(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  frame: number
+): void {
+  drawClip(ctx, CLIP.energizer, { frame }, x, y);
 }
 
 /**

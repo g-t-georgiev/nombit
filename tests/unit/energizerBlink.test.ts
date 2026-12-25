@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { ENERGIZER_BLINK_FRAMES } from "../../src/game/constants";
+import { CLIP } from "../../src/assets/skin";
+import { frameFor } from "../../src/game/render/skinDraw";
 import { playing } from "../helpers";
+
+/** Whether the energizers show their first drawing (lit) of the two they are drawn with. */
+const lit = (e: GameEngine): boolean => {
+  const select = frameFor(CLIP.energizer, 2, { frame: e.energizerFrame }) as { step: number };
+  return select.step % 2 === 0;
+};
 
 /** The energizers' look, as on footage of the original. */
 describe("Energizer blink", () => {
@@ -9,7 +17,7 @@ describe("Energizer blink", () => {
     const e = new GameEngine(0);
     expect(e.phase).toBe("PLAYER_ONE");
     while (e.playState === "READY") {
-      expect(e.energizersShown).toBe(true);
+      expect(lit(e)).toBe(true);
       e.update();
     }
     expect(e.phase).toBe("PLAYING");
@@ -19,7 +27,7 @@ describe("Energizer blink", () => {
     const e = playing().engine;
     const seen: boolean[] = [];
     for (let i = 0; i < 4 * ENERGIZER_BLINK_FRAMES; i++) {
-      seen.push(e.energizersShown);
+      seen.push(lit(e));
       e.update();
     }
     const runs: number[] = [];
@@ -37,10 +45,10 @@ describe("Energizer blink", () => {
 
     // Paused, the frame doesn't advance, so the energizers hold still
     e.paused = true;
-    const held = e.energizersShown;
+    const held = lit(e);
     for (let i = 0; i < 2 * ENERGIZER_BLINK_FRAMES; i++) {
       e.update();
-      expect(e.energizersShown).toBe(held);
+      expect(lit(e)).toBe(held);
     }
   });
 
@@ -54,7 +62,7 @@ describe("Energizer blink", () => {
     expect(e.phase).toBe("DEATH_FREEZE");
     const seen = new Set<boolean>();
     for (let i = 0; i < 2 * ENERGIZER_BLINK_FRAMES; i++) {
-      seen.add(e.energizersShown);
+      seen.add(lit(e));
       e.update();
     }
     expect(seen.size).toBe(2); // both on and off

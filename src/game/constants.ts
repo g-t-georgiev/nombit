@@ -61,6 +61,13 @@ export const ENEMY_HOUSE_SPEED_PCT = 40;
  * of the original. They stay on, without blinking, during READY.
  */
 export const ENERGIZER_BLINK_FRAMES = 10;
+/**
+ * The bonus fruit moves once every this many frames (1.5 s) to draw the eye, our own touch: the
+ * 1980 arcade's sits still. Its drawings after the first are the move (a hop), this many frames
+ * each.
+ */
+export const FRUIT_CYCLE_FRAMES = 90;
+export const FRUIT_DRAWING_FRAMES = 7;
 
 /**
  * Scatter / Chase timing table (durations in seconds, stored in frames).
