@@ -61,6 +61,8 @@ export class SpriteSheet {
     const oy = (f.source?.y ?? 0) - pivot.y * boxH;
 
     ctx.save();
+    // A 1× sheet is pixel art, always drawn larger than it is: its pixels stay sharp squares
+    ctx.imageSmoothingEnabled = (this.asset.scale ?? 1) > 1;
     ctx.translate(x, y);
     if (options.rotation) ctx.rotate(options.rotation);
     ctx.scale(options.flipX ? -perSheetPixel : perSheetPixel, perSheetPixel);

@@ -45,8 +45,7 @@ type Layer =
  * clips replace the name-derived ones with the same names (their frames and playback). How fast
  * a clip plays is the game's business, in whole game frames (assets/skin.ts, CLIP_TABLE).
  *
- * **Assets stack:** the default skin goes underneath, and anything added later wins for the clip
- * names it has, so a skin may replace only some clips and keep the rest. An asset added again
+ * **Assets stack:** anything added later wins for the clip names it has, so a skin may replace only some clips and keep the rest. An asset added again
  * under the same id replaces the old one in its place: that is how the Studio swaps art while the
  * game runs (`replace`). Everything is checked with the Studio's own validators first; a refused
  * asset changes nothing.
@@ -64,9 +63,9 @@ export class SkinRegistry {
 
   /**
    * Adds (or replaces, by id, in its place) a sprite sheet with its loaded image. Throws if it's
-   * invalid. `underneath` puts a new one below the others (a fallback, as the default skin is).
+   * invalid.
    */
-  public addSheet(asset: SpriteSheetAsset, image: SheetImage, { underneath = false } = {}): void {
+  public addSheet(asset: SpriteSheetAsset, image: SheetImage): void {
     const check = validateSpriteSheet(asset);
     if (!check.valid) throw new AssetError(String(asset?.id), check.errors);
     const layer: Layer = {
@@ -75,7 +74,7 @@ export class SkinRegistry {
       sheet: new SpriteSheet(asset, image),
       clips: clipsFromSpriteNames(Object.keys(asset.frames)),
     };
-    this.put(layer, underneath);
+    this.put(layer);
   }
 
   /**
@@ -83,11 +82,11 @@ export class SkinRegistry {
    * Throws if it's invalid, or if its sheet is loaded and lacks a sprite it names. Its sheet may
    * come later. Its durations are not used: the game times its clips in game frames.
    */
-  public addAnimation(asset: AnimationAsset, { underneath = false } = {}): void {
+  public addAnimation(asset: AnimationAsset): void {
     const sheet = typeof asset?.sheet === "string" ? this.sheet(asset.sheet) : undefined;
     const check = validateAnimation(asset, sheet ? Object.keys(sheet.asset.frames) : undefined);
     if (!check.valid) throw new AssetError(String(asset?.id), check.errors);
-    this.put({ kind: "animation", id: asset.id, asset }, underneath);
+    this.put({ kind: "animation", id: asset.id, asset });
   }
 
   /**
@@ -182,10 +181,9 @@ export class SkinRegistry {
     this.changed();
   }
 
-  private put(layer: Layer, underneath: boolean): void {
+  private put(layer: Layer): void {
     const at = this.layers.findIndex((l) => l.id === layer.id && l.kind === layer.kind);
     if (at >= 0) this.layers[at] = layer;
-    else if (underneath) this.layers.unshift(layer);
     else this.layers.push(layer);
     this.changed();
   }

@@ -9,6 +9,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                                                              |
 | `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                           |
+| `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                           |
 | `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                       |
 | `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                     |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                 |
@@ -45,7 +46,6 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `test:regression`  | `vp test --project unit tests/regression` | Core contracts and fixed bugs (pre-commit)                                                |
 | `golden:update`    | `scripts/update-golden.ts`                | Re-record the golden replays                                                              |
 | `demo:record`      | `scripts/record-demo.ts`                  | Re-record the attract loop's demo game (after a rules or maze change)                     |
-| `skin:export`      | `scripts/export-default-skin.ts`          | Write the default skin as the art tools write a sheet (PNG and `.sheet.json`)             |
 | `level:export`     | `scripts/export-classic-level.ts`         | Write the built-in maze as a level in the Studio's contract                               |
 | `golden:check`     | `scripts/check-golden.ts`                 | Do the goldens still match this build? (pre-commit, CI)                                   |
 | `golden:trace`     | `scripts/play-trace.ts`                   | A per-second play trace of every golden, and a comparison of two                          |
@@ -61,8 +61,6 @@ The files in `scripts/`:
   files.
 - `check-golden.ts`: replays every golden and checks every checkpoint hash.
 - `play-trace.ts`: the play trace (see [Replays and rewind](./05-replays-and-rewind.md)).
-- `export-default-skin.ts`: bakes the default skin in Chromium (Playwright) through a dev server
-  and writes it to `exports/default-skin/` (git-ignored), checked with the Studio's validators.
 - `export-classic-level.ts`: writes the built-in maze as a level to `exports/levels/`
   (git-ignored), checked with the Studio's validator and read back into the same maze.
 - `syncDeps.ts`: the pins that must follow the installed Vite+ (the `vite` alias to its Vite
@@ -102,6 +100,7 @@ The files in `scripts/`:
 | `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |
 | `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
 | `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files), clip lookup with variants, `replace` while running |
+| `assets/artProblems.ts`   | What is wrong with the drawings, for the notice                                                               |
 | `assets/skin.ts`          | The game's skin, its clip names (`CLIP`, `REQUIRED_CLIPS`) and their timing in game frames (`clipTiming`)     |
 
 ### audio/
@@ -125,7 +124,7 @@ The files in `scripts/`:
 | `components/ReplayBar.tsx`              | The replay viewer's controls                                                                     |
 | `components/RestartPanel.tsx`           | Restart Level, New Game; game over                                                               |
 | `components/ControlsSection.tsx`        | Options → Controls: every action on keys and pads, binding by pressing, the pads connected, live |
-| `components/MazeNotice.tsx`             | The notice over the page when a maze file can't be used                                          |
+| `components/AssetNotice.tsx`            | The notices over the page when the maze file or the drawings can't be used                       |
 | `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, reduce flashing, colorblind colors, coin mode             |
 | `components/HighScoresModal.tsx`        | The high score table (local storage)                                                             |
 | `components/DocsPage.tsx`               | This manual's page                                                                               |
@@ -191,7 +190,6 @@ The files in `scripts/`:
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
 | `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit and eaten points, from the skin's clips                                 |
-| `game/render/defaultSkin.ts`                   | The default skin: the original Canvas drawings baked into a sheet named by the frame naming                    |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                      |
 | `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                         |

@@ -1,6 +1,6 @@
 /**
  * Drawing the actors (plan M2: this lived in GameRenderer): the player, the enemies and the
- * fruit, from the skin's clips (see assets/skin.ts and render/defaultSkin.ts). Purely visual:
+ * fruit, from the skin's clips (see assets/skin.ts). Purely visual:
  * reads the engine, never changes it.
  */
 import type GameEngine from "../GameEngine";

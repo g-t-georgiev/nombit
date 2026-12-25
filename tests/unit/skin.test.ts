@@ -1,36 +1,28 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+/// <reference types="node" />
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+import * as packer from "../../gs2dPack.js";
 import { Clip, clipsFromSpriteNames } from "../../src/assets/Clip";
 import { AssetError, SkinRegistry } from "../../src/assets/SkinRegistry";
 import { SpriteSheet } from "../../src/assets/SpriteSheet";
-import { CLIP, REQUIRED_CLIPS, skin } from "../../src/assets/skin";
+import { CLIP, REQUIRED_CLIPS } from "../../src/assets/skin";
 import {
   type AnimationAsset,
   type SpriteSheetAsset,
   validateSpriteSheet,
 } from "../../src/assets/contracts";
 import { isTexturePackerJson, sheetFromTexturePacker } from "../../src/assets/texturePacker";
-import {
-  DEFAULT_SHEET_ID,
-  bakeDefaultSkin,
-  installDefaultSkin,
-} from "../../src/game/render/defaultSkin";
 import { frameFor } from "../../src/game/render/skinDraw";
 import { ENEMY_BODY_FRAMES } from "../../src/game/constants";
 
-/** A canvas that draws nothing (the unit tests have no real canvas). */
-const fakeCanvas = (width: number, height: number) => {
-  const target: Record<string | symbol, unknown> = {};
-  const ctx = new Proxy(target, {
-    get: (t, key): unknown => (key in t ? t[key] : () => undefined),
-    set: (t, key, value: unknown) => {
-      t[key] = value;
-      return true;
-    },
-  });
-  return { width, height, getContext: () => ctx } as unknown as HTMLCanvasElement;
-};
-
 const IMAGE = {} as CanvasImageSource;
+
+/** What the packer also exports (its types name the plugin alone). */
+interface Packer {
+  packGame(dir: string): Promise<Array<{ written: string[]; notes: string[]; error?: string }>>;
+}
 
 function sheet(id: string, sprites: string[]): SpriteSheetAsset {
   return {
@@ -237,10 +229,10 @@ describe("The skin registry", () => {
     expect(r.version).toBe(1);
   });
 
-  it("later sheets win per clip; the default sits underneath; same id replaces in place", () => {
+  it("later sheets win per clip; same id replaces in place", () => {
     const r = new SkinRegistry();
+    r.addSheet(sheet("base", ["player/0", "player/1", "enemy/0"]), IMAGE);
     r.addSheet(sheet("mod", ["player/0"]), IMAGE);
-    r.addSheet(sheet("base", ["player/0", "player/1", "enemy/0"]), IMAGE, { underneath: true });
     expect(r.clip("player")!.sheet.id).toBe("mod");
     expect(r.clip("enemy")!.sheet.id).toBe("base");
     // The Studio sends a new version of the mod: it replaces it, still on top
@@ -355,31 +347,39 @@ describe("Drawing a sprite", () => {
   });
 });
 
-describe("The default skin", () => {
-  afterEach(() => skin.clear());
+describe("The game's own art (art/, packed into assets/sprites/)", () => {
+  const packed = JSON.parse(
+    readFileSync("assets/sprites/sprites.sheet.json", "utf8")
+  ) as SpriteSheetAsset;
+  const clips = clipsFromSpriteNames(Object.keys(packed.frames));
 
-  it("is a valid sheet in the Studio's contract whose sprite names give every clip the game needs", () => {
-    const { sheet: s } = bakeDefaultSkin(fakeCanvas);
-    expect(validateSpriteSheet(s)).toEqual({ valid: true, errors: [] });
-    const clips = clipsFromSpriteNames(Object.keys(s.frames));
+  it("is a valid sheet with every clip the game needs, and the optional ones", () => {
+    expect(validateSpriteSheet(packed)).toEqual({ valid: true, errors: [] });
+    expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
     expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
-    // Named as the art tools name frames
-    expect(s.frames[`${CLIP.playerMove("LEFT")}/2`]).toBeDefined();
-    expect(s.frames[CLIP.fruit("Cherry")]).toBeDefined();
-    // The enemies' body is two drawings, as the arcade's; both palettes; reduced flashing's look
+    // Closed, half and wide open; two body drawings; both palettes; reduced flashing's look
+    expect(clips.get(CLIP.playerMove("UP"))!.length).toBe(3);
+    expect(clips.get(CLIP.playerGiant("RIGHT"))!.length).toBe(3);
     expect(clips.get(CLIP.enemyMove("BLINKY", "LEFT"))!.length).toBe(2);
     expect(clips.has(`${CLIP.enemyMove("BLINKY", "LEFT")}.colorblind`)).toBe(true);
     expect(clips.has(`${CLIP.enemyFrightened}.colorblind`)).toBe(true);
     expect(clips.has(CLIP.enemyFrightenedEnding)).toBe(true);
-    expect(clips.get(CLIP.playerMove("UP"))!.length).toBe(3);
   });
 
-  it("is installed once, underneath a skin that came first", () => {
-    skin.addSheet(sheet("mine", [CLIP.life]), IMAGE);
-    installDefaultSkin(skin, fakeCanvas);
-    installDefaultSkin(skin, fakeCanvas);
-    expect(skin.clip(CLIP.life)!.sheet.id).toBe("mine");
-    expect(skin.clip(CLIP.playerDeath)!.sheet.id).toBe(DEFAULT_SHEET_ID);
-    expect(skin.missing(REQUIRED_CLIPS)).toEqual([]);
+  it("is packed from the drawings as they are now (else: run the dev server, which packs them)", async () => {
+    // The Studio's packer writes only what would change: in a copy, nothing does
+    const dir = mkdtempSync(join(tmpdir(), "maze-art-"));
+    try {
+      for (const path of ["gs2d.json", "art", "assets/sprites"]) {
+        cpSync(path, join(dir, path), { recursive: true });
+      }
+      const reports = await (packer as unknown as Packer).packGame(dir);
+      expect(reports).toHaveLength(1);
+      expect(reports[0].error).toBeUndefined();
+      expect(reports[0].notes).toEqual([]);
+      expect(reports[0].written).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

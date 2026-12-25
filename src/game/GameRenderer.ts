@@ -1,4 +1,5 @@
 import { renderFruit, renderEnemies, renderPlayer } from "./render/actors";
+import { drawDotAt, drawEnergizerAt } from "./render/sprites";
 import { renderPlayerOverlay } from "./render/playerOverlay";
 import type { ScorePopups } from "./scorePopups";
 import type { LatencyMeter } from "./latencyMeter";
@@ -22,9 +23,6 @@ import type { Cabinet } from "./cabinet/Cabinet";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
 const px = (simPx: number) => simPx * RENDER_SCALE;
-
-/** An energizer's radius in canvas pixels: nearly its whole tile. */
-const ENERGIZER_RADIUS = 7;
 
 export default class GameRenderer {
   private ctx: CanvasRenderingContext2D;
@@ -220,22 +218,15 @@ export default class GameRenderer {
     for (let r = 0; r < maze.height; r++) {
       for (let c = 0; c < maze.width; c++) {
         const tile = maze.tiles[r][c];
-        const x = c * TILE_SIZE;
-        const y = r * TILE_SIZE;
+        const x = (c + 0.5) * TILE_SIZE;
+        const y = (r + 0.5) * TILE_SIZE;
 
         if (tile === "DOT") {
-          ctx.fillStyle = maze.dotColor;
-          ctx.fillRect(x + TILE_SIZE / 2 - 2, y + TILE_SIZE / 2 - 2, 4, 4);
+          drawDotAt(ctx, x, y);
         } else if (tile === "ENERGIZER") {
           // Blinks on and off on game frames (it holds still while paused and slows with the
           // practice speed); always on with reduced flashing
-          if (!engine.energizersShown && !engine.settings.reducedFlash) continue;
-          const radius = ENERGIZER_RADIUS;
-
-          ctx.fillStyle = maze.dotColor;
-          ctx.beginPath();
-          ctx.arc(x + TILE_SIZE / 2, y + TILE_SIZE / 2, radius, 0, Math.PI * 2);
-          ctx.fill();
+          if (engine.energizersShown || engine.settings.reducedFlash) drawEnergizerAt(ctx, x, y);
         }
       }
     }

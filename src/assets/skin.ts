@@ -3,9 +3,10 @@ import { ENEMY_BODY_FRAMES, type FruitName } from "../game/constants";
 import { SkinRegistry } from "./SkinRegistry";
 
 /**
- * The game's one skin registry: every actor on the canvas is drawn from it, by clip name. The
- * default skin (render/defaultSkin.ts) is baked into it when the page starts; the Studio, or
- * `window.gameAssets` in dev builds, can replace any clip while the game runs.
+ * The game's one skin registry: every actor, bonus item and pellet on the canvas is drawn from
+ * it, by clip name. The sheets in `assets/sprites/` go in it when the page loads
+ * (game/assetFolders.ts); `window.gameAssets` in dev builds can replace any clip while the game
+ * runs.
  */
 export const skin = new SkinRegistry();
 
@@ -35,6 +36,9 @@ export const CLIP = {
   enemyEyes: (dir: Direction) => `enemy.eyes.${dirName(dir)}`,
   /** The bonus fruit, in the maze and in the HUD's fruit row. */
   fruit: (name: FruitName) => `fruit.${name}`,
+  /** What there is to eat in the maze (and in the attract screen's points table). */
+  dot: "pellet.dot",
+  energizer: "pellet.energizer",
   /** A spare life in the HUD. */
   life: "life",
   /** Points shown where an enemy (or fruit) was eaten; drawn as text when a skin lacks them. */
@@ -94,6 +98,8 @@ export const REQUIRED_CLIPS: readonly string[] = [
   CLIP.enemyFrightenedFlash,
   ...DIRECTIONS.map(CLIP.enemyEyes),
   ...FRUIT.map(CLIP.fruit),
+  CLIP.dot,
+  CLIP.energizer,
   CLIP.life,
 ];
 

@@ -54,9 +54,6 @@ export function formatScore(score: number): string {
  * played. During a new game's PLAYER ONE stage, before the player appears, the life about to be
  * played is still shown (3 icons, then 2 as the actors appear; seen on footage of the original).
  */
-/** The HUD's fruit icons are a little smaller than the fruit in the maze. */
-const HUD_FRUIT_SCALE = 0.8;
-
 export function livesShown(lives: number, beforeFirstLife = false): number {
   return Math.max(0, Math.min(HUD_LAYOUT.maxLivesShown, beforeFirstLife ? lives : lives - 1));
 }
@@ -164,7 +161,7 @@ function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine, hud
     const left = rowStart(rackAt, fruit.length, ICON_PX);
     fruit.forEach((name, i) => {
       const x = left + (fruit.length - 1 - i) * ICON_PX + ICON_PX / 2;
-      drawClip(ctx, CLIP.fruit(name), {}, x * S, rackAt.y * S, { scale: HUD_FRUIT_SCALE });
+      drawClip(ctx, CLIP.fruit(name), {}, x * S, rackAt.y * S);
     });
   }
 }

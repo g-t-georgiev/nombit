@@ -34,10 +34,9 @@ import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
 import { type LevelLibrary, type MazeProblem, pickMaze } from "../game/levelLibrary";
-import { MazeNotice } from "./MazeNotice";
+import { AssetNotices } from "./AssetNotice";
 // The asset folders the Studio writes to (sprites, levels): read now, again when they change
 import { skin } from "../assets/skin";
-import { installDefaultSkin, sheetPxPerUnit } from "../game/render/defaultSkin";
 import { keepArcadeFont } from "../utils/fontLoader";
 
 // The manual is loaded when it is first opened: the game's bundle doesn't carry it
@@ -228,9 +227,6 @@ export const ArcadeCabinet: React.FC<{
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (canvas && ctx) {
-      // The default skin (the original look) under anything the Studio sends later, drawn sharp
-      // enough for this screen
-      installDefaultSkin(skin, undefined, sheetPxPerUnit(window.devicePixelRatio || 1));
       const renderer = new GameRenderer(ctx);
       rendererRef.current = renderer;
       runner.renderer = renderer;
@@ -621,8 +617,8 @@ export const ArcadeCabinet: React.FC<{
         />
       )}
 
-      {/* A maze file that can't be used: over everything, until it's closed or fixed */}
-      <MazeNotice problem={mazeProblem} />
+      {/* A maze file or drawings that can't be used: over everything, until closed or fixed */}
+      <AssetNotices maze={mazeProblem} />
 
       {/* The manual, over everything; the game waits behind it */}
       {docsRoute && (

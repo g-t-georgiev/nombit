@@ -30,6 +30,7 @@ export default defineConfig({
       ".turbo",
       ".cache",
       "coverage",
+      "assets/sprites", // the packer writes these; it would write them again
       "*.png",
       "*.jpg",
       "*.jpeg",

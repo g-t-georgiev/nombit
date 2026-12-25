@@ -7,17 +7,14 @@ import type { Direction, EnemyType, GameSettings } from "../../types";
 import { CLIP } from "../../assets/skin";
 import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
 
-/** An energizer (or the points table's one) at canvas (x, y): nearly a whole tile. */
-export function drawEnergizerAt(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  color: string
-): void {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, 7, 0, Math.PI * 2);
-  ctx.fill();
+/** A dot at canvas (x, y), the middle of its tile. */
+export function drawDotAt(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  drawClip(ctx, CLIP.dot, {}, x, y);
+}
+
+/** An energizer at canvas (x, y), the middle of its tile. */
+export function drawEnergizerAt(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  drawClip(ctx, CLIP.energizer, {}, x, y);
 }
 
 /**

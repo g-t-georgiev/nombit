@@ -23,19 +23,6 @@ export function enemyBodyColor(type: EnemyType, settings: GameSettings): string 
   return settings.colorblindPalette ? SAFE_ENEMY_COLORS[type] : ENEMY_COLORS[type].body;
 }
 
-/** Frightened body and face colors (normal, and the warning flash's white phase). */
-export function frightenedColors(settings: GameSettings): {
-  body: string;
-  face: string;
-  flashBody: string;
-  flashFace: string;
-} {
-  return settings.colorblindPalette
-    ? // a darker blue than Inky's sky blue (luminance, not just hue), the flash face in vermilion
-      { body: "#0033AA", face: "#FFFFFF", flashBody: "#FFFFFF", flashFace: "#D55E00" }
-    : { body: "#2121ff", face: "#ffb8ff", flashBody: "#ffffff", flashFace: "#ff0000" };
-}
-
 /** Frightened is in its last stretch (the arcade flashes the enemies then). */
 export function frightenedEnding(engine: GameEngine): boolean {
   const left = engine.frightenedGlobalTimer;

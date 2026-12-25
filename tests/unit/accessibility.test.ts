@@ -1,25 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
-import {
-  frightenedColors,
-  frightenedEnding,
-  enemyBodyColor,
-  mazeFlashWallColor,
-} from "../../src/game/accessibility";
+import { frightenedEnding, enemyBodyColor, mazeFlashWallColor } from "../../src/game/accessibility";
 
 describe("Display options (Phase 5)", () => {
-  it("the colorblind palette changes enemy and frightened colors only when on", () => {
+  it("the colorblind palette changes the enemies' colors only when on", () => {
     const e = new GameEngine(0);
     expect(enemyBodyColor("BLINKY", e.settings)).toBe("#FF0000");
-    expect(frightenedColors(e.settings).body).toBe("#2121ff");
     e.settings.colorblindPalette = true;
     const colors = (["BLINKY", "PINKY", "INKY", "CLYDE"] as const).map((t) =>
       enemyBodyColor(t, e.settings)
     );
     expect(new Set(colors).size).toBe(4);
     expect(colors).not.toContain("#FF0000");
-    expect(frightenedColors(e.settings).body).not.toBe(enemyBodyColor("INKY", e.settings));
   });
 
   it("reduced flashing: a steady maze color through the whole level-clear flash", () => {

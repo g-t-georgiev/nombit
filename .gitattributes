@@ -6,3 +6,5 @@
 *.jpg binary
 *.gif binary
 *.ico binary
+*.webp binary
+*.aseprite binary

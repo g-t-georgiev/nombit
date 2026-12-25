@@ -59,6 +59,8 @@
         "fruit.Galaxian",
         "fruit.Bell",
         "fruit.Key",
+        "pellet.dot",
+        "pellet.energizer",
         "life"
       ]
     },

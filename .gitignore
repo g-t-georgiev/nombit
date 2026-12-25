@@ -13,5 +13,5 @@ coverage/
 # Reference material kept locally, never committed: footage of the original game (videos) and
 /reference/
 
-# Generated reference files (vp run skin:export)
+# Generated reference files (vp run level:export)
 /exports/

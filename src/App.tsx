@@ -1,6 +1,6 @@
 import "./game/assetFolders"; // reads assets/levels and assets/sprites as the page loads
 import { ArcadeCabinet } from "./components/ArcadeCabinet";
-import { MazeNotice } from "./components/MazeNotice";
+import { AssetNotices } from "./components/AssetNotice";
 import { CLASSIC_LEVEL_ID } from "./game/levels";
 import { type LevelLibrary, levelLibrary, pickMaze } from "./game/levelLibrary";
 import { GAME_TITLE_CAPS } from "./brand";
@@ -24,7 +24,7 @@ export default function App({
       <p className="text-sm text-neutral-400">
         The game can&apos;t start: its maze didn&apos;t load.
       </p>
-      <MazeNotice problem={problem} />
+      <AssetNotices maze={problem} />
     </main>
   );
 }

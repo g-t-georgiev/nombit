@@ -204,7 +204,7 @@ was when the demo was recorded (`vp run demo:record`; a test fails when the file
 `pickMaze` decides what is played when a level can't be: for another chosen level, the game's own;
 for the game's own, the built-in maze in development and nothing in a production build, where
 [App.tsx](../../src/App.tsx) shows the error in place of the game.
-[MazeNotice.tsx](../../src/components/MazeNotice.tsx) shows the problem over the page and writes it
+[AssetNotice.tsx](../../src/components/AssetNotice.tsx) shows the problem over the page and writes it
 to the console; in dev builds it goes once the file is saved fixed.
 
 A replay made on a maze unlike the built-in one carries it (its `maze` field), so it plays back the same anywhere, and practice
@@ -297,8 +297,23 @@ it and never changing it: the maze, dots, the HUD rows, actors
 ### Sprites, animations and skins
 
 Every actor on the canvas (the player, the enemies, their eyes, the fruit, the HUD's lives and
-fruit, the attract screens' and the intermission's actors) is drawn from **clips**: named
-animations over the sprites of a sprite sheet. The maze itself is still drawn from its tiles.
+fruit, the attract screens' and the intermission's actors) and the dots and energizers are drawn
+from **clips**: named animations over the sprites of a sprite sheet. The maze's walls and door are
+drawn from its tiles.
+
+- **The art is Aseprite drawings** in `art/`: `player`, `player-giant` (the intermission's),
+  `enemy-blinky` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
+  `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
+  one pixel of the game.
+  - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
+    frame in a tag is used at once: more mouth or death drawings are spread over the same time.
+    Aseprite's frame durations only matter for its own preview.
+  - **Saving a drawing** while the dev server runs packs all of them (`art/sprites.gs2dpack`, read
+    by `gs2dPack.js`) into `assets/sprites/sprites.png` and `sprites.sheet.json`, and the open
+    game shows them without a reload. The packed sheet is committed with the drawings, as builds
+    don't pack; a test fails when it is older than they are.
+  - A drawing with no sheet isn't replaced by anything: the page says which clips are missing
+    ([AssetNotice.tsx](../../src/components/AssetNotice.tsx)), and a test checks they are all there.
 
 - **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
   sprites `player.move.left/0`, `/1`, `/2` are the clip `player.move.left`, and a sprite named
@@ -329,27 +344,22 @@ animations over the sprites of a sprite sheet. The maze itself is still drawn fr
 - **The skin** (`skin` in skin.ts, a [SkinRegistry](../../src/assets/SkinRegistry.ts)) holds the
   loaded sheets and animation files and finds a clip by name. Assets stack: a later one wins for
   the clips it has, so a skin may replace only some (the player, say) and keep the rest.
-- **The default skin** ([defaultSkin.ts](../../src/game/render/defaultSkin.ts)) is the original
-  look: drawn with the Canvas API once when the page starts into a sheet whose sprites follow the
-  same naming, and put underneath everything else.
 - **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `player.move.left`,
   `player.death`, `enemy.BLINKY.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
-  `enemy.eyes.left`, `fruit.Cherry`, `life`, and optional ones (`player.giant.move.right`,
+  `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and optional ones (`player.giant.move.right`,
   `score.200`, `enemy.frightened.ending`), each with a fallback.
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
-  (the default skin has them for the enemies), then the plain clip.
+  (the enemies' drawings have them), then the plain clip. The pellets have the color they are drawn
+  in: a level's `dotColor` no longer changes them.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
-  pixels make one. A sprite is placed by its `pivot` (the centre by default).
+  pixels make one. A sprite is placed by its `pivot` (the centre by default). A
+  1× sheet is pixel art and keeps sharp pixels when drawn larger.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or
   not. A refused asset changes nothing and the error lists every problem. In dev builds it is
   `window.gameAssets`; `loadSkinFiles(skin, sheetUrl, animationUrl?)` loads files written by the
   tools. How the Studio will send them (its "Send to") is still to be decided on its side.
-- **The default skin as files:** `vp run skin:export` writes it to `exports/default-skin/` as the
-  tools write a sheet (`default-sprites.png`, `default-sprites.sheet.json`): a real sheet to test
-  the tools against, or to start new art from. The fruit are emoji, so they look like the emoji
-  font of the system it runs on.
 
 The drawing never touches the simulation: skins change nothing in replays or hashes.
 

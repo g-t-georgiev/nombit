@@ -11,7 +11,13 @@ import {
 } from "../constants";
 import { enemyBodyColor } from "../accessibility";
 import { drawPoints } from "../render/actors";
-import { drawEnergizerAt, drawEnemyAt, drawPlayerAt, mouthAfter } from "../render/sprites";
+import {
+  drawDotAt,
+  drawEnergizerAt,
+  drawEnemyAt,
+  drawPlayerAt,
+  mouthAfter,
+} from "../render/sprites";
 import { AttractScreen } from "./AttractScreen";
 
 /** The keys that start a game, as the attract screens tell the player. */
@@ -224,10 +230,8 @@ export class IntroScreen extends AttractScreen {
 
     // The points
     if (reached(INTRO_CLOCK.points)) {
-      const dot = engine.maze.dotColor;
-      ctx.fillStyle = dot;
-      ctx.fillRect(10.5 * T - 2, (ROWS.dotPoints + 0.5) * T - 2, 4, 4);
-      if (energizerOn) drawEnergizerAt(ctx, 10.5 * T, (ROWS.energizerPoints + 0.5) * T, dot);
+      drawDotAt(ctx, 10.5 * T, (ROWS.dotPoints + 0.5) * T);
+      if (energizerOn) drawEnergizerAt(ctx, 10.5 * T, (ROWS.energizerPoints + 0.5) * T);
       text("10 PTS", 12, ROWS.dotPoints, "#ffffff");
       text("50 PTS", 12, ROWS.energizerPoints, "#ffffff");
     }
@@ -247,7 +251,7 @@ export class IntroScreen extends AttractScreen {
     const chase = this.chaseAt(frame);
     const chaseY = CHASE.y * RENDER_SCALE;
     if (reached(INTRO_CLOCK.energizer) && !chase?.energizerEaten && energizerOn) {
-      drawEnergizerAt(ctx, CHASE.energizerX * RENDER_SCALE, chaseY, engine.maze.dotColor);
+      drawEnergizerAt(ctx, CHASE.energizerX * RENDER_SCALE, chaseY);
     }
     if (chase) {
       for (const g of chase.enemies) {

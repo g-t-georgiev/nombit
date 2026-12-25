@@ -2,8 +2,9 @@
  * The game's asset folders, where Game Studio 2D writes (see gs2d.json at the repository's root):
  *
  * - `assets/sprites/`: sprite sheets (`*.sheet.json`, or TexturePacker JSON) with their images
- *   beside them, and optional `*.animation.json`. Every sheet goes in the skin, on top of the
- *   default one (a later sheet wins per clip).
+ *   beside them, and optional `*.animation.json`. Every sheet goes in the skin (a later one wins
+ *   per clip). `sprites.sheet.json` is the game's own art, packed from the Aseprite drawings in
+ *   `art/` by the dev server (gs2dPack.js).
  * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
  *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
  *
@@ -12,7 +13,8 @@
  * once, without reloading the game.
  */
 import { type AnimationAsset, type SpriteSheetAsset } from "../assets/contracts";
-import { skin } from "../assets/skin";
+import { setArtProblems } from "../assets/artProblems";
+import { REQUIRED_CLIPS, skin } from "../assets/skin";
 import { isTexturePackerJson, sheetFromTexturePacker } from "../assets/texturePacker";
 import { levelLibrary } from "./levelLibrary";
 
@@ -37,8 +39,8 @@ const spriteImages = import.meta.glob<string>("/assets/sprites/*.{png,webp,gif,j
 const previous: string[] =
   (import.meta.hot?.data as { spriteIds?: string[] } | undefined)?.spriteIds ?? [];
 
-/** Reads the folders: the levels now, the sprites as their images load. Returns the problems. */
-async function loadAssetFolders(): Promise<string[]> {
+/** Reads the folders: the levels now, the sprites as their images load; reports what's wrong. */
+async function loadAssetFolders(): Promise<void> {
   levelLibrary.setFiles({ ...levelFiles, ...ldtkFiles });
 
   const problems: string[] = [];
@@ -82,8 +84,9 @@ async function loadAssetFolders(): Promise<string[]> {
   }
   for (const id of previous) if (!ids.includes(id)) skin.remove(id);
   if (import.meta.hot) (import.meta.hot.data as { spriteIds?: string[] }).spriteIds = ids;
-  for (const p of problems) console.warn(`Asset folders: ${p}`);
-  return problems;
+  const missing = skin.missing(REQUIRED_CLIPS);
+  if (missing.length > 0) problems.push(`No sheet has: ${missing.join(", ")}`);
+  setArtProblems(problems);
 }
 
 // Read when the game's page loads (importing this module), and again in dev builds whenever a
