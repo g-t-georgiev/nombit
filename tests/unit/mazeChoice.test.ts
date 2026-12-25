@@ -77,8 +77,37 @@ describe("Choosing the maze", () => {
   });
 });
 
+describe("LDtk projects", () => {
+  const text = readFileSync("tests/fixtures/maze.ldtk", "utf8");
+  const libraryOf = (project: string) => {
+    const library = new LevelLibrary();
+    library.setFiles({ "/assets/levels/maze.ldtk": project });
+    return library;
+  };
+
+  it("the classic maze drawn in LDtk plays as the built-in one", () => {
+    const entry = libraryOf(text).get("file:classic")!;
+    expect(entry.errors).toBeUndefined();
+    const { drawLayers, ...maze } = entry.maze!;
+    const { drawLayers: _, ...classic } = getMazeData();
+    expect(maze).toMatchObject({ tiles: classic.tiles, playerSpawn: classic.playerSpawn });
+    expect(maze.enemySpawns).toEqual(classic.enemySpawns);
+    expect(maze.scatterTargets).toEqual(classic.scatterTargets);
+    // The characters have a layer of their own there, under the HUD's
+    expect(drawLayers!.parts.player).toBe("actors");
+    expect(drawLayers!.order.at(-1)).toBe("hud");
+  });
+
+  it("a project that can't be read is listed with the reason", () => {
+    expect(libraryOf("{ nope").get("file:maze.ldtk")!.errors![0]).toMatch(/isn't valid JSON/);
+    const old = text.replace(/"jsonVersion": "[^"]*"/, '"jsonVersion": "1.4.0"');
+    expect(libraryOf(old).get("file:maze.ldtk")!.errors![0]).toMatch(/saved by LDtk 1\.4\.0/);
+  });
+});
+
 describe("gs2d.json (what the Studio writes, where)", () => {
   const manifest = JSON.parse(readFileSync("gs2d.json", "utf8")) as {
+    contracts: { level: number };
     assets: Record<string, string | { dir: string }>;
     requires: {
       animation: { clips: string[] };
@@ -93,6 +122,8 @@ describe("gs2d.json (what the Studio writes, where)", () => {
   it("names the folders the game reads", () => {
     const folders = readFileSync("src/game/assetFolders.ts", "utf8");
     expect(folders).toContain(`"/${dir("level")}/*.level.json"`);
+    expect(folders).toContain(`"/${dir("level")}/*.ldtk"`);
+    expect(manifest.contracts.level).toBe(2); // LDtk projects
     expect(folders).toContain(`"/${dir("spritesheet")}/*.json"`);
     expect(dir("animation")).toBe(dir("spritesheet"));
     expect(dir("sound")).toBe("src/audio/sounds");

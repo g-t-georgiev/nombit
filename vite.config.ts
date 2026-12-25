@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { lanQrPluginInit } from "./lanQrPlugin.ts";
+import { gs2dOpenFiles } from "./gs2dOpenFiles.ts";
 import { lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -238,6 +239,7 @@ export default defineConfig({
   plugins: lazyPlugins(() => [
     react(),
     tailwindcss(),
+    gs2dOpenFiles(),
     ...(process.env.VITEST || process.env.NO_LAN_QR ? [] : [lanQrPluginInit()]),
   ]),
   resolve: {

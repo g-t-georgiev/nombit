@@ -127,8 +127,8 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           })}
         </div>
         <p className="text-[10px] text-neutral-500 leading-snug">
-          Levels made in the Studio's Levels tool land in assets/levels. A new choice applies from
-          the next new game or restart; the attract demo always plays the arcade's maze.
+          Mazes drawn in LDtk are the .ldtk files in assets/levels. A new choice applies from the
+          next new game or restart; the attract demo always plays the arcade's maze.
         </p>
       </section>
 

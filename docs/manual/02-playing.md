@@ -109,8 +109,8 @@ next time it is connected.
 
 ## Mazes
 
-**⚙️ Options → Maze** chooses the maze: the arcade's (built in), or one made in the Studio's
-Levels tool (the files in `assets/levels/`), with its own walls, dots, tunnels, enemy house and
+**⚙️ Options → Maze** chooses the maze: the arcade's (built in), or one drawn in
+[LDtk](https://ldtk.io) (the `.ldtk` files in `assets/levels/`), with its own walls, dots, tunnels, enemy house and
 fruit spot. One that can't be played is listed with the reason.
 A new choice applies from the next new game or restart, and is saved in this browser; the
 attract demo always plays the arcade's maze.

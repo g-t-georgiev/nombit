@@ -4,10 +4,11 @@
  * - `assets/sprites/`: sprite sheets (`*.sheet.json`, or TexturePacker JSON) with their images
  *   beside them, and optional `*.animation.json`. Every sheet goes in the skin, on top of the
  *   default one (a later sheet wins per clip).
- * - `assets/levels/`: levels (`*.level.json`), the mazes the player can choose in Options.
+ * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
+ *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
  *
- * The files are bundled at build time. In dev builds, when the Studio writes a file ("Send to
- * game", or export on save), Vite runs this module again and the new art and levels show at
+ * The files are bundled at build time. In dev builds, when LDtk saves or the Studio writes a file
+ * ("Send to game", or export on save), Vite runs this module again and the new art and levels show at
  * once, without reloading the game.
  */
 import { type AnimationAsset, type SpriteSheetAsset } from "../assets/contracts";
@@ -17,6 +18,12 @@ import { levelLibrary } from "./levelLibrary";
 
 const levelFiles = import.meta.glob("/assets/levels/*.level.json", {
   eager: true,
+  import: "default",
+});
+/** As text: Vite only parses `.json`. */
+const ldtkFiles = import.meta.glob<string>("/assets/levels/*.ldtk", {
+  eager: true,
+  query: "?raw",
   import: "default",
 });
 const spriteFiles = import.meta.glob("/assets/sprites/*.json", { eager: true, import: "default" });
@@ -32,7 +39,7 @@ const previous: string[] =
 
 /** Reads the folders: the levels now, the sprites as their images load. Returns the problems. */
 async function loadAssetFolders(): Promise<string[]> {
-  levelLibrary.setFiles(levelFiles);
+  levelLibrary.setFiles({ ...levelFiles, ...ldtkFiles });
 
   const problems: string[] = [];
   const ids: string[] = [];

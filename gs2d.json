@@ -4,7 +4,7 @@
   "contracts": {
     "spritesheet": 1,
     "animation": 1,
-    "level": 1,
+    "level": 2,
     "sound": {
       "version": 1,
       "features": []
@@ -20,6 +20,7 @@
     "sound": "src/audio/sounds"
   },
   "workFiles": "art",
+  "devServer": "http://localhost:3000",
   "requires": {
     "animation": {
       "clips": [

@@ -13,6 +13,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                             |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                         |
 | `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                     |
+| `gs2dOpenFiles.ts`                         | A dev-server plugin (copied from the Studio) that opens `.ldtk` and `.aseprite` files for the Studio's hub                                |
 | `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                 |
 | `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                      |
 | `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                             |
@@ -94,6 +95,7 @@ The files in `scripts/`:
 
 | File                      | Owns                                                                                                          |
 | :------------------------ | :------------------------------------------------------------------------------------------------------------ |
+| `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                   |
 | `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`       |
 | `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                  |
 | `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |

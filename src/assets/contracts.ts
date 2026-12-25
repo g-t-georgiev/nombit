@@ -34,15 +34,16 @@ export interface ValidationResult {
   errors: string[];
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-const isInt = (v: unknown, min = 0): v is number => Number.isInteger(v) && (v as number) >= min;
+export const isInt = (v: unknown, min = 0): v is number =>
+  Number.isInteger(v) && (v as number) >= min;
 
 const isFinitePositive = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v > 0;
 
-const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+export const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 
 function checkBase(raw: Record<string, unknown>, kind: string, errors: string[]): void {
   if (raw.version !== 1) errors.push("version must be 1.");

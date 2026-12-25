@@ -1,3 +1,4 @@
+import { levelsFromLdtk } from "../assets/ldtk";
 import type { MazeData } from "../types";
 import { CLASSIC_LEVEL_ID, mazeFromLevel } from "./levels";
 
@@ -21,9 +22,34 @@ export const BUILT_IN: LevelEntry = {
   maze: null,
 };
 
+/** One level as an entry: its maze, or why it can't be played. */
+function levelEntry(raw: unknown, file: string): LevelEntry {
+  const level = raw as { id?: unknown; name?: unknown };
+  const id = typeof level?.id === "string" ? level.id : file;
+  const base = typeof level?.name === "string" ? level.name : id;
+  const name = id === CLASSIC_LEVEL_ID ? `${base} (edited copy)` : base;
+  const { maze, errors } = mazeFromLevel(raw);
+  return maze ? { key: `file:${id}`, name, file, maze } : { key: `file:${id}`, name, file, errors };
+}
+
+/** An LDtk project's levels as entries, and one for what couldn't be read of it. */
+function ldtkEntries(text: string, file: string): LevelEntry[] {
+  let read: ReturnType<typeof levelsFromLdtk>;
+  try {
+    read = levelsFromLdtk(JSON.parse(text));
+  } catch (error) {
+    read = { levels: [], errors: [`It isn't valid JSON: ${String(error)}`], skipped: [] };
+  }
+  const entries = read.levels.map((level) => levelEntry(level, file));
+  if (read.errors.length > 0) {
+    entries.push({ key: `file:${file}`, name: file, file, errors: read.errors });
+  }
+  return entries;
+}
+
 /**
  * The mazes there are: the built-in classic maze, and every level in the game's `assets/levels/`
- * folder (written by the Studio's Levels tool; read by game/assetFolders.ts, again whenever a file
+ * folder (LDtk projects, or the Studio's level files; read by game/assetFolders.ts, again whenever a file
  * changes in dev builds). A level that can't be played is listed with its reasons.
  */
 export class LevelLibrary {
@@ -38,20 +64,13 @@ export class LevelLibrary {
     return this.list.find((e) => e.key === key);
   }
 
-  /** The level files (path → parsed JSON), read into entries. */
+  /** The level files (path → parsed JSON, or an LDtk project's text), read into entries. */
   public setFiles(files: Record<string, unknown>): void {
     const entries: LevelEntry[] = Object.entries(files)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([path, raw]) => {
+      .flatMap(([path, raw]) => {
         const file = path.split("/").pop() ?? path;
-        const level = raw as { id?: unknown; name?: unknown };
-        const id = typeof level?.id === "string" ? level.id : file;
-        const base = typeof level?.name === "string" ? level.name : id;
-        const name = id === CLASSIC_LEVEL_ID ? `${base} (edited copy)` : base;
-        const read = mazeFromLevel(raw);
-        return read.maze
-          ? { key: `file:${id}`, name, file, maze: read.maze }
-          : { key: `file:${id}`, name, file, errors: read.errors };
+        return file.endsWith(".ldtk") ? ldtkEntries(raw as string, file) : [levelEntry(raw, file)];
       });
     this.list = [BUILT_IN, ...entries];
     for (const listener of this.listeners) listener();

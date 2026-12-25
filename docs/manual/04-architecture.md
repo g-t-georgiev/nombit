@@ -112,8 +112,12 @@ engine and scenarios change the phase with `enterPhase()`.
 
 ### Levels from the Studio
 
-Mazes made in Game Studio 2D's **Levels** tool are levels in its `level` contract (copied into
-[contracts.ts](../../src/assets/contracts.ts)), read by [levels.ts](../../src/game/levels.ts):
+Mazes are drawn in [LDtk](https://ldtk.io): each level of a `.ldtk` file in `assets/levels/` is
+one, read by [ldtk.ts](../../src/assets/ldtk.ts) (copied from the Studio) into the Studio's
+`level` contract ([contracts.ts](../../src/assets/contracts.ts)), and by
+[levels.ts](../../src/game/levels.ts) into a maze. The Studio's older `.level.json` files are read
+too. In LDtk, the characters and the fruit are on a layer of their own moved right by half a cell,
+so its grid lock lands them on the seam between two tiles. What a level holds:
 
 - 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up) and a
   `collectibles` grid (dot, energizer), read by their values' names; entities `Player` (`dir`),
