@@ -115,7 +115,14 @@ export class LevelLibrary {
     const readable = inFile.some((e) => e.level !== undefined);
     const reasons =
       found?.errors ?? ofFile.filter((e) => !readable || e.startsWith(`Level "${level}":`));
-    if (reasons.length > 0) throw new Error(`"${level}" can't be played: ${reasons.join(" ")}`);
+    // The reasons alone: the Studio says which level they are about
+    const about = `Level "${level}": `;
+    if (reasons.length > 0) {
+      const alone = reasons
+        .map((r) => (r.startsWith(about) ? r.slice(about.length) : r))
+        .map((r) => r.charAt(0).toUpperCase() + r.slice(1));
+      throw new Error(alone.join(" "));
+    }
     throw new Error(`${file} has no level called "${level}".`);
   }
 

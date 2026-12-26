@@ -201,10 +201,10 @@ describe("A level the Studio asks for (its Play button)", () => {
       "The game has no level file assets/levels/no.ldtk."
     );
     expect(why(text)).toThrow(`${FILE} has no level called "second".`);
-    expect(why("{ nope")).toThrow(/"second" can't be played: It isn't valid JSON/);
+    expect(why("{ nope")).toThrow(/^It isn't valid JSON/);
     // One LDtk's reader refuses, and one the game does
     const unread = project((l) => (l.layerInstances = null));
-    expect(why(unread)).toThrow(/"second" can't be played: Level "second": its layers are in/);
+    expect(why(unread)).toThrow(/^Its layers are in/);
     expect(why(unread, { file: FILE, level: "classic" })).not.toThrow();
     expect(why(unread, { file: FILE, level: "third" })).toThrow(/has no level called "third"/);
     const empty = project((l) => {
@@ -212,7 +212,7 @@ describe("A level the Studio asks for (its Play button)", () => {
         layer.entityInstances = [];
       }
     });
-    expect(why(empty)).toThrow(/"second" can't be played: .*exactly one Player/);
+    expect(why(empty)).toThrow(/^The level needs .*exactly one Player/);
   });
 
   it("a file read again replaces what was loaded, and keeps the others", () => {
