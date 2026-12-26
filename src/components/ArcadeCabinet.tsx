@@ -33,7 +33,8 @@ import { DiagnosticConsole } from "../diagnostics/components/DiagnosticConsole";
 import { type DocsRoute, openDocs, parseDocsHash } from "../docs/route";
 import { DocsErrorBoundary } from "./DocsErrorBoundary";
 import { BUILD_BRANCH } from "../buildInfo";
-import { type LevelLibrary, type MazeProblem, pickMaze } from "../game/levelLibrary";
+import { type LevelLibrary, type MazeProblem, levelRef, pickMaze } from "../game/levelLibrary";
+import { type StudioGame, levelChanged, linkGame } from "../game/studio";
 import { AssetNotices } from "./AssetNotice";
 // The asset folders the Studio writes to (sprites, levels): read now, again when they change
 import { skin } from "../assets/skin";
@@ -396,6 +397,48 @@ export const ArcadeCabinet: React.FC<{
     panels.setShowRestartPanel(false);
     gameOver.setIsGameOver(false);
   };
+
+  // The Studio's link (dev builds): which level is played, and its Play button
+  const studioGame: StudioGame = {
+    currentLevel: () => {
+      const engine = engineRef.current;
+      if (!engine) return null;
+      // In a game, the maze it started on; before one, the maze the next game will play
+      const inGame = runnerRef.current?.cabinet.state === "GAME";
+      const { id, template } = inGame
+        ? engine.mazeInPlay
+        : { id: engine.mazeId, template: engine.mazeTemplate };
+      return template ? levelRef(library.get(id)) : null;
+    },
+    playLevel: async (ref) => {
+      // The file as it is now: LDtk may have saved it just before, ahead of the hot update
+      if (ref.file.endsWith(".ldtk")) {
+        const response = await fetch(`/${ref.file}`, { cache: "no-store" });
+        // For a file that is not there, the dev server answers with the page itself
+        const isPage = response.headers.get("content-type")?.includes("text/html");
+        if (!response.ok || isPage) throw new Error(`The game has no level file ${ref.file}.`);
+        library.setFile(ref.file, await response.text());
+      }
+      const { key } = library.find(ref);
+      if (docsOpenRef.current) closeDocsRef.current();
+      if (runnerRef.current?.viewer.state.active) replays.exitReplay();
+      panels.closeAllPanels();
+      handleSelectMaze(key);
+      handleNewGame();
+    },
+  };
+  const studioGameRef = useRef(studioGame);
+  studioGameRef.current = studioGame;
+  useEffect(
+    () =>
+      linkGame({
+        currentLevel: () => studioGameRef.current.currentLevel(),
+        playLevel: (ref) => studioGameRef.current.playLevel(ref),
+      }),
+    []
+  );
+  const playedLevel = JSON.stringify(studioGame.currentLevel());
+  useEffect(() => levelChanged(), [playedLevel]);
 
   const handleOpenRestartPanel = () => {
     const isOver = gameOver.isGameOver || engineRef.current?.playState === "GAME_OVER";

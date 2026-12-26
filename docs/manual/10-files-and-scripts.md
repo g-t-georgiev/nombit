@@ -14,7 +14,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                     |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                 |
 | `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                             |
-| `gs2dOpenFiles.ts`                         | A dev-server plugin (copied from the Studio) that opens `.ldtk` and `.aseprite` files for the Studio's hub                                                                        |
+| `gs2dStudioLink.ts`                        | A dev-server plugin (copied from the Studio) that passes messages between the Studio and the running game                                                                         |
 | `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings in `art/` into `assets/sprites/` when a `.gs2dpack` beside them asks for it |
 | `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                         |
 | `AGENTS.md`                                | Notes for AI coding agents about the Vite+ toolchain                                                                                                                              |
@@ -97,6 +97,7 @@ The files in `scripts/`:
 | `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                   |
 | `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`       |
 | `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                  |
+| `assets/studioLink.ts`    | The messages between the Studio and the game (copied from the Studio)                                         |
 | `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |
 | `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
 | `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files), clip lookup with variants, `replace` while running |
@@ -219,6 +220,7 @@ The files in `scripts/`:
 | `game/hudAnchors.ts`                           | Where the screen's texts and HUD go: one level entity type each, the arcade's places by default                |
 | `game/drawLayers.ts`                           | What is drawn on which level layer, and the layers in the level's drawOrder                                    |
 | `game/levelLibrary.ts`                         | The mazes to choose, the game's own first (`maze.ldtk`), and what is played when one can't be                  |
+| `game/studio.ts`                               | The game's end of the Studio's link: the level played, and its Play button                                     |
 | `game/assetFolders.ts`                         | Reads `assets/sprites/` and `assets/levels/` at start-up, again when the Studio writes in dev                  |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
 | `game/presets.ts`                              | The Arcade and Modern rules presets                                                                            |

@@ -207,6 +207,12 @@ for the game's own, the built-in maze in development and nothing in a production
 [AssetNotice.tsx](../../src/components/AssetNotice.tsx) shows the problem over the page and writes it
 to the console; in dev builds it goes once the file is saved fixed.
 
+**Playing from the Studio** (dev builds): the Studio's hub shows which level the open game plays,
+and its Play button starts a level of an `.ldtk` file from the beginning. The messages pass
+through the game's dev server (`gs2dStudioLink.ts`, which answers only pages on this computer) to
+[studio.ts](../../src/game/studio.ts). Play reads the file again first, so it plays what LDtk
+saved a moment ago, and a level that can't be played sends its reasons back.
+
 A replay made on a maze unlike the built-in one carries it (its `maze` field), so it plays back the same anywhere, and practice
 patterns and the death heatmap are kept per maze. `vp run level:export` writes the built-in maze
 as a level file to start from.

@@ -5,7 +5,8 @@ import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { getMazeData, isBuiltInMaze } from "../../src/game/mazes";
 import { LEVEL_REQUIREMENTS, levelFromMaze, mazeFromLevel } from "../../src/game/levels";
-import { LevelLibrary, pickMaze } from "../../src/game/levelLibrary";
+import { LevelLibrary, levelRef, pickMaze } from "../../src/game/levelLibrary";
+import { GAME_TITLE } from "../../src/brand";
 import { playReplay } from "../../src/game/replay";
 import { REQUIRED_CLIPS } from "../../src/assets/skin";
 import type { MazeData } from "../../src/types";
@@ -159,6 +160,72 @@ describe("LDtk projects", () => {
     const { id, maze, problem } = pickMaze(library, "file:broken", false);
     expect([id, maze]).toEqual(["classic", library.get("classic")!.maze]);
     expect(problem).toMatchObject({ name: "Broken", instead: "default" });
+  });
+});
+
+describe("A level the Studio asks for (its Play button)", () => {
+  const FILE = "assets/levels/maze.ldtk";
+  const text = readFileSync("tests/fixtures/maze.ldtk", "utf8");
+  type Project = { levels: Array<{ identifier: string; layerInstances: unknown }> };
+  /** The fixture with a second level, changed by `edit`. */
+  const project = (edit: (second: Project["levels"][number]) => void = () => {}) => {
+    const json = JSON.parse(text) as Project;
+    const second = structuredClone(json.levels[0]);
+    second.identifier = "second";
+    edit(second);
+    json.levels.push(second);
+    return JSON.stringify(json);
+  };
+  const libraryOf = (file: string) => {
+    const library = new LevelLibrary();
+    library.setFiles({ [`/${FILE}`]: file });
+    return library;
+  };
+
+  it("is found by its file and its name in LDtk, the game's own maze too", () => {
+    const library = libraryOf(project());
+    const own = library.find({ file: FILE, level: "classic" });
+    expect(own.key).toBe("classic");
+    expect(levelRef(own)).toEqual({ file: FILE, level: "classic" });
+    const second = library.find({ file: FILE, level: "second" });
+    expect(second.key).toBe("file:second");
+    expect(second.maze.tiles).toEqual(getMazeData().tiles);
+  });
+
+  it("says why it can't be played: no such file or level, or what is wrong with it", () => {
+    const why = (file: string, ref = { file: FILE, level: "second" }) => {
+      const library = libraryOf(file);
+      return () => library.find(ref);
+    };
+    expect(why(text, { file: "assets/levels/no.ldtk", level: "x" })).toThrow(
+      "The game has no level file assets/levels/no.ldtk."
+    );
+    expect(why(text)).toThrow(`${FILE} has no level called "second".`);
+    expect(why("{ nope")).toThrow(/"second" can't be played: It isn't valid JSON/);
+    // One LDtk's reader refuses, and one the game does
+    const unread = project((l) => (l.layerInstances = null));
+    expect(why(unread)).toThrow(/"second" can't be played: Level "second": its layers are in/);
+    expect(why(unread, { file: FILE, level: "classic" })).not.toThrow();
+    expect(why(unread, { file: FILE, level: "third" })).toThrow(/has no level called "third"/);
+    const empty = project((l) => {
+      for (const layer of l.layerInstances as Array<{ entityInstances: unknown[] }>) {
+        layer.entityInstances = [];
+      }
+    });
+    expect(why(empty)).toThrow(/"second" can't be played: .*exactly one Player/);
+  });
+
+  it("a file read again replaces what was loaded, and keeps the others", () => {
+    const library = libraryOf(text);
+    library.setFile("assets/levels/more.ldtk", project());
+    library.setFile(FILE, project());
+    expect(library.find({ file: FILE, level: "second" }).maze).toBeDefined();
+    expect(library.find({ file: "assets/levels/more.ldtk", level: "second" }).maze).toBeDefined();
+  });
+
+  it("the game has the same name on the link as in gs2d.json", () => {
+    const { game } = JSON.parse(readFileSync("gs2d.json", "utf8")) as { game: string };
+    expect(GAME_TITLE).toBe(game);
   });
 });
 
