@@ -53,9 +53,9 @@ export type StudioRequest =
   /** Files of the game's asset folders that were written or removed, from the game's folder. */
   | { type: "assets"; id: string; paths: string[] };
 
-/** The part of `import.meta.hot` this uses. */
+/** The part of `import.meta.hot` this uses (Vite's own type fits it). */
 export interface HotChannel {
-  on(event: string, listener: (data: never) => void): void;
+  on(event: "gs2d:studio", listener: (request: StudioRequest) => void): void;
   send(event: string, data?: unknown): void;
 }
 

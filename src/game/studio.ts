@@ -7,7 +7,7 @@
  * mounts again (React, hot updates) never listens twice, and Vite drops this module's listeners
  * when the module itself is replaced.
  */
-import { type HotChannel, type LevelRef, connectStudio } from "../assets/studioLink";
+import { type LevelRef, connectStudio } from "../assets/studioLink";
 import { GAME_TITLE } from "../brand";
 
 /** What the page does for the Studio. */
@@ -20,8 +20,7 @@ export interface StudioGame {
 
 let game: StudioGame | null = null;
 
-// Vite types a listener by its event; the link types its own
-const link = connectStudio(import.meta.hot as HotChannel | undefined, {
+const link = connectStudio(import.meta.hot, {
   name: GAME_TITLE,
   currentLevel: () => game?.currentLevel() ?? null,
   playLevel: async (level) => {
