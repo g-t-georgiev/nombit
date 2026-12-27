@@ -109,11 +109,11 @@ The files in `scripts/`:
 
 ### audio/
 
-| File                   | Owns                                                                          |
-| :--------------------- | :---------------------------------------------------------------------------- |
-| `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers |
-| `audio/gameSounds.ts`  | Registry loading the 18 `.sound.json` assets: sounds, tunes and siren stages  |
-| `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects |
+| File                   | Owns                                                                                             |
+| :--------------------- | :----------------------------------------------------------------------------------------------- |
+| `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers                    |
+| `audio/gameSounds.ts`  | Registry loading the 18 `.sound.json` assets (sounds, tunes and siren stages) and the sound sets |
+| `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects                    |
 
 ### components/
 

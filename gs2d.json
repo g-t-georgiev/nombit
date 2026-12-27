@@ -17,7 +17,10 @@
     },
     "animation": "assets/sprites",
     "level": "assets/levels",
-    "sound": "src/audio/sounds"
+    "sound": {
+      "dir": "src/audio/sounds",
+      "sets": "src/audio/sets"
+    }
   },
   "workFiles": "art",
   "devServer": "http://localhost:3000",

@@ -213,7 +213,7 @@ through the game's dev server (`gs2dStudioLink.ts`, which answers only pages on 
 [studio.ts](../../src/game/studio.ts). Play reads the file again first, so it plays what LDtk
 saved a moment ago, and a level that can't be played sends its reasons back.
 
-**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/` is saved, by the Studio
+**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a sound set's, is saved, by the Studio
 or any editor, the running game takes the new sound without a reload and plays it once, a loop for
 two seconds; the siren or intermission tune playing at that moment just changes. A file that can't
 be used leaves the old sound, and the reason goes to the console and to the Studio. A browser plays
@@ -437,6 +437,15 @@ An intermission's tune is a `.sound.json` as long as its scene, listed under `in
 [gameSounds.ts](../../src/audio/gameSounds.ts) by the intermission's number. The runner gives the
 sound engine the scene's place and speed on every frame (`updateIntermissionTune`), so the tune
 stops with a pause, goes on from where the scene is, and is put back in step after a rewind.
+
+**Sound sets**: another version of the game's sounds, to switch to while the game runs. Each folder
+in `src/audio/sets/` is one, named after the folder, and holds only the sounds that are different in
+it, in files named as the game's own: `src/audio/sets/<set>/coin.sound.json` replaces the coin.
+`soundEngine.setSoundSet(name)` chooses one, and `null` the game's own sounds (the default);
+`soundSets()` lists them. The siren and an intermission's tune change over at once. A file for a
+sound the game doesn't have, or of the wrong kind, is reported on the console and left out. A set
+changes only what is heard, never the simulation or a replay. `gs2d.json` names the folder for the
+Studio, which writes the sets. The game ships none yet, and has no setting for them.
 
 ### The UI
 
