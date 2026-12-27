@@ -38,7 +38,6 @@ import { type StudioGame, levelChanged, linkGame } from "../game/studio";
 import { AssetNotices } from "./AssetNotice";
 // The asset folders the Studio writes to (sprites, levels): read now, again when they change
 import { skin } from "../assets/skin";
-import { keepArcadeFont } from "../utils/fontLoader";
 
 // The manual is loaded when it is first opened: the game's bundle doesn't carry it
 const loadDocsPage = () => lazy(() => import("./DocsPage"));
@@ -259,10 +258,6 @@ export const ArcadeCabinet: React.FC<{
     // Gamepads are polled before every tick
     runner.onPreUpdate = () => input.poll();
 
-    // Load the canvas pixel font now (canvas text alone does not trigger @font-face loading),
-    // and again if that request fails: else every canvas text stays in a thin fallback font
-    const stopFontRetries = keepArcadeFont();
-
     // The page opens on the attract loop, as the machine does (a replay link opens the viewer
     // instead). The engine made a game when it was created: drop its start (and its tune).
     if (!replayCodeFromHash(location.hash)) {
@@ -299,7 +294,6 @@ export const ArcadeCabinet: React.FC<{
     const stopSkinWatch = skin.onChange(() => runner.renderer?.render(engine));
 
     return () => {
-      stopFontRetries();
       runner.stop();
       canvasResize.disconnect();
       window.removeEventListener("resize", fitCanvas);

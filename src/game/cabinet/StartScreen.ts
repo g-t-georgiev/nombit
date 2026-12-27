@@ -1,6 +1,7 @@
 import { GAME_TITLE_CAPS } from "../../brand";
 import type GameEngine from "../GameEngine";
-import { CANVAS_WIDTH, EXTRA_LIFE_SCORE, RENDER_TILE_SIZE as T, arcadeFont } from "../constants";
+import { CANVAS_WIDTH, EXTRA_LIFE_SCORE, RENDER_TILE_SIZE as T } from "../constants";
+import { drawText } from "../render/text";
 import { AttractScreen } from "./AttractScreen";
 
 /**
@@ -28,19 +29,13 @@ export class StartScreen extends AttractScreen {
     hint: string | null
   ): void {
     const line = (text: string, row: number, color: string) => {
-      ctx.fillStyle = color;
-      ctx.fillText(text, CANVAS_WIDTH / 2, row * T);
+      drawText(ctx, text, CANVAS_WIDTH / 2, row * T, color, { align: "center" });
     };
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = arcadeFont(16);
     line("PUSH START BUTTON", 16, "#ffb852");
     line(this.credits() >= 2 ? "1 OR 2 PLAYERS" : "1 PLAYER ONLY", 20, "#00ffff");
     line(`BONUS PLAYER FOR ${EXTRA_LIFE_SCORE} PTS`, 24, "#ffb8ae");
     line(GAME_TITLE_CAPS, 28, "#ffb8ff");
     // The hint blinks: about half a second on, half off
     if (hint && Math.floor(frame / 30) % 2 === 0) line(hint, 31, "#ffffff");
-    ctx.restore();
   }
 }
