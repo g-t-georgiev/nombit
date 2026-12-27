@@ -35,10 +35,8 @@ export const CLIP = {
   enemyMove: (type: EnemyType, dir: Direction) => `enemy.${type}.move.${dirName(dir)}`,
   /** Blue. Variant "colorblind". */
   enemyFrightened: "enemy.frightened",
-  /** The white half of the end-of-fright warning. Variant "colorblind". */
+  /** The white half of the end-of-fright warning (all of it with reduced flashing). Variant "colorblind". */
   enemyFrightenedFlash: "enemy.frightened.flash",
-  /** The last stretch of fright with reduced flashing (no strobing). Variant "colorblind". */
-  enemyFrightenedEnding: "enemy.frightened.ending",
   /** An eaten enemy's eyes going home. */
   enemyEyes: (dir: Direction) => `enemy.eyes.${dirName(dir)}`,
   /** The bonus fruit, in the maze and in the HUD's fruit row. */
@@ -114,8 +112,7 @@ const DIRECTIONS: Direction[] = ["LEFT", "RIGHT", "UP", "DOWN"];
 
 /**
  * The clips a complete skin has (the Studio can check an export against this list). Optional
- * ones are left out: `nibble.giant.*`, `score.*`, the `.colorblind` variants and
- * `enemy.frightened.ending`, which fall back to something drawn already.
+ * ones are left out: `nibble.giant.*`, `score.*` and the `.colorblind` variants, which fall back to something drawn already.
  */
 export const REQUIRED_CLIPS: readonly string[] = [
   ...DIRECTIONS.map(CLIP.nibbleMove),

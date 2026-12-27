@@ -145,7 +145,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           reducedFlash,
           onToggleReducedFlash,
           "Reduce flashing",
-          "No strobing: the maze stays a steady pale color when a level is cleared, energizers stop blinking, and frightened enemies get a steady white outline instead of blinking near the end."
+          "No strobing: the maze stays a steady pale color when a level is cleared, energizers stop blinking, and frightened enemies turn a steady white near the end instead of blinking."
         )}
         {toggle(
           colorblindPalette,

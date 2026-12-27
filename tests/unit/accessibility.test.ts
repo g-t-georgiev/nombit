@@ -38,7 +38,7 @@ describe("Display options (Phase 5)", () => {
     expect(steady.size).toBe(1);
   });
 
-  it("knows when frightened is in its last stretch (for the steady outline)", () => {
+  it("knows when frightened is in its last stretch (for the steady white)", () => {
     const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ phase: "PLAYING", frightened: true });
     const e = agent.engine;

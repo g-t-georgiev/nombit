@@ -307,17 +307,28 @@ fruit, the attract screens' and the intermission's actors) and the dots and ener
 from **clips**: named animations over the sprites of a sprite sheet. So are the maze's walls and
 door.
 
-- **The art is Aseprite drawings** in `art/`, a folder for each packed sheet. The actors are in
-  `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
-  `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
-  `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
+- **The art is Aseprite drawings** in `art/`, a folder for each packed sheet:
+
+  | Folder     | What is in it                                                                       |
+  | :--------- | :---------------------------------------------------------------------------------- |
+  | `nibble/`  | `nibble` (moves, death, spare life), `nibble-giant` (intermission), `nibble-crash`* |
+  | `enemies/` | `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`                   |
+  | `items/`   | `bonus-items` (the fruit), `pellets`                                                |
+  | `points/`  | `points`: 10 to 5000, cyan for an enemy, pink for the rest                          |
+  | `scenes/`  | `vex-torn`_, `vex-bare`_, `snag`*: for a second and a third intermission            |
+  | `font/`    | The letters, in two sizes                                                           |
+  | `maze/`    | The walls and the door                                                              |
+
+  \* Drawn, but not used by the game yet; nor are `enemy.eyes.ahead`, `score.10` and `score.50`.
+
+- **Sizes:** an actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
   middle 14 × 14 of their drawing.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     Aseprite's frame durations only matter for its own preview.
   - **Saving a drawing** while the dev server runs packs its folder (the `.gs2dpack` file in it,
-    read by `gs2dPack.js`) into `assets/sprites/` (`sprites.png` and `sprites.sheet.json`), and the
+    read by `gs2dPack.js`) into `assets/sprites/` (`nibble.png` and `nibble.sheet.json`), and the
     open game shows it without a reload. The packed sheets are committed with the drawings, as builds
     don't pack; a test fails when it is older than they are.
   - A drawing that is missing isn't replaced by anything: a notice over the page, in development
@@ -365,7 +376,7 @@ door.
 - **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `nibble.move.left`,
   `nibble.death`, `enemy.VEX.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
   `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and optional ones (`nibble.giant.move.right`,
-  `score.200`, `enemy.frightened.ending`), each with a fallback.
+  `score.200`), each with a fallback.
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
   (the enemies' drawings have them), then the plain clip. The pellets have the color they are drawn
   in: a level's `dotColor` no longer changes them.

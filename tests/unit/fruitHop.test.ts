@@ -26,7 +26,7 @@ describe("The fruit's move (our own touch, drawn only)", () => {
 
   it("the game's art draws it as a hop: up 1, 2 and 1 pixels", () => {
     const sheet = JSON.parse(
-      readFileSync("assets/sprites/sprites.sheet.json", "utf8")
+      readFileSync("assets/sprites/items.sheet.json", "utf8")
     ) as SpriteSheetAsset;
     const { sprites } = clipsFromSpriteNames(Object.keys(sheet.frames)).get(CLIP.fruit("Cherry"))!;
     const tops = sprites.map((s) => sheet.frames[s].source!.y);

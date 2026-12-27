@@ -1,6 +1,6 @@
 import type GameEngine from "./GameEngine";
 import type { SimEvent } from "./simEvents";
-import { drawText } from "./render/text";
+import { drawPoints } from "./render/actors";
 
 /**
  * The floating points shown when the fruit is eaten (plan P2: they used to live in the game state,
@@ -8,12 +8,11 @@ import { drawText } from "./render/text";
  * An enemy's points are drawn by the renderer from the eat pause itself (`sequencer.state`).
  */
 interface Popup {
-  text: string;
+  points: number;
   x: number;
   y: number;
   /** Frames left. */
   life: number;
-  color: string;
 }
 
 const LIFE_FRAMES = 50;
@@ -27,11 +26,10 @@ export class ScorePopups {
     for (const event of events) {
       if (event.type === "FRUIT_EATEN") {
         this.popups.push({
-          text: `${event.points}`,
+          points: event.points,
           x: event.x,
           y: event.y,
           life: LIFE_FRAMES,
-          color: "#ffcc00",
         });
       }
       const respawnOrLevel = event.type === "PLAY_STATE_CHANGED" && event.playState === "READY";
@@ -59,10 +57,8 @@ export class ScorePopups {
 
   public render(ctx: CanvasRenderingContext2D, px: (v: number) => number): void {
     for (const popup of this.popups) {
-      drawText(ctx, popup.text, px(popup.x), px(popup.y), popup.color, {
-        align: "center",
-        size: "small",
-      });
+      // On whole level pixels, as everything on the board
+      drawPoints(ctx, popup.points, px(Math.round(popup.x)), px(Math.round(popup.y)));
     }
   }
 }

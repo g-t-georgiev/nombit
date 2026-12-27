@@ -15,7 +15,7 @@ import {
 } from "../../src/assets/contracts";
 import { isTexturePackerJson, sheetFromTexturePacker } from "../../src/assets/texturePacker";
 import { frameFor } from "../../src/game/render/skinDraw";
-import { ENEMY_BODY_FRAMES } from "../../src/game/constants";
+import { ENEMY_BODY_FRAMES, FRUIT_CATALOG } from "../../src/game/constants";
 
 const IMAGE = {} as CanvasImageSource;
 
@@ -361,13 +361,21 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
       expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
     }
     expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
-    // Closed, half and wide open; two body drawings; both palettes; reduced flashing's look
+    // Closed, half and wide open; two body drawings; both palettes; the points
     expect(clips.get(CLIP.nibbleMove("UP"))!.length).toBe(3);
     expect(clips.get(CLIP.nibbleGiant("RIGHT"))!.length).toBe(3);
     expect(clips.get(CLIP.enemyMove("VEX", "LEFT"))!.length).toBe(2);
     expect(clips.has(`${CLIP.enemyMove("VEX", "LEFT")}.colorblind`)).toBe(true);
     expect(clips.has(`${CLIP.enemyFrightened}.colorblind`)).toBe(true);
-    expect(clips.has(CLIP.enemyFrightenedEnding)).toBe(true);
+    for (const points of [
+      200,
+      400,
+      800,
+      1600,
+      ...Object.values(FRUIT_CATALOG).map((f) => f.points),
+    ]) {
+      expect(clips.has(CLIP.score(points)), `${points}`).toBe(true);
+    }
   });
 
   it("is packed from the drawings as they are now (else: run the dev server, which packs them)", async () => {

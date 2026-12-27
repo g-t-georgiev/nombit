@@ -154,7 +154,7 @@ the next frame and starts a new recording, so rewind and clips never mix two set
 **⚙️ Options → Display:**
 
 - **Reduce flashing.** No strobing: the maze stays a steady pale color on a level clear,
-  energizers stop blinking, and frightened enemies get a steady white outline instead of blinking
+  energizers stop blinking, and frightened enemies turn a steady white instead of blinking
   when their time runs out.
 - **Colorblind-safe colors.** Enemy colors that stay apart with red-green or blue-yellow color
   blindness, and a darker frightened blue.

@@ -80,15 +80,10 @@ export function renderEnemies(
       return;
     }
     if (g.mode === "FRIGHTENED") {
-      // Blue, flashing white near the end; with reduced flashing it stays blue and gets a
-      // steady outline for the last stretch instead (blue alone when a skin hasn't one)
-      if (flashWhite) drawClip(ctx, CLIP.enemyFrightenedFlash, time, x, y, { variant });
-      else if (
-        !steadyEnding ||
-        !drawClip(ctx, CLIP.enemyFrightenedEnding, time, x, y, { variant })
-      ) {
-        drawClip(ctx, CLIP.enemyFrightened, time, x, y, { variant });
-      }
+      // Blue, flashing white near the end; with reduced flashing it turns white for the last
+      // stretch instead, and stays so
+      const clip = flashWhite || steadyEnding ? CLIP.enemyFrightenedFlash : CLIP.enemyFrightened;
+      drawClip(ctx, clip, time, x, y, { variant });
       return;
     }
     drawClip(ctx, CLIP.enemyMove(type, g.dir), time, x, y, { variant });
