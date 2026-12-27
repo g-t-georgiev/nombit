@@ -1,7 +1,7 @@
 import { GAME_TITLE, GAME_TITLE_CAPS } from "../brand";
 import type { Direction } from "../types";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import soundEngine from "../audio/SoundEngine";
+import soundEngine, { soundSets } from "../audio/SoundEngine";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../game/constants";
 import GameEvents from "../core/EventBus";
 import GameEngine from "../game/GameEngine";
@@ -23,6 +23,7 @@ import {
   PREF_COIN_MODE,
   PREF_MAZE,
   PREF_RELEASE,
+  PREF_SOUND_SET,
   loadPreference,
   savePreference,
 } from "../utils/preferences";
@@ -90,6 +91,8 @@ export const ArcadeCabinet: React.FC<{
   const [rulesPreset, setRulesPreset] = useState<RulesPreset>(
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
+  const [soundSet, setSoundSet] = useState(() => loadPreference<string>(PREF_SOUND_SET));
+  useEffect(() => soundEngine.setSoundSet(soundSet), [soundSet]);
   const [showDpad, setShowDpad] = useState(false);
   // The column's height besides the screen (the HUD, the replay bar), measured: the screen gets
   // what is left of the window's height
@@ -348,6 +351,11 @@ export const ArcadeCabinet: React.FC<{
     if (!e) return;
     setSetting(e, "soundEnabled", !e.settings.soundEnabled);
     soundEngine.setEnabled(e.settings.soundEnabled);
+  };
+
+  const handleSelectSoundSet = (name: string | null) => {
+    setSoundSet(name);
+    savePreference(PREF_SOUND_SET, name);
   };
 
   const handleToggleCrt = () => {
@@ -616,6 +624,9 @@ export const ArcadeCabinet: React.FC<{
           mazes={mazes}
           mazeKey={mazeKey}
           onSelectMaze={handleSelectMaze}
+          soundSets={soundSets()}
+          soundSet={soundSet}
+          onSelectSoundSet={handleSelectSoundSet}
           rulesPreset={rulesPreset}
           onSelectPreset={handleSelectPreset}
           releaseClears={releaseClears}

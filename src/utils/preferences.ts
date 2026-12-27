@@ -11,6 +11,8 @@ export const PREF_COLORBLIND = "game.colorblindPalette";
 export const PREF_COIN_MODE = "game.coinMode";
 /** The maze chosen in Options ("classic", the game's own, or "file:<level id>"). */
 export const PREF_MAZE = "game.maze";
+/** The sound set chosen in Options (its name), or null for the game's own sounds. */
+export const PREF_SOUND_SET = "game.soundSet";
 
 export function loadPreference<T>(key: string): T | null {
   try {

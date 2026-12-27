@@ -1,6 +1,6 @@
 import { GAME_START_FRAMES } from "../game/RoundSequencer";
 import { SIM_FPS } from "../game/constants";
-import { GAME_SOUNDS, onSoundSaved } from "./gameSounds";
+import { GAME_SOUNDS, onSoundSaved, soundInSet } from "./gameSounds";
 import {
   BUILTIN_WAVES,
   SoundAssetModel,
@@ -16,7 +16,7 @@ import {
   type WaveTable,
 } from "./SoundAsset";
 
-export { GAME_SOUNDS } from "./gameSounds";
+export { GAME_SOUNDS, soundSets } from "./gameSounds";
 export {
   BUILTIN_WAVES,
   DEFAULT_FPS_BASES,
@@ -95,6 +95,8 @@ export class SoundEngine {
   private volume: number = 0.5;
   private waves = new Map<string, PeriodicWave>();
   private customWaveTables = new Map<string, WaveTable>();
+  /** The sound set chosen, or null for the game's own sounds. */
+  private chosenSet: string | null = null;
 
   // Active siren status tracked alongside the `"siren"` playback tag
   private sirenType: SirenKind = "NONE";
@@ -144,19 +146,18 @@ export class SoundEngine {
     this.waves.delete(name);
   }
 
-  /** Registers multiple custom wavetables from a `SoundAsset.customWaves` map. */
-  public registerWaves(tables?: Record<string, WaveTable>): void {
-    if (!tables) return;
-    for (const [name, table] of Object.entries(tables)) {
-      this.registerWave(name, table);
-    }
-  }
-
-  /** The PeriodicWave for a 32-step table (its Fourier series, first 16 harmonics). */
-  private wave(name: WaveRef): PeriodicWave {
-    const cached = this.waves.get(name);
+  /**
+   * The PeriodicWave for a 32-step table (its Fourier series, first 16 harmonics). A sound's own
+   * tables (`customWaves`) come first, and are only its own: another sound's wave of the same
+   * name stays what it is.
+   */
+  private wave(name: WaveRef, own?: Record<string, WaveTable>): PeriodicWave {
+    const ownTable = own && Object.hasOwn(own, name) ? own[name] : undefined;
+    const key = ownTable ? `own:${ownTable.join()}` : name;
+    const cached = this.waves.get(key);
     if (cached) return cached;
     const table: WaveTable =
+      ownTable ??
       this.customWaveTables.get(name) ??
       (name in WAVES ? WAVES[name as WaveName] : undefined) ??
       WAVES.soft;
@@ -178,12 +179,12 @@ export class SoundEngine {
       }
     }
     const periodic = this.ctx!.createPeriodicWave(real, imag);
-    this.waves.set(name, periodic);
+    this.waves.set(key, periodic);
     return periodic;
   }
 
   private scheduleToneNodes(
-    wave: WaveRef,
+    wave: PeriodicWave,
     sweep: Sweep,
     level: number,
     delay = 0,
@@ -195,7 +196,7 @@ export class SoundEngine {
     const rel = Math.max(0, Math.min(releaseSec, Math.max(0, end - t0)));
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.setPeriodicWave(this.wave(wave));
+    osc.setPeriodicWave(wave);
     osc.frequency.setValueAtTime(sweep[0][1], t0);
     for (const [at, hz] of sweep.slice(1)) osc.frequency.linearRampToValueAtTime(hz, t0 + at);
     gain.gain.setValueAtTime(level, t0);
@@ -240,6 +241,42 @@ export class SoundEngine {
     return this.volume;
   }
 
+  /** The sound set chosen, or null for the game's own sounds. */
+  public getSoundSet(): string | null {
+    return this.chosenSet;
+  }
+
+  /**
+   * Chooses a sound set by its name (`soundSets`), or the game's own sounds (null). What a set
+   * lacks, or a set there isn't, is the game's own. The siren and the intermission's tune change
+   * over at once if theirs is another now; a short sound already playing plays out.
+   */
+  public setSoundSet(name: string | null): void {
+    const { sirenType: siren, sirenStageNow: stage, tune } = this;
+    const sirenWas = siren === "NONE" ? null : this.sirenAsset(siren, stage);
+    const tuneWas = tune && this.tuneAsset(tune.number);
+    this.chosenSet = name;
+    if (siren !== "NONE" && this.sirenAsset(siren, stage) !== sirenWas) this.restartSiren();
+    // The scene's next frame starts its tune again, at its place
+    if (tune && this.tuneAsset(tune.number) !== tuneWas) this.stopIntermissionTune();
+  }
+
+  /** What is heard for one of the game's sounds: the chosen set's, if it has it. */
+  private heard<T extends SoundAsset>(own: T): T {
+    return soundInSet(own, this.chosenSet);
+  }
+
+  private tuneAsset(number: number): SoundAsset | undefined {
+    const own = GAME_SOUNDS.intermissions[number];
+    return own && this.heard(own);
+  }
+
+  private restartSiren(): void {
+    const { sirenType: siren, sirenStageNow: stage } = this;
+    this.stopSiren();
+    this.updateSiren(siren, stage);
+  }
+
   /** Which siren is playing (for the agent driver and debugging). */
   public get sirenStatus(): { kind: SirenKind; stage: number } {
     return { kind: this.sirenType, stage: this.sirenStageNow };
@@ -253,7 +290,7 @@ export class SoundEngine {
     this.stopAudioData("intro");
     if (!this.ready()) return Promise.resolve();
     const length = GAME_START_FRAMES / SIM_FPS - 0.15;
-    return this.playAudioData(GAME_SOUNDS.intro, {
+    return this.playAudioData(this.heard(GAME_SOUNDS.intro), {
       tag: "intro",
       targetDurationSec: length,
     }).finished;
@@ -266,7 +303,7 @@ export class SoundEngine {
    * rewind, another game speed).
    */
   public updateIntermissionTune(number: number, atSec: number, rate = 1): void {
-    const asset = GAME_SOUNDS.intermissions[number];
+    const asset = this.tuneAsset(number);
     if (!asset || !this.ready()) return;
     const now = this.ctx!.currentTime;
     const { tune } = this;
@@ -299,7 +336,7 @@ export class SoundEngine {
     if (now - this.lastWakaTime < 0.06) return; // turbo: don't pile up
     this.lastWakaTime = now;
     this.wakaFlip = !this.wakaFlip;
-    this.playAudioData(this.wakaFlip ? GAME_SOUNDS.wakaWa : GAME_SOUNDS.wakaKa, {
+    this.playAudioData(this.heard(this.wakaFlip ? GAME_SOUNDS.wakaWa : GAME_SOUNDS.wakaKa), {
       tag: "waka",
       replaceTag: false,
     });
@@ -307,29 +344,29 @@ export class SoundEngine {
 
   /** Eating an enemy: rising sweep loaded from `eat-enemy.sound.json`. */
   public playEatEnemy() {
-    this.playAudioData(GAME_SOUNDS.eatEnemy, { tag: "eat-enemy", replaceTag: false });
+    this.playAudioData(this.heard(GAME_SOUNDS.eatEnemy), { tag: "eat-enemy", replaceTag: false });
   }
 
   /** Eating the fruit: dip and rise loaded from `eat-fruit.sound.json`. */
   public playEatFruit() {
-    this.playAudioData(GAME_SOUNDS.eatFruit, { tag: "eat-fruit", replaceTag: false });
+    this.playAudioData(this.heard(GAME_SOUNDS.eatFruit), { tag: "eat-fruit", replaceTag: false });
   }
 
   /** The death sound: stops the siren and plays `death.sound.json` (wobble + rising chirps). */
   public playDeath(): Promise<void> {
     this.stopSiren();
     if (!this.ready()) return Promise.resolve();
-    return this.playAudioData(GAME_SOUNDS.death, { tag: "death" }).finished;
+    return this.playAudioData(this.heard(GAME_SOUNDS.death), { tag: "death" }).finished;
   }
 
   /** Coin insert sound loaded from `coin.sound.json`. */
   public playCoin() {
-    this.playAudioData(GAME_SOUNDS.coin, { tag: "coin", replaceTag: false });
+    this.playAudioData(this.heard(GAME_SOUNDS.coin), { tag: "coin", replaceTag: false });
   }
 
   /** Extra life dual-voice fanfare loaded from `extra-life.sound.json`. */
   public playExtraLife() {
-    this.playAudioData(GAME_SOUNDS.extraLife, { tag: "extra-life" });
+    this.playAudioData(this.heard(GAME_SOUNDS.extraLife), { tag: "extra-life" });
   }
 
   /**
@@ -351,11 +388,10 @@ export class SoundEngine {
   }
 
   private sirenAsset(mode: Exclude<SirenKind, "NONE">, stage: number): SoundAsset {
-    if (mode === "FRIGHTENED") return GAME_SOUNDS.sirenFrightened;
-    if (mode === "EYES") return GAME_SOUNDS.sirenEyes;
-    return GAME_SOUNDS.sirenNormal[
-      Math.max(0, Math.min(GAME_SOUNDS.sirenNormal.length - 1, stage))
-    ];
+    if (mode === "FRIGHTENED") return this.heard(GAME_SOUNDS.sirenFrightened);
+    if (mode === "EYES") return this.heard(GAME_SOUNDS.sirenEyes);
+    const { sirenNormal } = GAME_SOUNDS;
+    return this.heard(sirenNormal[Math.max(0, Math.min(sirenNormal.length - 1, stage))]);
   }
 
   public stopSiren() {
@@ -371,11 +407,10 @@ export class SoundEngine {
   public playSaved(sound: SoundAsset): void {
     const { sirenType: siren, sirenStageNow: stage, tune } = this;
     if (siren !== "NONE" && this.sirenAsset(siren, stage) === sound) {
-      this.stopSiren();
-      this.updateSiren(siren, stage);
+      this.restartSiren();
       return;
     }
-    if (tune && GAME_SOUNDS.intermissions[tune.number] === sound) {
+    if (tune && this.tuneAsset(tune.number) === sound) {
       this.stopIntermissionTune(); // the scene's next frame starts it again, at its place
       return;
     }
@@ -398,7 +433,6 @@ export class SoundEngine {
     if (options.replaceTag ?? true) {
       this.stopAudioData(tag);
     }
-    this.registerWaves(asset.customWaves);
 
     if (!this.ready() || !this.ctx || !this.masterGain) {
       return {
@@ -462,7 +496,8 @@ export class SoundEngine {
     timeScale: number,
     levelScale: number,
     fpsBasis: number,
-    activeNodes: Set<ScheduledToneNodes>
+    activeNodes: Set<ScheduledToneNodes>,
+    waves?: Record<string, WaveTable>
   ): number {
     let maxEndSec = 0;
     for (const track of tracks) {
@@ -476,7 +511,7 @@ export class SoundEngine {
         const level = Math.max(0, Math.min(1, (evt.level ?? track.level) * levelScale));
         const releaseSec = (evt.releaseSec ?? 0.01) * timeScale;
         const nodes = this.scheduleToneNodes(
-          evt.wave ?? track.wave,
+          this.wave(evt.wave ?? track.wave, waves),
           scaledSweep,
           level,
           delay,
@@ -528,7 +563,8 @@ export class SoundEngine {
       timeScale,
       levelScale,
       fpsBasis,
-      activeNodes
+      activeNodes,
+      asset.customWaves
     );
     const totalDurationSec = Math.max(asset.durationSec * timeScale, eventsEndSec) - skippedSec;
 
@@ -608,7 +644,7 @@ export class SoundEngine {
       const depth = ctx.createGain();
       const gain = ctx.createGain();
 
-      osc.setPeriodicWave(this.wave(asset.wave));
+      osc.setPeriodicWave(this.wave(asset.wave, asset.customWaves));
       lfo.type = shape === "sawtooth_up" || shape === "sawtooth_down" ? "sawtooth" : shape;
       const falling = shape === "sawtooth_down";
 
@@ -675,7 +711,15 @@ export class SoundEngine {
     let nextCycleTime = ctx.currentTime;
     const scheduleCycle = (cycleTime: number) => {
       const offsetSec = Math.max(0, cycleTime - ctx.currentTime);
-      this.scheduleTracks(pattern.tracks, offsetSec, timeScale, levelScale, fpsBasis, activeNodes);
+      this.scheduleTracks(
+        pattern.tracks,
+        offsetSec,
+        timeScale,
+        levelScale,
+        fpsBasis,
+        activeNodes,
+        asset.customWaves
+      );
     };
 
     scheduleCycle(nextCycleTime);

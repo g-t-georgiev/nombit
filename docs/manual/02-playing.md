@@ -44,7 +44,7 @@ sideways; on narrow screens its buttons show their icons only):
 | ✚       | The on-screen D-pad, shown or hidden                                   |
 | 🔊 / 🔇 | Sound on and off                                                       |
 
-The top bar has **📖 Manual** (this page), **⚙️ Options** (rules, controls, display and the
+The top bar has **📖 Manual** (this page), **⚙️ Options** (rules, controls, sounds, display and the
 cabinet) and **🏆 Scores** (the high score table, kept in this browser).
 
 Every panel holds the game while it is open, and so does this manual: close it and the game
@@ -170,6 +170,9 @@ The sounds are made live with the Web Audio API, modeled on the arcade's, but fo
 which are our own (at the start, and in the intermissions): the chomp, the siren (five stages that rise as you clear the maze, plus the frightened and eyes
 sounds), eating an enemy or fruit, the extra life and death. 🔊 turns them off. Browsers start
 audio only after you have pressed a key or clicked, so the first sound may wait for that.
+
+**⚙️ Options → Sounds** chooses another set of sounds, saved in this browser. It is there only when
+the game has sound sets, and it ships none yet. A sound that a set lacks is the game's own.
 
 ## Lives, scores and fruit
 
