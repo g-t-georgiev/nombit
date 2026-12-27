@@ -67,8 +67,7 @@ export function mouthAfter(moved: number): Mouth {
 }
 
 /**
- * Nibble at canvas (x, y), facing `dir`, with its `mouth` and, over it, its eyes looking `look`
- * (absent: where it goes). Moving up it is seen from behind, without eyes. `giantScale` draws the first
+ * Nibble at canvas (x, y), facing `dir`, with its `mouth`. `giantScale` draws the first
  * intermission's giant (that many times the size: the skin's giant clip, or the normal one
  * scaled up when it has none).
  */
@@ -78,14 +77,9 @@ export function drawNibbleAt(
   y: number,
   dir: Direction,
   mouth: Mouth,
-  { giantScale, look = dir }: { giantScale?: number; look?: Direction } = {}
+  giantScale?: number
 ): void {
   const counters = { mouth };
-  if (giantScale !== undefined && drawClip(ctx, CLIP.nibbleGiant(dir), counters, x, y)) {
-    drawClip(ctx, CLIP.nibbleGiantEyes(dir, look), counters, x, y);
-    return;
-  }
-  const scale = giantScale ?? 1;
-  drawClip(ctx, CLIP.nibbleMove(dir), counters, x, y, { scale });
-  if (dir !== "UP") drawClip(ctx, CLIP.nibbleEyes(dir, look), counters, x, y, { scale });
+  if (giantScale !== undefined && drawClip(ctx, CLIP.nibbleGiant(dir), counters, x, y)) return;
+  drawClip(ctx, CLIP.nibbleMove(dir), counters, x, y, { scale: giantScale ?? 1 });
 }

@@ -312,7 +312,6 @@ door.
   | Drawing                                        | What is in it                                                           |
   | :--------------------------------------------- | :---------------------------------------------------------------------- |
   | `nibble`, `nibble-giant`                       | Moves, death and spare life; the intermission's giant                   |
-  | `nibble-eyes`, `nibble-giant-eyes`             | Their eyes, for each way they face and look                             |
   | `enemy-vex` and the other three                | An enemy's body, without eyes                                           |
   | `enemy-eyes`                                   | The eyes of them all, one drawing for each direction                    |
   | `enemy-frightened`                             | Blue and white, with a face of its own                                  |
@@ -324,11 +323,8 @@ door.
   `enemy.eyes.ahead` isn't used yet either.
 
 - **Nothing in play is drawn twice:** an enemy is its body with the eyes for its direction over it, and an
-  eaten one is the eyes alone. Points are written with the small font's digits.
-- **Nibble's eyes** are drawn over it too, in their place on its face, for each way it can face and
-  look. They look where the player chose to go, at once, though the turn itself waits for the next
-  opening (`nibbleLook` in [actors.ts](../../src/game/render/actors.ts)). Moving up it is seen from
-  behind, without eyes. The death and the spare life are whole drawings.
+  eaten one is the eyes alone. Points are written with the small font's digits. Nibble is a
+  whole drawing, eyes and all; of Vex's drawings for later intermissions, `vex-torn` is without eyes.
 - **Sizes:** an actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
   middle 14 × 14 of their drawing.

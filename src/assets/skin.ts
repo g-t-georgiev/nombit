@@ -27,15 +27,10 @@ const dirName = (dir: Direction): (typeof DIRS)[number] =>
  * or in an animation file. What picks each clip's frame is in CLIP_TIMING.
  */
 export const CLIP = {
-  /** Without its eyes, which are drawn over it. */
   nibbleMove: (dir: Direction) => `nibble.move.${dirName(dir)}`,
-  /** Its eyes, in their place on the face, looking `look`. Moving up it is seen from behind: none. */
-  nibbleEyes: (dir: Direction, look: Direction) => `nibble.eyes.${dirName(dir)}.${dirName(look)}`,
   nibbleDeath: "nibble.death",
   /** The first intermission's giant; drawn as `nibble.move` scaled up when a skin lacks it. */
   nibbleGiant: (dir: Direction) => `nibble.giant.move.${dirName(dir)}`,
-  nibbleGiantEyes: (dir: Direction, look: Direction) =>
-    `nibble.giant.eyes.${dirName(dir)}.${dirName(look)}`,
   /** An enemy without its eyes, which are drawn over it. Variant "colorblind" for the safe palette. */
   enemyBody: (type: EnemyType) => `enemy.${type}.body`,
   /** Blue. Variant "colorblind". */
@@ -89,7 +84,6 @@ export type ClipTiming =
 /** The timing of a clip by its name (a variant has its clip's timing). */
 export function clipTiming(name: string): ClipTiming {
   if (name.startsWith("nibble.death")) return { driver: "phase" };
-  if (/^nibble\.(giant\.)?eyes\./.test(name)) return { driver: "still" };
   if (name.startsWith("nibble.")) return { driver: "mouth" };
   if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
     return { driver: "frames", every: ENEMY_BODY_FRAMES };
@@ -120,9 +114,6 @@ const DIRECTIONS: Direction[] = ["LEFT", "RIGHT", "UP", "DOWN"];
  */
 export const REQUIRED_CLIPS: readonly string[] = [
   ...DIRECTIONS.map(CLIP.nibbleMove),
-  ...DIRECTIONS.filter((d) => d !== "UP").flatMap((d) =>
-    DIRECTIONS.map((look) => CLIP.nibbleEyes(d, look))
-  ),
   CLIP.nibbleDeath,
   ...ENEMIES.map(CLIP.enemyBody),
   CLIP.enemyFrightened,

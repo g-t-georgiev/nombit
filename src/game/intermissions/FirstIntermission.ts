@@ -77,9 +77,7 @@ export class FirstIntermission extends Intermission {
           drawNibbleAt(ctx, x, y, a.dir, mouth);
           break;
         case "GIANT_NIBBLE":
-          drawNibbleAt(ctx, x, y, a.dir, mouth, {
-            giantScale: FIRST_INTERMISSION_SCRIPT.giantNibble.size,
-          });
+          drawNibbleAt(ctx, x, y, a.dir, mouth, FIRST_INTERMISSION_SCRIPT.giantNibble.size);
           break;
         case "VEX":
           drawEnemyAt(ctx, x, y, "VEX", a.dir, frame, engine.settings);
