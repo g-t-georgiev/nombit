@@ -232,7 +232,7 @@ describe("A level the Studio asks for (its Play button)", () => {
 describe("gs2d.json (what the Studio writes, where)", () => {
   const manifest = JSON.parse(readFileSync("gs2d.json", "utf8")) as {
     contracts: { level: number };
-    assets: Record<string, string | { dir: string }>;
+    assets: Record<string, string | { dir: string; sets?: string }>;
     requires: {
       animation: { clips: string[] };
       level: { grids: Record<string, string[]>; entities: string[] };
@@ -250,7 +250,7 @@ describe("gs2d.json (what the Studio writes, where)", () => {
     expect(manifest.contracts.level).toBe(2); // LDtk projects
     expect(folders).toContain(`"/${dir("spritesheet")}/*.json"`);
     expect(dir("animation")).toBe(dir("spritesheet"));
-    expect(dir("sound")).toBe("src/audio/sounds");
+    expect(manifest.assets.sound).toEqual({ dir: "src/audio/sounds", sets: "src/audio/sets" });
   });
 
   it("asks for exactly the clips and the level contents the game needs", () => {

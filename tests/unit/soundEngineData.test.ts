@@ -1,6 +1,6 @@
 /// <reference types="node" />
-import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
 import { onSoundSaved, reloadSounds } from "../../src/audio/gameSounds";
 import { IntermissionController } from "../../src/game/intermissions/IntermissionController";
@@ -15,7 +15,9 @@ import {
   parseSoundAsset,
   resolveLoopTiming,
   resolveSequenceTimeScale,
+  soundSets,
   validateSoundAsset,
+  type SoundAsset,
   type SoundLoopAsset,
   type SoundSequenceAsset,
 } from "../../src/audio/SoundEngine";
@@ -716,5 +718,171 @@ describe("A sound saved while the game runs (dev builds)", () => {
     expect(mock.oscs).toHaveLength(notes);
     engine.updateIntermissionTune(1, 1);
     expect(engine.intermissionTune).toBe(1);
+  });
+});
+
+describe("Sound sets", () => {
+  const OWN = "src/audio/sounds";
+  const SETS = "src/audio/sets";
+  const read = (name: string) =>
+    JSON.parse(readFileSync(`${OWN}/${name}.sound.json`, "utf8")) as Record<string, unknown>;
+  /** A made-up set's files, as the dev server gives them. */
+  const served = new Map<string, unknown>();
+  const put = (set: string, name: string, sound: unknown) => {
+    const path = `${SETS}/${set}/${name}.sound.json`;
+    served.set(`/${path}`, sound);
+    return reloadSounds([path]);
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((path: string) =>
+        Promise.resolve(
+          served.has(path) ? Response.json(served.get(path)) : new Response("", { status: 404 })
+        )
+      )
+    );
+  });
+
+  afterEach(async () => {
+    const paths = [...served.keys()].map((path) => path.slice(1));
+    served.clear();
+    await reloadSounds(paths); // files taken away
+    expect(soundSets().filter((set) => set.startsWith("test-"))).toEqual([]);
+    onSoundSaved(() => {});
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("the sets the game ships replace sounds it has, with sounds of the same kind", () => {
+    const folders = existsSync(SETS) ? readdirSync(SETS) : [];
+    for (const set of folders) {
+      for (const file of readdirSync(`${SETS}/${set}`)) {
+        const sound = parseSoundAsset(readFileSync(`${SETS}/${set}/${file}`, "utf8"));
+        expect(file).toBe(`${sound.id}.sound.json`);
+        expect(sound.kind, `${set}/${file}`).toBe(read(sound.id).kind);
+      }
+    }
+    expect(soundSets()).toEqual(folders.sort());
+  });
+
+  it("plays a set's sounds once chosen, and the game's own for what it lacks", async () => {
+    const tone = [
+      [0, 123],
+      [0.1, 123],
+    ];
+    const tracks = [{ id: "a", wave: "soft", level: 0.1, events: [{ sweep: tone }] }];
+    await put("test-a", "coin", { ...read("coin"), tracks });
+    expect(soundSets()).toContain("test-a");
+
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    const first = (play: () => void) => {
+      const from = mock.oscs.length;
+      play();
+      return mock.oscs[from].freqSet[0].value;
+    };
+    const ownCoin = first(() => engine.playCoin());
+    const ownFruit = first(() => engine.playEatFruit());
+    expect(ownCoin).not.toBe(123);
+
+    engine.setSoundSet("test-a");
+    expect(engine.getSoundSet()).toBe("test-a");
+    expect(first(() => engine.playCoin())).toBe(123);
+    expect(first(() => engine.playEatFruit())).toBe(ownFruit);
+
+    engine.setSoundSet("no such set");
+    expect(first(() => engine.playCoin())).toBe(ownCoin);
+    engine.setSoundSet(null);
+    expect(first(() => engine.playCoin())).toBe(ownCoin);
+  });
+
+  it("changes the siren over at once, and leaves alone one that is the same in both", async () => {
+    await put("test-a", "siren-normal-2", { ...read("siren-normal-2"), level: 0.01 });
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    engine.setSoundSet("test-a");
+    expect(mock.oscs).toHaveLength(0); // nothing was playing: nothing starts
+
+    engine.updateSiren("NORMAL", 1);
+    const same = mock.oscs.length;
+    engine.setSoundSet(null);
+    expect(mock.oscs).toHaveLength(same);
+
+    engine.updateSiren("NORMAL", 2);
+    const before = mock.oscs.length;
+    engine.setSoundSet("test-a");
+    expect(mock.oscs.slice(0, before).every((o) => o.stoppedCount > 0)).toBe(true);
+    expect(mock.oscs.slice(before)).toHaveLength(before - same);
+    expect(mock.oscs.slice(before).every((o) => o.stoppedCount === 0)).toBe(true);
+    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 2 });
+  });
+
+  it("starts an intermission's tune again in its scene when the set has another", async () => {
+    await put("test-a", "intermission-1", { ...read("intermission-1"), name: "Another" });
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    engine.updateIntermissionTune(2, 0);
+    engine.setSoundSet("test-a");
+    expect(engine.intermissionTune).toBe(2);
+    engine.updateIntermissionTune(1, 0);
+    engine.setSoundSet(null);
+    expect(engine.intermissionTune).toBeNull();
+    engine.updateIntermissionTune(1, 1);
+    expect(engine.intermissionTune).toBe(1);
+  });
+
+  it("keeps a sound's own waves to itself, even under a built-in wave's name", async () => {
+    const square = Array.from({ length: 32 }, (_, i) => (i < 16 ? 15 : 0));
+    const waves = { soft: square, buzz: square, rasp: square, pulse: square };
+    await put("test-a", "coin", { ...read("coin"), customWaves: waves });
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    const wave = () => {
+      const from = mock.oscs.length;
+      engine.playCoin();
+      return mock.oscs[from].wave;
+    };
+    const own = wave();
+    engine.setSoundSet("test-a");
+    expect(wave()).not.toBe(own);
+    engine.setSoundSet(null);
+    expect(wave()).toBe(own);
+  });
+
+  it("says why a set's file can't be used; the game's own sound stays", async () => {
+    await expect(put("test-a", "boing", read("coin"))).rejects.toThrow('no sound "boing"');
+    await expect(put("test-a", "coin", read("siren-eyes"))).rejects.toThrow("needs a sequence");
+    await expect(put("test-a", "coin", {})).rejects.toThrow("sets/test-a/coin");
+    expect(soundSets()).not.toContain("test-a");
+    expect(GAME_SOUNDS.coin).toEqual(read("coin"));
+  });
+
+  it("a saved set's file is heard once, or changes the siren playing if its set is chosen", async () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    const heard = vi.fn((sound: SoundAsset) => engine.playSaved(sound));
+    onSoundSaved(heard);
+    engine.setSoundSet("test-a");
+    engine.updateSiren("EYES");
+    const before = mock.oscs.length;
+    const eyes = { ...read("siren-eyes"), level: 0.01 };
+    await put("test-a", "siren-eyes", eyes);
+    await put("test-a", "siren-eyes", eyes);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(mock.oscs.slice(0, before).every((o) => o.stoppedCount > 0)).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(mock.oscs.slice(before).every((o) => o.stoppedCount === 0)).toBe(true);
+
+    // Another set's plays over it, for two seconds
+    const siren = mock.oscs.length;
+    await put("test-b", "siren-eyes", eyes);
+    expect(mock.oscs.length).toBeGreaterThan(siren);
+    vi.advanceTimersByTime(2100);
+    expect(mock.oscs.slice(siren).every((o) => o.stoppedCount > 0)).toBe(true);
+    expect(mock.oscs.slice(before, siren).every((o) => o.stoppedCount === 0)).toBe(true);
   });
 });

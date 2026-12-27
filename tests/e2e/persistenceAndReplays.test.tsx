@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import type { Replay } from "../../src/game/replay";
+import soundEngine, { GAME_SOUNDS } from "../../src/audio/SoundEngine";
+import { reloadSounds } from "../../src/audio/gameSounds";
 import { uiConfig } from "../../src/config/ui.config";
 import { freshBrowser, mountApp, playingApp, unmountApp, wait } from "./app";
 import l1ClearToL2 from "../golden/l1-clear-to-l2.json";
@@ -72,6 +74,42 @@ describe("e2e: options, presets and remapped keys", () => {
     await expect
       .element(page.getByRole("button", { name: /^Modern/ }))
       .toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("a sound set is offered only when there is one, and survives a reload", async () => {
+    const files = ["src/audio/sets/test-set/coin.sound.json"];
+    const own = page.getByRole("button", { name: "The game's own" });
+    const set = page.getByRole("button", { name: "test-set" });
+    const openOptions = () => page.getByRole("button", { name: /Options/ }).click();
+    const fetched = vi.spyOn(window, "fetch");
+    try {
+      await mountApp();
+      await openOptions();
+      await expect.element(page.getByRole("button", { name: "Done" })).toBeVisible();
+      expect(set.query()).toBeNull();
+      unmountApp();
+
+      fetched.mockResolvedValueOnce(Response.json({ ...GAME_SOUNDS.coin, name: "Another" }));
+      await reloadSounds(files);
+      await mountApp();
+      await openOptions();
+      await expect.element(own).toHaveAttribute("aria-pressed", "true");
+      await set.click();
+      await expect.element(set).toHaveAttribute("aria-pressed", "true");
+      expect(soundEngine.getSoundSet()).toBe("test-set");
+
+      unmountApp();
+      soundEngine.setSoundSet(null);
+      await mountApp();
+      await expect.poll(() => soundEngine.getSoundSet()).toBe("test-set");
+      await openOptions();
+      await own.click();
+      await expect.poll(() => soundEngine.getSoundSet()).toBeNull();
+    } finally {
+      fetched.mockResolvedValueOnce(new Response("", { status: 404 }));
+      await reloadSounds(files); // the file taken away
+      fetched.mockRestore();
+    }
   });
 });
 
