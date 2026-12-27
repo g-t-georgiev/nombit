@@ -149,6 +149,29 @@ there, so wait with `expect.poll(...)` rather than fixed sleeps.
 section anchor exists, every repository file it links to exists, and every `src/` file appears
 in the [files reference](./10-files-and-scripts.md).
 
+## Branches
+
+`dev` is the default branch and holds the latest work; `main` holds the stable version.
+
+```text
+ feat/... fix/... chore/... ──PR, squashed──▶ dev ──PR, merge commit──▶ main ──Sync dev──▶ dev
+```
+
+- A change starts on a branch from `dev`, named `type/short-desc` with
+  a commit type (`feat/`, `fix/`, `docs/`, `chore/`...), and comes back by pull request. It becomes one commit on `dev`, with the
+  pull request's title as its message, so the title follows Conventional Commits.
+- When `dev` is good to keep, a pull request takes it into `main` with a merge commit.
+- Two rulesets on GitHub keep it that way. Both branches take changes only by pull request (with
+  every review conversation resolved), and can't be deleted or have their history rewritten:
+
+  | Ruleset        | Branch | Merge method | May push directly |
+  | :------------- | :----- | :----------- | :---------------- |
+  | `protect-dev`  | `dev`  | squash       | deploy keys       |
+  | `protect-main` | `main` | merge commit | deploy keys       |
+
+The rules for branches, commits and reviews are in [AGENTS.md](../../AGENTS.md) and in the skills
+for coding agents (`.claude/skills/`, `.agents/skills/`).
+
 ## Keeping dev in step with main
 
 Work goes into `dev`, and `dev` goes into `main` by pull request. Merging one leaves a merge
@@ -157,14 +180,21 @@ commit on `main` that `dev` doesn't have, so the **Sync dev** workflow
 fast-forward, or a merge if `dev` moved on meanwhile). It runs by hand too (Actions → Sync dev →
 Run workflow).
 
-**The token.** While `dev` is unprotected it pushes with the workflow's own token. Once `dev` is
-protected (a ruleset), it needs a token allowed past it:
+**The deploy key.** Only deploy keys may push to the protected `dev` (a repository owned by a
+personal account can't let the workflow's own token past a ruleset), so the workflow pushes with
+one. To set it up, from Git Bash with the GitHub CLI (the private key goes straight into the secrets
+and is then deleted):
 
-1. Create a fine-grained personal access token: this repository only, "Contents: Read and write".
-2. Settings → Secrets and variables → Actions → New repository secret `SYNC_TOKEN`: the token.
-3. In the ruleset protecting `dev` (and `main`), put **Repository admin** on the bypass list.
+```sh
+ssh-keygen -t ed25519 -N "" -C "sync-dev workflow" -f sync-dev-key
+gh repo deploy-key add sync-dev-key.pub --allow-write --title "sync-dev workflow"
+gh secret set SYNC_DEV_DEPLOY_KEY < sync-dev-key
+gh secret set SYNC_DEV_DEPLOY_KEY --app dependabot < sync-dev-key
+rm sync-dev-key sync-dev-key.pub
+```
 
-Nothing ever pushes to `main` except your own pull-request merges.
+The rulesets would let that key push to `main` too; no workflow does. `main` changes only by your
+own pull-request merges.
 
 ## Dependency updates
 
@@ -239,15 +269,16 @@ Dependabot's own pushes, so its commit doesn't start it again. **When you update
 
 Workflows that Dependabot starts can't read the repository's Actions secrets, only the separate
 Dependabot secrets. And a push made with the workflow's own token starts no new workflow runs, so
-CI would never check the synced commit. So the sync workflow pushes with the same `SYNC_TOKEN` as
-Sync dev (see [Keeping dev in step with main](#keeping-dev-in-step-with-main)), saved twice:
+CI would never check the synced commit. So the sync workflow pushes with the same deploy key as
+Sync dev (see [Keeping dev in step with main](#keeping-dev-in-step-with-main)), saved twice
+under the same name:
 
-| Where                                             | Name         | Used by         |
-| :------------------------------------------------ | :----------- | :-------------- |
-| Settings → Secrets and variables → **Actions**    | `SYNC_TOKEN` | Sync dev        |
-| Settings → Secrets and variables → **Dependabot** | `SYNC_TOKEN` | Dependabot sync |
+| Where                                             | Name                  | Used by         |
+| :------------------------------------------------ | :-------------------- | :-------------- |
+| Settings → Secrets and variables → **Actions**    | `SYNC_DEV_DEPLOY_KEY` | Sync dev        |
+| Settings → Secrets and variables → **Dependabot** | `SYNC_DEV_DEPLOY_KEY` | Dependabot sync |
 
-Both hold the same fine-grained token (this repository only, "Contents: Read and write").
+Both hold the same private key; the commands above save it in both.
 Without the Dependabot one, the sync still pushes with the workflow's own token, but CI doesn't
 run on that commit: close and reopen the pull request to run it.
 
@@ -255,7 +286,7 @@ run on that commit: close and reopen the pull request to run it.
 
 - **Review:** read the release notes Dependabot puts in the description, above all for a major
   version (the first number goes up, as `@types/node` 22 → 26 did). Wait for CI.
-- **Merge** with a merge commit, as other pull requests into `dev`. Dependabot deletes its branch
+- **Merge** by squashing, as other pull requests into `dev`. Dependabot deletes its branch
   afterwards.
 - **Several at once:** most touch `bun.lock`, so merging one puts the others in conflict.
   Dependabot rebases its own pull requests by itself, but not one that has anyone else's commit,
@@ -276,7 +307,7 @@ run on that commit: close and reopen the pull request to run it.
 | CI says                                      | Why, and what to do                                                                                                   |
 | :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
 | "These pins don't match the installed Vite+" | The sync didn't run, or failed: see its run under Actions → Dependabot sync. Or run `vp run deps:sync` on the branch. |
-| No CI run on the sync's commit               | No `SYNC_TOKEN` Dependabot secret: add it (above), then close and reopen the pull request.                            |
+| No CI run on the sync's commit               | No `SYNC_DEV_DEPLOY_KEY` Dependabot secret: add it (above), then close and reopen the pull request.                   |
 | The tests, the types or the build            | A real change in the package. Read its release notes; fix it on the branch, or ignore that version for now.           |
 
 ## The live site and branch builds

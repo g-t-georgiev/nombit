@@ -59,6 +59,9 @@ Every commit runs the format and lint, the golden check and the regression suite
 pre-commit hook), and its message must follow Conventional Commits (the commit-msg hook). Every
 push runs all checks, every test and the build ([CI](.github/workflows/ci.yml)).
 
+Work happens on `dev` (the default branch) through pull requests, and `main` holds the stable
+version: see [Branches](docs/manual/06-testing.md#branches).
+
 On GitHub, Actions also:
 
 - **build every branch** into the live site, at `/pacman/<branch>/` (`main` too), with the list

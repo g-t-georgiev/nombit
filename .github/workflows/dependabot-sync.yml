@@ -3,9 +3,9 @@
 # with Vite+, so without this its Vite+ updates fail CI (see scripts/syncDeps.ts).
 #
 # Runs only for Dependabot's own pushes, so its commit doesn't trigger it again. Workflows started
-# by Dependabot read Dependabot's secrets, not the Actions ones: save the SYNC_TOKEN token (see
-# sync-dev.yml) under Settings → Secrets and variables → Dependabot too. A push with it starts CI
-# on the new commit. Without it, the workflow's own token pushes, and GitHub starts no CI for that
+# by Dependabot read Dependabot's secrets, not the Actions ones: save the SYNC_DEV_DEPLOY_KEY key
+# (see sync-dev.yml) under Settings → Secrets and variables → Dependabot too. A push with it starts
+# CI on the new commit. Without it, the workflow's own token pushes, and GitHub starts no CI for that
 # push: close and reopen the pull request (or push to it) to run CI.
 name: Dependabot sync
 
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.head_ref }}
-          token: ${{ secrets.SYNC_TOKEN || github.token }}
+          ssh-key: ${{ secrets.SYNC_DEV_DEPLOY_KEY }}
       # Installs Vite+, Node.js and bun, then `vp install` (the pull request's versions)
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
