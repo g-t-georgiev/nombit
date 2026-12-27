@@ -5,11 +5,14 @@
   "settings": {
     "algorithm": "maxrects",
     "padding": 2,
+    "extrude": 1,
     "trim": true,
     "alias": true,
     "dataFormat": "gs2d",
     "imageFormat": "png",
-    "scales": [1],
+    "scales": [
+      1
+    ],
     "animations": false,
     "drawings": true
   },
