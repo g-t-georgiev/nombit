@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request replaces its older run. On dev and main every commit
+# keeps its own run, so two merges in a row are both checked
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
