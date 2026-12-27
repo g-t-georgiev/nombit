@@ -15,3 +15,6 @@ coverage/
 
 # Generated reference files (vp run level:export)
 /exports/
+
+# The Studio's MCP server for AI agents: holds one computer's own paths
+/.mcp.json
