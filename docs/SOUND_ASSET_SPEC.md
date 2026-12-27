@@ -92,7 +92,7 @@ Use `kind: "sequence"` for discrete cues, frequency sweeps, and **simultaneous o
 ```json
 {
   "version": 1,
-  "id": "intro-captured",
+  "id": "intro-example",
   "name": "Intro Theme (Dual Voice)",
   "kind": "sequence",
   "durationSec": 4.05,
@@ -112,15 +112,15 @@ Use `kind: "sequence"` for discrete cues, frequency sweeps, and **simultaneous o
         {
           "delaySec": 0.0,
           "sweep": [
-            [0, 493.88],
-            [0.115, 493.88]
+            [0, 293.66],
+            [0.115, 293.66]
           ]
         },
         {
           "delaySec": 0.128,
           "sweep": [
-            [0, 987.77],
-            [0.115, 987.77]
+            [0, 349.23],
+            [0.115, 349.23]
           ]
         }
       ]
@@ -134,15 +134,15 @@ Use `kind: "sequence"` for discrete cues, frequency sweeps, and **simultaneous o
         {
           "delaySec": 0.0,
           "sweep": [
-            [0, 123.47],
-            [0.102, 123.47]
+            [0, 146.83],
+            [0.102, 146.83]
           ]
         },
         {
           "delaySec": 0.128,
           "sweep": [
-            [0, 246.94],
-            [0.102, 246.94]
+            [0, 73.42],
+            [0.102, 73.42]
           ]
         }
       ]

@@ -54,8 +54,8 @@ export type {
  * we approximate its character with our own small wavetables and pitch sweeps, matched by ear to
  * the original's behavior: when each sound plays, its rhythm, pitch range and shape. No samples or
  * data from the original are used. The sirens, the chomp, eating an enemy or a fruit, the death
- * and the extra life were measured on footage of the original; the start tune's
- * notes are an estimate.
+ * and the extra life were measured on footage of the original; the start tune and
+ * the intermission's are our own (the start tune's length is the original's).
  */
 
 type SirenKind = "NORMAL" | "FRIGHTENED" | "EYES" | "NONE";
@@ -243,7 +243,7 @@ export class SoundEngine {
   }
 
   /**
-   * The start tune, two overlapping voices (melody and bass) loaded from `intro.sound.json`,
+   * The start tune, our own, in three voices (melody, harmony and bass) from `intro.sound.json`,
    * stretched to end just before READY does. A new start cuts off a tune still playing.
    */
   public playIntro(): Promise<void> {

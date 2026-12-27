@@ -122,6 +122,5 @@ this in your own credits does it:
 
 > Based on [Nombit](https://github.com/g-t-georgiev/nombit) by Georgi Toni Georgiev, MIT License.
 
-The license covers this project's own work, the game's letters too. It doesn't cover the start
-tune, whose notes follow the 1980 original's, and it gives no rights to Bandai Namco's names and
-trademarks.
+The license covers everything in this repository that is the project's own: the code, the
+drawings, the letters and the tunes. It gives no rights to Bandai Namco's names and trademarks.
