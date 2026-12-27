@@ -307,16 +307,17 @@ fruit, the attract screens' and the intermission's actors) and the dots and ener
 from **clips**: named animations over the sprites of a sprite sheet. The maze's walls and door are
 drawn from its tiles.
 
-- **The art is Aseprite drawings** in `art/`: `nibble`, `nibble-giant` (the intermission's),
+- **The art is Aseprite drawings** in `art/`, a folder for each packed sheet. The actors are in
+  `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
   `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
   `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     Aseprite's frame durations only matter for its own preview.
-  - **Saving a drawing** while the dev server runs packs all of them (`art/sprites.gs2dpack`, read
-    by `gs2dPack.js`) into `assets/sprites/sprites.png` and `sprites.sheet.json`, and the open
-    game shows them without a reload. The packed sheet is committed with the drawings, as builds
+  - **Saving a drawing** while the dev server runs packs its folder (the `.gs2dpack` file in it,
+    read by `gs2dPack.js`) into `assets/sprites/` (`sprites.png` and `sprites.sheet.json`), and the
+    open game shows it without a reload. The packed sheets are committed with the drawings, as builds
     don't pack; a test fails when it is older than they are.
   - A drawing that is missing isn't replaced by anything: a notice over the page, in development
     and in production, names the drawings or the image that can't be used
@@ -365,6 +366,8 @@ drawn from its tiles.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
+- **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
+  [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or
