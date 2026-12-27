@@ -1,5 +1,5 @@
 import type { Direction } from "../../src/types";
-import { mouthFrameShown } from "../../src/game/render/actors";
+import { mouthFrameShown, nibbleLook } from "../../src/game/render/actors";
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
@@ -84,5 +84,20 @@ describe("Nibble's mouth (sprite frames)", () => {
       e.enterPhase(phase);
       expect(mouthFrameShown(e), phase).toBe(0);
     }
+  });
+});
+
+describe("Nibble's eyes", () => {
+  it("look where the player chose to go before it can turn there, then straight on", () => {
+    const agent = new AgentDriver(new GameEngine(0));
+    agent.scenario({ phase: "PLAYING", nibble: { col: 18, row: 26, dir: "LEFT" } });
+    const e = agent.engine;
+    expect(nibbleLook(e)).toBe("LEFT");
+    e.setInputDirection("UP"); // a wall is above: it goes on to the left
+    e.update();
+    expect(e.nibble.dir).toBe("LEFT");
+    expect(nibbleLook(e)).toBe("UP");
+    e.setInputDirection("NONE"); // the turn is forgotten
+    expect(nibbleLook(e)).toBe("LEFT");
   });
 });

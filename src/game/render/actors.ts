@@ -4,7 +4,7 @@
  * reads the engine, never changes it.
  */
 import type GameEngine from "../GameEngine";
-import type { EnemyType } from "../../types";
+import type { Direction, EnemyType } from "../../types";
 import {
   FRUIT_CYCLE_FRAMES,
   type FruitName,
@@ -15,7 +15,7 @@ import { frightenedFlashWhite } from "../enemyLooks";
 import { frightenedEnding } from "../accessibility";
 import { CLIP } from "../../assets/skin";
 import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
-import { drawEnemy } from "./sprites";
+import { drawEnemy, drawNibbleAt } from "./sprites";
 import { drawText } from "./text";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
@@ -51,7 +51,15 @@ export function renderNibble(ctx: CanvasRenderingContext2D, engine: GameEngine) 
     ctx.restore();
   }
 
-  drawClip(ctx, CLIP.nibbleMove(p.dir), { mouth: mouthShown(engine) }, x, y);
+  drawNibbleAt(ctx, x, y, p.dir, mouthShown(engine), { look: nibbleLook(engine) });
+}
+
+/**
+ * Where Nibble's eyes look: the direction the player chose, at once, though the turn itself waits
+ * for the next opening; straight on when there is none.
+ */
+export function nibbleLook({ nibble }: Pick<GameEngine, "nibble">): Direction {
+  return nibble.nextDir === "NONE" ? nibble.dir : nibble.nextDir;
 }
 
 export function renderEnemies(
