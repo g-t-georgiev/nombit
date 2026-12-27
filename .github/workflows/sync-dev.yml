@@ -20,6 +20,7 @@ permissions:
 concurrency:
   group: sync-dev
   cancel-in-progress: false
+  queue: max
 
 jobs:
   sync:
