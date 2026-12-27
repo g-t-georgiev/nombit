@@ -1,6 +1,6 @@
 import type GameEngine from "./GameEngine";
 import type { SimEvent } from "./simEvents";
-import { drawPoints } from "./render/actors";
+import { FRUIT_POINTS_COLOR, drawPoints } from "./render/actors";
 
 /**
  * The floating points shown when the fruit is eaten (plan P2: they used to live in the game state,
@@ -57,8 +57,7 @@ export class ScorePopups {
 
   public render(ctx: CanvasRenderingContext2D, px: (v: number) => number): void {
     for (const popup of this.popups) {
-      // On whole level pixels, as everything on the board
-      drawPoints(ctx, popup.points, px(Math.round(popup.x)), px(Math.round(popup.y)));
+      drawPoints(ctx, popup.points, px(popup.x), px(popup.y), FRUIT_POINTS_COLOR);
     }
   }
 }

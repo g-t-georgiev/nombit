@@ -15,6 +15,7 @@ import { frightenedFlashWhite } from "../enemyLooks";
 import { frightenedEnding } from "../accessibility";
 import { CLIP } from "../../assets/skin";
 import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
+import { drawEnemy } from "./sprites";
 import { drawText } from "./text";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
@@ -86,7 +87,7 @@ export function renderEnemies(
       drawClip(ctx, clip, time, x, y, { variant });
       return;
     }
-    drawClip(ctx, CLIP.enemyMove(type, g.dir), time, x, y, { variant });
+    drawEnemy(ctx, type, g.dir, time, x, y, variant);
   });
 
   // The eaten enemy's score goes over the other enemies: two can reach Nibble on one tile in
@@ -99,15 +100,19 @@ export function renderEnemies(
   }
 }
 
-/** Points where something was eaten: the skin's `score.<points>` sprite, else the number. */
+/** The colors of the points: an enemy's, and a fruit's. */
+const ENEMY_POINTS_COLOR = "#00ffff";
+export const FRUIT_POINTS_COLOR = "#ffc4e0";
+
+/** Points where something was eaten, in the small font's digits. */
 export function drawPoints(
   ctx: CanvasRenderingContext2D,
   points: number,
   x: number,
-  y: number
+  y: number,
+  color: string = ENEMY_POINTS_COLOR
 ): void {
-  if (drawClip(ctx, CLIP.score(points), {}, x, y)) return;
-  drawText(ctx, `${points}`, x, y, "#00ffff", { align: "center", size: "small" });
+  drawText(ctx, `${points}`, x, y, color, { align: "center", size: "small" });
 }
 
 /**

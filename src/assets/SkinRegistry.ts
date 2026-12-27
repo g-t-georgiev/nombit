@@ -50,8 +50,8 @@ type Layer =
  * game runs (`replace`). Everything is checked with the Studio's own validators first; a refused
  * asset changes nothing.
  *
- * **Variants:** asked for `enemy.VEX.move.left` with the variant "colorblind", it finds
- * `enemy.VEX.move.left.colorblind` when a skin has it, else the plain clip.
+ * **Variants:** asked for `enemy.VEX.body` with the variant "colorblind", it finds
+ * `enemy.VEX.body.colorblind` when a skin has it, else the plain clip.
  */
 export class SkinRegistry {
   /** The oldest (lowest) first: a later layer wins per clip. */

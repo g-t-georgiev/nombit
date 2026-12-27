@@ -1,7 +1,7 @@
 {
   "format": "gs2d.pack",
   "version": 1,
-  "name": "font",
+  "name": "sprites",
   "settings": {
     "algorithm": "maxrects",
     "padding": 2,

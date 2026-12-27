@@ -5,7 +5,7 @@
  */
 import type { Direction, EnemyType, GameSettings } from "../../types";
 import { CLIP } from "../../assets/skin";
-import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
+import { type Counters, type Mouth, drawClip, paletteVariant } from "./skinDraw";
 
 /** A dot at canvas (x, y), the middle of its tile. */
 export function drawDotAt(ctx: CanvasRenderingContext2D, x: number, y: number): void {
@@ -23,6 +23,23 @@ export function drawEnergizerAt(
 }
 
 /**
+ * An enemy at canvas (x, y): its body and, over it, the eyes looking `dir`. There is one body for
+ * all directions and one set of eyes for all enemies.
+ */
+export function drawEnemy(
+  ctx: CanvasRenderingContext2D,
+  type: EnemyType,
+  dir: Direction,
+  counters: Counters,
+  x: number,
+  y: number,
+  variant?: string
+): void {
+  drawClip(ctx, CLIP.enemyBody(type), counters, x, y, { variant });
+  drawClip(ctx, CLIP.enemyEyes(dir), counters, x, y);
+}
+
+/**
  * An enemy at canvas (x, y), its flame on the game's own cycle at `frame`: frightened (blue),
  * or `type` looking `dir`, in the palette the display options ask for.
  */
@@ -35,8 +52,9 @@ export function drawEnemyAt(
   frame: number,
   settings: Pick<GameSettings, "colorblindPalette">
 ): void {
-  const name = look === "FRIGHTENED" ? CLIP.enemyFrightened : CLIP.enemyMove(look, dir);
-  drawClip(ctx, name, { frame }, x, y, { variant: paletteVariant(settings) });
+  const variant = paletteVariant(settings);
+  if (look === "FRIGHTENED") drawClip(ctx, CLIP.enemyFrightened, { frame }, x, y, { variant });
+  else drawEnemy(ctx, look, dir, { frame }, x, y, variant);
 }
 
 /** The mouth opens and closes as it moves: closed, half, wide, half, every 2 sim pixels. */

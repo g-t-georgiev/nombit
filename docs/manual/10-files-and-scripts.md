@@ -9,7 +9,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                               | The page: the root element, meta tags                                                                                                                                             |
 | `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                           |
-| `art/`                                     | The Aseprite drawings, a folder and a pack for each sheet in `assets/sprites/`                                                                                                    |
+| `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                           |
 | `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                       |
 | `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                     |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                 |
@@ -193,7 +193,7 @@ The files in `scripts/`:
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
-| `game/render/walls.ts`                         | The maze's walls and door, put together from the drawings in `art/maze/`; one picture per color                |
+| `game/render/walls.ts`                         | The maze's walls and door, put together from the pieces in `art/sprites/maze.aseprite`; one picture per color  |
 | `game/render/actors.ts`                        | Draws Nibble, enemies, eyes, fruit and eaten points, from the skin's clips                                     |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
 | `game/render/text.ts`                          | `drawText`: a text in the game's letters, in any color, on whole level pixels                                  |

@@ -1,5 +1,5 @@
 /**
- * The maze's walls and door, put together from the drawings in `art/maze/`, whatever the maze's
+ * The maze's walls and door, put together from the pieces in `art/sprites/maze.aseprite`, whatever the maze's
  * shape. A wall tile is made of four quarters, each taken from the same quarter of one of five
  * drawings: which one depends on whether the tiles beside that quarter are walls.
  */
