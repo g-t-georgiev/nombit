@@ -323,6 +323,11 @@ door.
     and in production, names the drawings or the image that can't be used
     ([AssetNotice.tsx](../../src/components/AssetNotice.tsx)), and a test checks they are all there.
 
+- **The looks are our own:** Nibble is a round green troll with wild orange hair, and the enemies are
+  wisps, little living flames (in the old tales daylight turns trolls to stone, so lights hunt this
+  one). An eaten wisp goes out and only its eyes are left; a caught troll turns to stone and
+  crumbles.
+
 - **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
   sprites `nibble.move.left/0`, `/1`, `/2` are the clip `nibble.move.left`, and a sprite named
   exactly `fruit.Cherry` is that one-frame clip. Separators `/ _ - .`, a space or `(n)`; numbers
