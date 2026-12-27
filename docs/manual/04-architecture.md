@@ -213,6 +213,13 @@ through the game's dev server (`gs2dStudioLink.ts`, which answers only pages on 
 [studio.ts](../../src/game/studio.ts). Play reads the file again first, so it plays what LDtk
 saved a moment ago, and a level that can't be played sends its reasons back.
 
+**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/` is saved, by the Studio
+or any editor, the running game takes the new sound without a reload and plays it once, a loop for
+two seconds; the siren or intermission tune playing at that moment just changes. A file that can't
+be used leaves the old sound, and the reason goes to the console and to the Studio. A browser plays
+nothing before the first click or key on the page
+([gameSounds.ts](../../src/audio/gameSounds.ts)).
+
 A replay made on a maze unlike the built-in one carries it (its `maze` field), so it plays back the same anywhere, and practice
 patterns and the death heatmap are kept per maze. `vp run level:export` writes the built-in maze
 as a level file to start from.
