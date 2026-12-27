@@ -129,7 +129,7 @@ The files in `scripts/`:
 | `components/RestartPanel.tsx`           | Restart Level, New Game; game over                                                               |
 | `components/ControlsSection.tsx`        | Options → Controls: every action on keys and pads, binding by pressing, the pads connected, live |
 | `components/AssetNotice.tsx`            | The notices over the page when the maze file or the drawings can't be used                       |
-| `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, reduce flashing, colorblind colors, coin mode             |
+| `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, sound set, reduce flashing, colorblind colors, coin mode  |
 | `components/HighScoresModal.tsx`        | The high score table (local storage)                                                             |
 | `components/DocsPage.tsx`               | This manual's page                                                                               |
 | `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload                      |

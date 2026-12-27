@@ -14,6 +14,10 @@ interface OptionsPanelProps {
   mazes: readonly LevelEntry[];
   mazeKey: string;
   onSelectMaze: (key: string) => void;
+  /** The sound sets there are, and the one chosen (null: the game's own sounds). */
+  soundSets: readonly string[];
+  soundSet: string | null;
+  onSelectSoundSet: (name: string | null) => void;
   rulesPreset: RulesPreset;
   onSelectPreset: (preset: RulesPreset) => void;
   releaseClears: boolean;
@@ -23,7 +27,7 @@ interface OptionsPanelProps {
 
 /**
  * The player's options: the rules preset (Arcade or Modern), the controls (every action on the keyboard
- * and on controllers, joystick feel), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
+ * and on controllers, joystick feel), the sound set (when the game has any), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
  * Remembered in this browser. Like every panel, it holds the game while open.
  */
 export const OptionsPanel: React.FC<OptionsPanelProps> = ({
@@ -36,6 +40,9 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   mazes,
   mazeKey,
   onSelectMaze,
+  soundSets,
+  soundSet,
+  onSelectSoundSet,
   rulesPreset,
   onSelectPreset,
   releaseClears,
@@ -51,6 +58,15 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
       </span>
     </label>
   );
+
+  const choiceClass = (on: boolean) =>
+    `p-2 rounded-lg border text-left transition-all ${
+      on
+        ? "bg-cyan-950/60 border-cyan-500/70 ring-2 ring-cyan-400/30"
+        : "bg-neutral-950/60 border-neutral-800 hover:border-neutral-700"
+    }`;
+  // A set chosen before that isn't there any more: the game's own sounds are heard
+  const heardSet = soundSet !== null && soundSets.includes(soundSet) ? soundSet : null;
 
   return (
     <div className="relative w-full max-w-[480px] bg-neutral-950 border border-neutral-800 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 text-white font-mono">
@@ -72,11 +88,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
                 key={id}
                 onClick={() => onSelectPreset(id)}
                 aria-pressed={on}
-                className={`p-2 rounded-lg border text-left transition-all ${
-                  on
-                    ? "bg-cyan-950/60 border-cyan-500/70 ring-2 ring-cyan-400/30"
-                    : "bg-neutral-950/60 border-neutral-800 hover:border-neutral-700"
-                }`}
+                className={choiceClass(on)}
               >
                 <div className="font-bold text-xs text-white">{p.title}</div>
                 <div className="text-[10px] text-neutral-400 leading-snug mt-0.5">
@@ -138,6 +150,27 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
         onToggleReleaseClears={onToggleReleaseClears}
         toggle={toggle}
       />
+
+      {soundSets.length > 0 && (
+        <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2">
+          <span className="font-bold text-xs text-cyan-300">SOUNDS</span>
+          <div className="grid grid-cols-2 gap-2">
+            {[null, ...soundSets].map((name) => (
+              <button
+                key={name ?? ""}
+                onClick={() => onSelectSoundSet(name)}
+                aria-pressed={heardSet === name}
+                className={`${choiceClass(heardSet === name)} font-bold text-xs text-white`}
+              >
+                {name ?? "The game's own"}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] text-neutral-500 leading-snug">
+            Changes only what you hear, at once. A sound that a set doesn't have is the game's own.
+          </p>
+        </section>
+      )}
 
       <section className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-3">
         <span className="font-bold text-xs text-cyan-300">DISPLAY</span>

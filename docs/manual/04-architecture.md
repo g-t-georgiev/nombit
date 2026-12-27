@@ -445,7 +445,8 @@ it, in files named as the game's own: `src/audio/sets/<set>/coin.sound.json` rep
 `soundSets()` lists them. The siren and an intermission's tune change over at once. A file for a
 sound the game doesn't have, or of the wrong kind, is reported on the console and left out. A set
 changes only what is heard, never the simulation or a replay. `gs2d.json` names the folder for the
-Studio, which writes the sets. The game ships none yet, and has no setting for them.
+Studio, which writes the sets. Options offers them when
+there are any; the game ships none yet.
 
 ### The UI
 
