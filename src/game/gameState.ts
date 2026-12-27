@@ -8,7 +8,8 @@ import type { HouseState } from "../controllers/HouseController";
  * or writes. `engine.getState()` / `engine.setState()` round-trip it exactly, so it serves as the
  * rewind snapshot, the basis for state hashing, and (later) the replay keyframe.
  *
- * Static maze data (walls, tunnels, spawns) is not stored: it is the same for every level.
+ * The maze's other data (tunnels, spawns, colors) is not stored: whoever keeps a state keeps the
+ * maze it was played on with it (mazeTrack.ts).
  * Only the tiles that change (dots and energizers) are, as one character per tile.
  */
 export interface GameState {

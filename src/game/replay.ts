@@ -1,7 +1,7 @@
 import type { Direction, MazeData, RuleSettings } from "../types";
+import { type MazeInPlay, type MazeSource, MazeTrack, replayMazes } from "./mazeTrack";
 import { type GameState, hashGameState } from "./gameState";
 import type GameEngine from "./GameEngine";
-import { isBuiltInMaze } from "./mazes";
 
 /**
  * Input recording and replay (plan T4), also the basis of rewind (T7).
@@ -21,8 +21,13 @@ export type SimSettings = RuleSettings;
  */
 export interface Replay {
   format: "game-replay";
-  /** The maze it was played on, when not the classic one (a level from the Studio). */
+  /** The maze it starts on, when unlike the built-in one (a level from the Studio). */
   maze?: { id: string; data: MazeData };
+  /**
+   * The mazes of later levels, when another was chosen meanwhile: each from the frame that
+   * started its level on (`data` null: the built-in maze).
+   */
+  laterMazes?: Array<{ tick: number; id: string; data: MazeData | null }>;
   settings: SimSettings;
   start: GameState;
   /** [tick, direction]: applied right before the sim frame with that tick number runs. */
@@ -74,6 +79,8 @@ export class ReplayLog {
   private keyframes: Keyframe[] = [];
   private inputs: Array<[number, Direction]> = [];
   private checkpoints: Array<[number, number]> = [];
+  /** The mazes played on since the oldest keyframe. */
+  private mazes: MazeTrack | null = null;
   /** The newest tick recorded. */
   private head = 0;
 
@@ -82,6 +89,7 @@ export class ReplayLog {
     this.keyframes = [{ state: engine.getState(), settings: simSettingsOf(engine.rules) }];
     this.inputs = [];
     this.checkpoints = [];
+    this.mazes = new MazeTrack(engine.tick, engine.mazeInPlay);
     this.head = engine.tick;
   }
 
@@ -95,12 +103,26 @@ export class ReplayLog {
     return this.head;
   }
 
-  /** The newest keyframe at or before `tick`, and the inputs from it up to `tick` (rewind). */
-  public pathTo(tick: number): { start: GameState; inputs: Array<[number, Direction]> } {
+  /**
+   * The newest keyframe at or before `tick` with its maze, and the inputs from it up to `tick` and
+   * the mazes of the levels started on the way (rewind).
+   */
+  public pathTo(tick: number): {
+    start: GameState;
+    maze: MazeInPlay;
+    mazeAt: MazeSource;
+    inputs: Array<[number, Direction]>;
+  } {
     let start = this.keyframes[0];
     for (const k of this.keyframes) if (k.state.tick <= tick) start = k;
     const from = start.state.tick;
-    return { start: start.state, inputs: this.inputs.filter(([t]) => t > from && t <= tick) };
+    const { mazeAt } = this.mazes!; // there since the first reset, as the keyframes are
+    return {
+      start: start.state,
+      maze: mazeAt(from),
+      mazeAt,
+      inputs: this.inputs.filter(([t]) => t > from && t <= tick),
+    };
   }
 
   /** Forgets everything after `tick` (play resumes from there after a rewind). */
@@ -108,6 +130,7 @@ export class ReplayLog {
     this.keyframes = this.keyframes.filter((k) => k.state.tick <= tick);
     this.inputs = this.inputs.filter(([t]) => t <= tick);
     this.checkpoints = this.checkpoints.filter(([t]) => t <= tick);
+    this.mazes?.truncate(tick);
     this.head = tick;
   }
 
@@ -125,6 +148,7 @@ export class ReplayLog {
 
     const tick = engine.tick;
     this.head = tick;
+    this.mazes?.note(tick, engine.mazeInPlay);
     if (tick % CHECKPOINT_TICKS === 0) {
       this.checkpoints.push([tick, hashGameState(engine.getState())]);
     }
@@ -135,6 +159,7 @@ export class ReplayLog {
         const from = this.keyframes[0].state.tick;
         this.inputs = this.inputs.filter(([t]) => t > from);
         this.checkpoints = this.checkpoints.filter(([t]) => t > from);
+        this.mazes?.dropBefore(from);
       }
     }
   }
@@ -154,7 +179,7 @@ export class ReplayLog {
     if (checkpoints[checkpoints.length - 1]?.[0] !== now) checkpoints.push([now, endHash]);
     return {
       format: "game-replay",
-      ...mazeOf(engine),
+      ...this.mazes?.forReplay(from),
       settings: { ...start.settings },
       start: structuredClone(start.state),
       inputs: this.inputs.filter(([t]) => t > from),
@@ -162,16 +187,6 @@ export class ReplayLog {
       endTick: now,
     };
   }
-}
-
-/**
- * The maze field of a replay made now: only for a maze other than the built-in one, which every
- * build has. The game's own maze file usually holds the same maze: its replays stay as short.
- */
-function mazeOf(engine: GameEngine): Pick<Replay, "maze"> {
-  const { id, template } = engine.mazeInPlay;
-  if (!template || isBuiltInMaze(template)) return {};
-  return { maze: { id, data: structuredClone(template) } };
 }
 
 /**
@@ -188,6 +203,7 @@ export function recordReplay(
   const settings = simSettingsOf(engine.rules);
   const inputs: Array<[number, Direction]> = [];
   const checkpoints: Array<[number, number]> = [];
+  const mazes = new MazeTrack(start.tick, engine.mazeInPlay);
   for (let i = 0; i < ticks; i++) {
     const next = engine.tick + 1;
     const dir = chooseInput(next);
@@ -196,6 +212,7 @@ export function recordReplay(
       engine.setInputDirection(dir);
     }
     stepOrThrow(engine);
+    mazes.note(engine.tick, engine.mazeInPlay);
     if (engine.tick % CHECKPOINT_TICKS === 0 || i === ticks - 1) {
       checkpoints.push([engine.tick, hashGameState(engine.getState())]);
     }
@@ -203,13 +220,24 @@ export function recordReplay(
   engine.drainEvents();
   return {
     format: "game-replay",
-    ...mazeOf(engine),
+    ...mazes.forReplay(start.tick),
     settings,
     start,
     inputs,
     checkpoints,
     endTick: engine.tick,
   };
+}
+
+/**
+ * Puts the mazes a replay was played on in `engine`: the one it starts on now, and the later
+ * ones as their levels start. Load its `start` state next.
+ */
+export function setReplayMazes(engine: GameEngine, replay: Replay): void {
+  const mazes = replayMazes(replay);
+  const first = mazes(replay.start.tick);
+  engine.playMaze(first.template, first.id);
+  engine.levelMazes = mazes;
 }
 
 /**
@@ -220,7 +248,7 @@ export function playReplay(engine: GameEngine, replay: Replay, onTick?: () => vo
   checkReplayFile(replay);
   Object.assign(engine.rules, replay.settings);
   if (engine.player) engine.player.invincible = replay.settings.invincible;
-  engine.playMaze(replay.maze?.data ?? null, replay.maze?.id);
+  setReplayMazes(engine, replay);
   engine.setState(replay.start);
   engine.paused = false;
   engine.rewindIndex = -1;

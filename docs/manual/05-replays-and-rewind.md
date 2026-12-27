@@ -59,14 +59,15 @@ A **replay** is a JSON file:
 }
 ```
 
-| Field         | Meaning                                                                            |
-| :------------ | :--------------------------------------------------------------------------------- |
-| `settings`    | The rules it was played with (the engine's `rules`; the name stays for the format) |
-| `start`       | The saved state it starts from (`GameState`)                                       |
-| `inputs`      | `[tick, direction]`: the direction is applied just before that frame runs          |
-| `maze`        | The maze it was played on (`id` and the maze), only when unlike the built-in one   |
-| `checkpoints` | `[tick, hash]`: the state hash after that frame, every second and at the end       |
-| `endTick`     | The last frame                                                                     |
+| Field         | Meaning                                                                                                                                                 |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `settings`    | The rules it was played with (the engine's `rules`; the name stays for the format)                                                                      |
+| `start`       | The saved state it starts from (`GameState`)                                                                                                            |
+| `inputs`      | `[tick, direction]`: the direction is applied just before that frame runs                                                                               |
+| `maze`        | The maze it starts on (`id` and the maze), only when unlike the built-in one                                                                            |
+| `laterMazes`  | The mazes of later levels, when another was chosen or saved meanwhile: `tick` (the frame that started the level), `id`, `data` (null: the built-in one) |
+| `checkpoints` | `[tick, hash]`: the state hash after that frame, every second and at the end                                                                            |
+| `endTick`     | The last frame                                                                                                                                          |
 
 **Playing one back** (`playReplay`) loads `start`, applies the inputs on their frames, and
 compares every checkpoint. The result says whether every hash matched, and if not, the first

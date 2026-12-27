@@ -112,8 +112,8 @@ next time it is connected.
 The game's maze comes from `assets/levels/maze.ldtk`, drawn in [LDtk](https://ldtk.io): the
 arcade's maze, unless you edit it. **⚙️ Options → Maze** chooses another one: any level of the
 `.ldtk` files in `assets/levels/`, with its own walls, dots, tunnels, enemy house and fruit spot.
-One that can't be played is listed with the reason. A new choice applies from the next new game or
-restart, and is saved in this browser. The attract demo is a recording on the game's own
+One that can't be played is listed with the reason. A new choice, or a new
+version of the file, applies from the next level, new game or restart, and is saved in this browser. The attract demo is a recording on the game's own
 maze, whichever one you choose; after an edit of `maze.ldtk`, `vp run demo:record` records it again.
 
 If a maze file can't be used, a notice in the top right corner says why and stays until you close

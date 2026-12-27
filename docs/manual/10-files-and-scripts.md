@@ -215,6 +215,7 @@ The files in `scripts/`:
 | `game/speedSource.ts`                          | Which speed applies to an actor this frame, and why                                                            |
 | `game/enemyAiUtils.ts`                         | Enemy decisions: closest exit, tie order, no-up tiles, frightened turns                                        |
 | `game/mazes.ts`                                | The mazes, as text maps with metadata                                                                          |
+| `game/mazeTrack.ts`                            | Which maze a recording was played on, frame by frame, for rewind and replays                                   |
 | `game/levels.ts`                               | Levels (the Studio's contract) read into mazes, with every reason one can't be played; a maze as a level       |
 | `game/enemyHouse.ts`                           | The enemy house read from a maze (door, doorstep, seats, inside), with the rules it must follow                |
 | `game/hudAnchors.ts`                           | Where the screen's texts and HUD go: one level entity type each, the arcade's places by default                |

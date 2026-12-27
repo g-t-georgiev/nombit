@@ -197,7 +197,7 @@ The files live in `assets/levels/` (and sprite sheets in `assets/sprites/`), as 
 reads them when the page loads, and again in dev builds when the Studio writes one. Options →
 Maze lists every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)), the ones that can't be
 played with their reason. The first is the game's own (key `classic`): the level called `classic`
-in `maze.ldtk`, else that file's first one. The choice applies from the next new game or
+in `maze.ldtk`, else that file's first one. The choice applies from the next level, new game or
 restart (`engine.setMaze`); the attract demo plays the game's own maze, as it
 was when the demo was recorded (`vp run demo:record`; a test fails when the file has changed since).
 

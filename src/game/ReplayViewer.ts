@@ -1,6 +1,6 @@
 import type { Direction, RuleSettings } from "../types";
 import { type GameState, hashGameState } from "./gameState";
-import { type Replay, type ReplayLog, checkReplayFile, playReplay } from "./replay";
+import { type Replay, ReplayLog, checkReplayFile, playReplay } from "./replay";
 import type { GameRunner } from "./GameRunner";
 import type GameEngine from "./GameEngine";
 
@@ -37,6 +37,7 @@ export class ReplayViewer {
     /** The live game's maze (a clip may play on another). */
     maze: GameEngine["maze"];
     mazeInPlay: GameEngine["mazeInPlay"];
+    levelMazes: GameEngine["levelMazes"];
   } | null = null;
   private divergedAt: number | null = null;
 
@@ -67,8 +68,10 @@ export class ReplayViewer {
         practiceAssisted: engine.practiceAssisted,
         maze: engine.maze,
         mazeInPlay: engine.mazeInPlay,
+        levelMazes: engine.levelMazes,
         rules: { ...engine.rules },
       };
+      engine.replayLog = new ReplayLog(); // the clip's frames don't go in the live game's
     }
     this.replay = replay;
     this.inputsByTick.clear();
@@ -149,8 +152,9 @@ export class ReplayViewer {
     Object.assign(engine.rules, saved.rules);
     engine.maze = saved.maze;
     engine.mazeInPlay = saved.mazeInPlay;
+    engine.levelMazes = saved.levelMazes;
     engine.setState(saved.state);
-    engine.replayLog = saved.log; // setState started a new recording: keep the old one
+    engine.replayLog = saved.log; // the live game's own recording, as it was
     engine.practiceAssisted = saved.practiceAssisted;
     engine.player.invincible = saved.rules.invincible;
     this.runner.setPaused("replay", false);

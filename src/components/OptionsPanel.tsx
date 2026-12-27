@@ -129,7 +129,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
         </div>
         <p className="text-[10px] text-neutral-500 leading-snug">
           Mazes drawn in LDtk are the .ldtk files in assets/levels. A new choice applies from the
-          next new game or restart; the attract demo always plays the arcade's maze.
+          next level, new game or restart; the attract demo always plays the game's own maze.
         </p>
       </section>
 

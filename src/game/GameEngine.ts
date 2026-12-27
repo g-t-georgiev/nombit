@@ -28,6 +28,7 @@ import { HouseController } from "../controllers/HouseController";
 import { DiagnosticController } from "../diagnostics/DiagnosticController";
 import { getMazeData } from "./mazes";
 import { CLASSIC_LEVEL_ID } from "./levels";
+import type { MazeInPlay, MazeSource } from "./mazeTrack";
 import type { SimEvent, SirenState } from "./simEvents";
 import { sirenStateOf } from "./siren";
 import { checkCollisions, triggerFrightenedMode } from "./sim/collisions";
@@ -262,7 +263,7 @@ export default class GameEngine {
   }
 
   /**
-   * The maze new games and restarts play (a level from the Studio's Levels tool, read by
+   * The maze new games, restarts and next levels play (a level from the Studio's Levels tool, read by
    * game/levels.ts), or null for the built-in classic maze. Not part of the saved state, like the
    * maze's walls: replays made on another maze carry it (see replay.ts).
    */
@@ -270,20 +271,26 @@ export default class GameEngine {
   /** The maze's id: "classic", or the level's id. */
   public mazeId = CLASSIC_LEVEL_ID;
 
-  /** Chooses the maze for the next new game or restart (the one in play doesn't change). */
+  /** Chooses the maze for the next level, new game or restart (the one in play doesn't change). */
   public setMaze(template: MazeData | null, id: string = CLASSIC_LEVEL_ID): void {
     this.mazeTemplate = template;
     this.mazeId = template ? id : CLASSIC_LEVEL_ID;
   }
 
   /**
-   * The maze in play: the one the current game started on (the chosen maze may have changed
-   * since). Replays record it when it isn't the classic one.
+   * The maze in play: the one the current level started on (the chosen maze may have changed
+   * since). The recording keeps which one was in play when (mazeTrack.ts).
    */
-  public mazeInPlay: { id: string; template: MazeData | null } = {
+  public mazeInPlay: MazeInPlay = {
     id: CLASSIC_LEVEL_ID,
     template: null,
   };
+
+  /**
+   * While frames that were already played run again (a rewind, a replay, the attract demo): the
+   * maze each level was played on, instead of the chosen one. A new game or restart ends it.
+   */
+  public levelMazes: MazeSource | null = null;
 
   /**
    * Puts `template` (null: the classic maze) in play now, all its dots back, without changing the
@@ -295,10 +302,14 @@ export default class GameEngine {
     this.mazeInPlay = { id: template ? id : CLASSIC_LEVEL_ID, template };
   }
 
-  /** A fresh copy of the chosen maze for a new game or level (the tiles change as dots go). */
+  /** A fresh copy of the maze for a new game or level (the tiles change as dots go). */
   private freshMaze(): MazeData {
-    this.mazeInPlay = { id: this.mazeId, template: this.mazeTemplate };
-    return copyMaze(this.mazeTemplate);
+    const { id, template } = this.levelMazes?.(this.tick) ?? {
+      id: this.mazeId,
+      template: this.mazeTemplate,
+    };
+    this.mazeInPlay = { id, template };
+    return copyMaze(template);
   }
 
   /** Returns and clears the events queued since the last call. */
@@ -387,6 +398,7 @@ export default class GameEngine {
     this.rewindIndex = -1;
     this.paused = false;
     this.tick = 0;
+    this.levelMazes = null;
     this.simRandom.reset();
 
     this.loadLevel(level); // maze, timers, house counters, PRNG, actors
@@ -573,10 +585,12 @@ export default class GameEngine {
    * Two players taking turns: switches to the other player's game, saved with `getState` when
    * their turn ended (or when the game started). It starts from their PLAYER ONE/TWO stage, as a
    * turn does on the original, with no start tune. The high score carries over (the higher one),
-   * and a new recording starts: replays and rewind stay within a turn.
+   * and a new recording starts: replays and rewind stay within a turn. `maze` is the one the
+   * turn was played on (the state only holds its tiles).
    */
-  public resumeTurn(state: GameState): void {
+  public resumeTurn(state: GameState, maze: MazeInPlay): void {
     const highScore = Math.max(this.highScore, state.highScore);
+    this.playMaze(maze.template, maze.id);
     applyState(this, state);
     this.highScore = highScore;
     this.rewindIndex = -1;
@@ -667,9 +681,15 @@ export default class GameEngine {
    * The result is exact: the sim is deterministic. Which frame to show is `timeline`'s job.
    */
   public showRecordedFrame(tick: number): void {
-    const { start, inputs } = this.replayLog.pathTo(tick);
+    const { start, maze, mazeAt, inputs } = this.replayLog.pathTo(tick);
     const outbox = this.outbox;
+    const levelMazes = this.levelMazes;
 
+    // Played on another maze than the one in play: that one, whole (the state holds only tiles)
+    if (maze.template !== this.mazeInPlay.template || maze.id !== this.mazeInPlay.id) {
+      this.playMaze(maze.template, maze.id);
+    }
+    this.levelMazes = mazeAt; // a level started on the way is on its own maze too
     applyState(this, start); // not setState: the recording stays
     this.rewindIndex = -1;
     this.paused = false;
@@ -682,6 +702,7 @@ export default class GameEngine {
       this.update();
     }
     this.resimulating = false;
+    this.levelMazes = levelMazes;
     this.outbox = outbox; // no sounds or UI events for the re-simulated frames
 
     // Exact, high score included: the shown high score follows the rewound game (the stored

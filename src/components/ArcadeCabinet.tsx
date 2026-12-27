@@ -323,7 +323,7 @@ export const ArcadeCabinet: React.FC<{
   };
 
   // Rules preset and joystick feel (Phase 5), remembered in this browser
-  /** A maze from Options: for the next new game or restart, remembered in this browser. */
+  /** A maze from Options: for the next level, new game or restart, remembered in this browser. */
   const handleSelectMaze = (key: string) => {
     const entry = library.get(key);
     if (!entry?.maze) return;

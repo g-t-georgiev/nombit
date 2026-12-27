@@ -1,7 +1,8 @@
 import type GameEngine from "../GameEngine";
 import type { GameState } from "../gameState";
 import type { Direction, RuleSettings } from "../../types";
-import { type Replay, checkReplayFile } from "../replay";
+import { type Replay, checkReplayFile, setReplayMazes } from "../replay";
+import type { MazeInPlay } from "../mazeTrack";
 import type { AttractScreen } from "./AttractScreen";
 import { IntroScreen, START_HINT } from "./IntroScreen";
 import { StartScreen } from "./StartScreen";
@@ -32,7 +33,7 @@ export const TURN_GAME_OVER_FRAMES = 121;
 /** One player's game in a two-player game, while the other plays. */
 interface Turn {
   /** Their game, saved when their turn ended (or when the game started); null while playing. */
-  saved: GameState | null;
+  saved: { state: GameState; maze: MazeInPlay } | null;
   /** Out of lives: their game is over. */
   out: boolean;
   /** Their score and level, as of their last turn (for the HUD, and the table at the end). */
@@ -285,7 +286,11 @@ export class Cabinet {
     let second: Turn | null = null;
     if (players === 2) {
       start(from[1]);
-      second = { saved: engine.getState(), out: false, ...from[1] };
+      second = {
+        saved: { state: engine.getState(), maze: engine.mazeInPlay },
+        out: false,
+        ...from[1],
+      };
       engine.drainEvents(); // player two's start isn't heard or shown; player one's is
     }
     start(from[0]);
@@ -315,12 +320,14 @@ export class Cabinet {
     const leaving = turns[this.currentPlayer - 1];
     leaving.score = this.engine.score;
     leaving.level = this.engine.level;
-    leaving.saved = leaving.out ? null : this.engine.getState();
+    leaving.saved = leaving.out
+      ? null
+      : { state: this.engine.getState(), maze: this.engine.mazeInPlay };
     const next = turns[player - 1];
-    const state = next.saved!;
+    const { state, maze } = next.saved!;
     next.saved = null;
     this.currentPlayer = player;
-    this.engine.resumeTurn(state);
+    this.engine.resumeTurn(state, maze);
     this.turnOverFrames = 0;
   }
 
@@ -432,7 +439,7 @@ export class Cabinet {
     for (const [t, dir] of replay.inputs) inputs.set(t, [...(inputs.get(t) ?? []), dir]);
     Object.assign(engine.rules, replay.settings);
     // The demo plays on the maze it was recorded on; the player's choice stays for their game
-    engine.playMaze(replay.maze?.data ?? null, replay.maze?.id);
+    setReplayMazes(engine, replay);
     engine.setState(replay.start);
     engine.watchingReplay = true; // the player's input can't steer it
     engine.drainEvents();
@@ -447,6 +454,7 @@ export class Cabinet {
     if (!demo) return;
     const engine = this.engine;
     engine.watchingReplay = false;
+    engine.levelMazes = null;
     engine.highScore = demo.borrowed.highScore;
     Object.assign(engine.rules, demo.borrowed.rules);
     engine.drainEvents();
