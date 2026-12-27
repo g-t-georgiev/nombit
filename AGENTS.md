@@ -29,3 +29,24 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+## Branches
+
+These are the repository's own rules for the skills in `.claude/skills/` and `.agents/skills/`. Where a skill says something else, this file wins.
+
+- `dev` is the default branch and holds the latest work. `main` holds the stable version and only takes pull requests from `dev`.
+- Branch from `dev` and open the pull request into `dev`. Do not push straight to `dev` or `main`.
+- Name branches `type/short-desc`, e.g. `feat/intermission-tune` or `fix/replay-maze`. The type is one of the commit types below; use the short forms `feat/` and `fix/`.
+- Never use an agent prefix (`claude/`, `ai/`, `codex/`, `cursor/`) or a generated name. If you were started on such a branch, create a properly named one before the first push.
+- Pull requests into `dev` are squashed. Pull requests from `dev` into `main` are merged with a merge commit, and the Sync dev workflow then brings `dev` up to `main`.
+- Never rewrite the history of `dev` or `main`.
+
+## Commits
+
+- Follow Conventional Commits. The types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. The commit-msg hook rejects anything else.
+- On your own feature branch, commit finished, tested work without asking for confirmation first.
+- Pull request titles follow the same format, because the squash merge uses the title as the commit message.
+
+## Reviews
+
+Write review comments as Conventional Comments, e.g. `issue (blocking): ...` or `suggestion: ...`.
