@@ -311,7 +311,8 @@ door.
   `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
   `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
   `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
-  one pixel of the game.
+  one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
+  middle 14 × 14 of their drawing.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     Aseprite's frame durations only matter for its own preview.
