@@ -1,17 +1,9 @@
 /// <reference types="node" />
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { basePath, publish, readManifest, remove, slugFor } from "../../scripts/pagesSite";
+import { basePath, type Branch, hasBuild, makeSite, slugFor } from "../../scripts/pagesSite";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -22,15 +14,17 @@ const temp = () => {
   dirs.push(d);
   return d;
 };
-/** A fake build: index.html naming the branch, and an assets folder. */
-function build(name: string): string {
+const newSite = () => join(temp(), "site");
+/** A fake build: index.html naming the branch and its base path, and an assets folder. */
+function build({ branch }: Branch, base: string): string {
   const dist = temp();
-  writeFileSync(join(dist, "index.html"), `<title>${name}</title>`);
+  writeFileSync(join(dist, "index.html"), `${branch} at ${base}`);
   mkdirSync(join(dist, "assets"));
-  writeFileSync(join(dist, "assets", `${name}.js`), name);
+  writeFileSync(join(dist, "assets", "game.js"), branch);
   return dist;
 }
-const at = (date: string, branch: string) => ({ branch, sha: `${branch}0000000`, date });
+const at = (date: string, branch: string): Branch => ({ branch, sha: `${branch}0000000`, date });
+const read = (...path: string[]) => readFileSync(join(...path), "utf8");
 
 describe("Branch builds on GitHub Pages", () => {
   it("gives every branch a folder in its URL, main included", () => {
@@ -43,75 +37,80 @@ describe("Branch builds on GitHub Pages", () => {
     expect(slugFor("index.html")).toBe("branch-index.html");
   });
 
-  it("every build sits in its folder; the front page is the list", () => {
-    const site = temp();
-    publish(site, build("main1"), at("2026-11-19 10:00", "main"));
-    publish(site, build("dev"), at("2026-11-19 11:00", "dev"));
-    publish(site, build("feature"), at("2026-11-19 12:00", "feature/x"));
-    publish(site, build("main2"), at("2026-11-19 13:00", "main"));
-
-    expect(readFileSync(join(site, "main", "index.html"), "utf8")).toBe("<title>main2</title>");
-    expect(readdirSync(join(site, "main", "assets"))).toEqual(["main2.js"]); // the old build went
-    expect(readFileSync(join(site, "dev", "index.html"), "utf8")).toBe("<title>dev</title>");
-    expect(existsSync(join(site, "feature-x", "assets", "feature.js"))).toBe(true);
+  it("builds every branch into its folder, for the path it is served from", () => {
+    const site = newSite();
+    const branches = [at("2026-11-19 12:00", "feature/x"), at("2026-11-19 10:00", "main")];
+    makeSite(site, branches, build, "/lab/");
+    expect(read(site, "main", "index.html")).toBe("main at /lab/main/");
+    expect(read(site, "feature-x", "index.html")).toBe("feature/x at /lab/feature-x/");
+    expect(read(site, "feature-x", "assets", "game.js")).toBe("feature/x");
     expect(existsSync(join(site, ".nojekyll"))).toBe(true);
-    expect(readFileSync(join(site, "index.html"), "utf8")).toContain('href="/main/"');
+    expect(read(site, "index.html")).toContain('href="/lab/main/"');
     // The old address of the list sends the browser on to the front page
-    expect(readFileSync(join(site, "branches", "index.html"), "utf8")).toContain(
-      'http-equiv="refresh" content="0; url=/"'
-    );
-    expect(
-      readManifest(site)
-        .branches.map((b) => b.slug)
-        .sort()
-    ).toEqual(["dev", "feature-x", "main"]);
+    expect(read(site, "branches", "index.html")).toContain('content="0; url=/lab/"');
   });
 
-  it("a new push of a branch replaces its build; a deleted branch's build goes", () => {
-    const site = temp();
-    publish(site, build("main"), at("2026-11-19 10:00", "main"));
-    publish(site, build("old"), at("2026-11-19 11:00", "dev"));
-    publish(site, build("new"), at("2026-11-19 12:00", "dev"));
-    expect(readdirSync(join(site, "dev", "assets"))).toEqual(["new.js"]);
-    expect(readManifest(site).branches).toHaveLength(2);
+  it("two branches on the same commit both get their build", () => {
+    const site = newSite();
+    const same = { sha: "448e844", date: "2026-12-27 12:59" };
+    makeSite(
+      site,
+      ["dev", "main"].map((branch) => ({ branch, ...same })),
+      build
+    );
+    expect(existsSync(join(site, "dev", "index.html"))).toBe(true);
+    expect(existsSync(join(site, "main", "index.html"))).toBe(true);
+  });
 
-    remove(site, "dev");
-    expect(existsSync(join(site, "dev"))).toBe(false);
-    expect(readManifest(site).branches.map((b) => b.branch)).toEqual(["main"]);
+  it("leaves out Dependabot's branches, gh-pages and HEAD", () => {
+    expect(["main", "dev", "dependabot-notes"].every(hasBuild)).toBe(true);
+    const site = newSite();
+    const names = ["HEAD", "gh-pages", "dependabot/npm/vite", "dev"];
+    const made = makeSite(
+      site,
+      names.map((n) => at("2026-11-19 10:00", n)),
+      build
+    );
+    expect(made.branches.map((b) => b.branch)).toEqual(["dev"]);
+  });
+
+  it("a branch that doesn't build is listed as failed, and the others are published", () => {
+    const site = newSite();
+    const branches = [at("2026-11-19 11:00", "broken"), at("2026-11-19 10:00", "main")];
+    makeSite(site, branches, (b, base) => (b.branch === "broken" ? null : build(b, base)));
+    expect(existsSync(join(site, "main", "index.html"))).toBe(true);
+    expect(existsSync(join(site, "broken"))).toBe(false);
+    const page = read(site, "index.html");
+    expect(page).toContain("build failed");
+    expect(page).not.toContain('href="/broken/"');
+  });
+
+  it("two names that give one folder: the first keeps it, the other is listed as failed", () => {
+    const site = newSite();
+    const branches = [at("2026-11-19 11:00", "feature/x"), at("2026-11-19 10:00", "feature-x")];
+    const made = makeSite(site, branches, build);
+    expect(read(site, "feature-x", "assets", "game.js")).toBe("feature/x");
+    expect(made.branches.map((b) => b.failed ?? false)).toEqual([false, true]);
+  });
+
+  it("only makes a site in a new folder, never over files that are there", () => {
+    expect(() => makeSite(temp(), [], build)).toThrow("already exists");
   });
 
   it("lists main first, then the other branches newest first, with their last commit", () => {
-    const site = temp();
-    publish(site, build("main"), at("2026-11-19 10:00", "main"));
-    publish(site, build("dev"), at("2026-11-19 11:00", "dev"));
-    publish(
-      site,
-      build("f"),
+    const site = newSite();
+    const branches = [
+      at("2026-11-19 11:00", "dev"),
+      at("2026-11-19 10:00", "main"),
       { ...at("2026-11-19 12:00", "feature/<b>"), subject: "feat: a <new> thing" },
-      "/lab/",
-      "https://github.com/someone/lab"
-    );
-    const page = readFileSync(join(site, "index.html"), "utf8");
+    ];
+    makeSite(site, branches, build, "/lab/", "https://github.com/someone/lab");
+    const page = read(site, "index.html");
     expect(page.indexOf(">main<")).toBeLessThan(page.indexOf("feature/&lt;b&gt;"));
     expect(page.indexOf("feature/&lt;b&gt;")).toBeLessThan(page.indexOf(">dev<"));
     expect(page).toContain('href="/lab/feature-b/"');
     expect(page).toContain("feat: a &lt;new&gt; thing");
     expect(page).toContain('href="https://github.com/someone/lab/commit/');
     expect(page).toContain('href="https://github.com/someone/lab/tree/feature/&lt;b&gt;"');
-  });
-
-  it("takes main's old root build off a site made before every branch had a folder", () => {
-    const site = temp();
-    mkdirSync(join(site, "assets"));
-    writeFileSync(join(site, "assets", "old.js"), "old");
-    writeFileSync(join(site, "index.html"), "<title>old root</title>");
-    writeFileSync(
-      join(site, "previews.json"),
-      JSON.stringify({ root: { files: ["index.html", "assets"] }, branches: [] })
-    );
-    publish(site, build("dev"), at("2026-11-19 11:00", "dev"));
-    expect(existsSync(join(site, "assets"))).toBe(false);
-    expect(readFileSync(join(site, "index.html"), "utf8")).toContain("builds per branch");
-    expect(readManifest(site).root).toBeUndefined();
   });
 });

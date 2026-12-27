@@ -319,19 +319,20 @@ Every branch is built and published on GitHub Pages, each at its own address, on
 | [g-t-georgiev.github.io/nombit](https://g-t-georgiev.github.io/nombit/) | the list of builds: every branch, with its last commit    |
 | `g-t-georgiev.github.io/nombit/<branch>/`                               | that branch's build: `/nombit/main/`, `/nombit/dev/`, ... |
 
-- The front page lists `main` first, then the other branches, the most recently built first.
-  Each entry shows the branch's last commit (its message, and a link to it on GitHub), when it
-  was built, and a link to the branch's source. Click a branch to load its build.
+- The front page lists `main` first, then the other branches, the latest commit first.
+  Each entry shows the branch's last commit (its message, its date and a link to it on GitHub) and
+  a link to the branch's source. Click a branch to load its build.
 - A branch's name becomes its folder: lowercase, with anything but letters, digits, dots and
   dashes turned into a dash (`refactor/pass-2` → `/nombit/refactor-pass-2/`).
 - Every build shows its branch in the footer ("build: dev").
-- Deleting a branch takes its build off the site.
+- Every run builds every branch and publishes the whole site, so nothing is stored between runs.
+  Deleting a branch starts a run too, and its build is gone from the site.
+- A branch that doesn't build is listed as "build failed"; the others are published as usual.
 - The old address of the list, `/nombit/branches/`, sends the browser on to the front page.
-- The whole site is kept in the `gh-pages` branch, as one commit that each run replaces, and
-  published with GitHub's Pages actions. Don't push to it by hand.
-- If a run fails at its deploy step (GitHub sometimes can't find the upload it just made), re-run
-  it: each attempt uploads under its own name, so a re-run doesn't trip over the failed one's.
-  Or let it be: `gh-pages` was already updated, and the next Pages run deploys the whole site.
+- GitHub names a deployment after a commit, and a second one of the same commit can report success
+  without going live. `main` and `dev` often share a commit (right after a sync), so each run makes
+  a commit of its own for the name; it is on no branch and changes nothing.
+- If a run fails, re-run it, or let it be: the next one publishes every branch anyway.
 
 The site's address follows the repository's name (`/nombit/`); renaming the repository moves it.
 The workflow is [pages.yml](../../.github/workflows/pages.yml); the site's layout and its front
