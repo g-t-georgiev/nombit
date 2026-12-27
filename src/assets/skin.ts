@@ -46,6 +46,18 @@ export const CLIP = {
   /** What there is to eat in the maze (and in the attract screen's points table). */
   dot: "pellet.dot",
   energizer: "pellet.energizer",
+  /** The walls, made from quarters of these (game/render/walls.ts), and the enemies' door. */
+  wall: {
+    /** Nothing beside it: its quarters are a wall's outer corners. */
+    single: "maze.wall.single",
+    vertical: "maze.wall.vertical",
+    horizontal: "maze.wall.horizontal",
+    /** Walls on every side but not diagonally: its quarters are the inner corners. */
+    inner: "maze.wall.inner",
+    /** The inside of a thick wall. */
+    full: "maze.wall.full",
+  },
+  gate: "maze.gate",
   /** A spare life in the HUD. */
   life: "life",
   /** Points shown where an enemy (or fruit) was eaten; drawn as text when a skin lacks them. */
@@ -113,6 +125,8 @@ export const REQUIRED_CLIPS: readonly string[] = [
   CLIP.enemyFrightenedFlash,
   ...DIRECTIONS.map(CLIP.enemyEyes),
   ...FRUIT.map(CLIP.fruit),
+  ...Object.values(CLIP.wall),
+  CLIP.gate,
   CLIP.dot,
   CLIP.energizer,
   CLIP.life,
