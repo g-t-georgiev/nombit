@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
+import { FirstIntermission } from "../../src/game/intermissions/FirstIntermission";
 import {
   BUILTIN_WAVES,
   GAME_SOUNDS,
@@ -443,7 +444,7 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
     }
   });
 
-  it("loads all 15 game .sound.json files and routes SoundEngine cues and sirens through playAudioData", async () => {
+  it("loads the game's .sound.json files and routes SoundEngine cues and sirens through playAudioData", async () => {
     vi.useFakeTimers();
     expect(GAME_SOUNDS.sirenNormal).toHaveLength(5);
     expect(GAME_SOUNDS.intro.tracks).toHaveLength(2);
@@ -507,5 +508,103 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
     const beforeExtra = mock.oscs.length;
     engine.playExtraLife();
     expect(mock.oscs).toHaveLength(beforeExtra + 44);
+  });
+});
+
+describe("The intermission's tune", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tune = GAME_SOUNDS.intermissions[1]!;
+  const scene = new FirstIntermission();
+  const notes = tune.tracks.flatMap((t) =>
+    t.events.map((e) => ({ voice: t.id, from: e.delaySec!, to: e.delaySec! + e.sweep.at(-1)![0] }))
+  );
+
+  it("is as long as the scene, on the arcade chip's three voices", () => {
+    expect(tune.durationSec).toBeCloseTo(scene.frames / ARCADE_REFRESH_HZ, 2);
+    expect(Math.max(...notes.map((n) => n.to))).toBeLessThan(tune.durationSec);
+    expect(tune.tracks).toHaveLength(3);
+    for (const { id } of tune.tracks) {
+      // One note at a time in each voice
+      const own = notes.filter((n) => n.voice === id).sort((a, b) => a.from - b.from);
+      own.slice(1).forEach((n, i) => expect(n.from).toBeGreaterThanOrEqual(own[i].to));
+    }
+  });
+
+  it("turns with the scene: a breath once Vex has left, the stomp as the giant comes on", () => {
+    const enters = (who: string) =>
+      Array.from({ length: scene.frames }, (_, f) => f).find((f) =>
+        scene.actorsAt(f).some((a) => a.who === who)
+      )! / ARCADE_REFRESH_HZ;
+    // Quiet just before the second half, whose first note comes as blue Vex is on his way
+    const half = tune.durationSec / 2;
+    expect(notes.some((n) => n.to > half - 0.45 && n.from < half - 0.01)).toBe(false);
+    expect(enters("BLUE_VEX")).toBeLessThan(half);
+    // The bass's first long note of the second half
+    const stomp = notes.find((n) => n.voice === "bass" && n.from > half && n.to - n.from > 0.25)!;
+    expect(Math.abs(stomp.from - enters("GIANT_NIBBLE"))).toBeLessThan(0.2);
+  });
+
+  it("starts once, from the scene's place, and only again when they drift apart", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const start = mock.ctx.currentTime;
+    const engine = new SoundEngine(() => mock.ctx);
+    engine.updateIntermissionTune(1, 0);
+    expect(mock.oscs).toHaveLength(notes.length);
+    for (let i = 1; i <= 60; i++) {
+      mock.advanceTime(1 / 60);
+      engine.updateIntermissionTune(1, i / 60);
+    }
+    expect(mock.oscs).toHaveLength(notes.length); // in step: left alone
+
+    // The scene jumped (a rewind, a hidden tab): only what is left of the tune plays
+    engine.updateIntermissionTune(1, 6);
+    const later = notes.filter((n) => n.to > 6);
+    expect(mock.oscs).toHaveLength(notes.length + later.length);
+    expect(Math.min(...mock.oscs.slice(notes.length).map((o) => o.startedAt[0]))).toBeCloseTo(
+      start + 1,
+      2
+    );
+
+    // Twice the speed: started again, twice as fast
+    const before = mock.oscs.length;
+    engine.updateIntermissionTune(1, 0, 2);
+    expect(mock.oscs[before + 1].startedAt[0]).toBeCloseTo(start + 1 + notes[1].from / 2, 3);
+
+    engine.stopIntermissionTune();
+    expect(engine.intermissionTune).toBeNull();
+    expect(mock.oscs.slice(before).every((o) => o.stoppedCount === 2)).toBe(true);
+  });
+
+  it("a sound may start in the middle of a note: the rest of its sweep plays", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const start = mock.ctx.currentTime;
+    const engine = new SoundEngine(() => mock.ctx);
+    const slide: SoundSequenceAsset = {
+      ...INTRO_FIXTURE,
+      timing: undefined,
+      tracks: [
+        {
+          id: "a",
+          wave: "soft",
+          level: 0.1,
+          events: [
+            {
+              sweep: [
+                [0, 100],
+                [1, 200],
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    engine.playAudioData(slide, { startAtSec: 0.25 });
+    expect(mock.oscs[0].freqSet[0].value).toBeCloseTo(125);
+    expect(mock.oscs[0].freqRamps[0]).toEqual({ value: 200, time: start + 0.75 });
   });
 });

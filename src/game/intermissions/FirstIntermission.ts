@@ -35,7 +35,8 @@ const onBoard = (x: number, halfWidth: number) => x > -halfWidth && x < 28 + hal
 /**
  * The first intermission, after level 2: 10.43 s, measured on footage of the original. Nibble
  * runs off to the left with Vex after him; then Vex comes back blue, chased by a giant
- * Nibble. Its tune isn't played yet (an open item). It may be skipped: the frames it skips are
+ * Nibble. Its tune (`intermission-1.sound.json`, our own) turns with the scene: a chase in minor,
+ * then the same idea in major, with a stomping bass as the giant comes on. It may be skipped: the frames it skips are
  * still counted (`GameEngine.skipIntermission`).
  */
 export class FirstIntermission extends Intermission {
