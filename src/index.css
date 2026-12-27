@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* The game's pixel font for canvas texts (Emulogic, (c) 2004 ck! / freakyfonts.de) */
+/* The game's pixel font for canvas texts (Press Start 2P, SIL Open Font License: public/fonts/PressStart2P-OFL.txt) */
 @font-face {
-  font-family: "Emulogic";
-  src: url("/fonts/Emulogic.ttf") format("truetype");
+  font-family: "Press Start 2P";
+  src: url("/fonts/PressStart2P-Regular.ttf") format("truetype");
   font-display: block;
 }
 

@@ -28,7 +28,9 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                    |
 | `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                   |
 | `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                                                           |
-| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                                                             |
+| `public/fonts/PressStart2P-Regular.ttf`    | The pixel font used on the canvas (Press Start 2P, SIL Open Font License)                                                                                                         |
+| `public/fonts/PressStart2P-OFL.txt`        | The font's license, which has to stay with it                                                                                                                                     |
+| `LICENSE`                                  | The MIT License: reuse with credit                                                                                                                                                |
 | `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                                                                      |
 
 ## Scripts
@@ -80,7 +82,7 @@ The files in `scripts/`:
 | `buildInfo.ts`           | The branch a build was made from, shown in the footer |
 | `brand.ts`               | The game's name and tagline, in one place             |
 | `App.tsx`                | The root component (the cabinet)                      |
-| `index.css`              | Tailwind, the Emulogic font face, base styles         |
+| `index.css`              | Tailwind, the Press Start 2P font face, base styles   |
 | `styles/transitions.css` | Panel open and close animations                       |
 | `styles/docs.css`        | The manual's page styles and code colors              |
 

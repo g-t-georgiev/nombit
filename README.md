@@ -112,5 +112,19 @@ Every file is described in [Files and scripts](docs/manual/10-files-and-scripts.
   and look; it contains no code or data from the original ROMs.
 - The main source is _The Pac-Man Dossier_ by Jamey Pittman; frightened-enemy randomness after
   _Retro Game Mechanics Explained_.
-- **Emulogic** font (canvas texts), © 2004 ck! / [freakyfonts.de](http://www.freakyfonts.de), in
-  `public/fonts/`. Check the author's terms before publishing the game.
+- **[Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P)** font (canvas texts) by
+  CodeMan38, © 2012 The Press Start 2P Project Authors, under the
+  [SIL Open Font License](public/fonts/PressStart2P-OFL.txt).
+
+## License
+
+Nombit is made by **Georgi Toni Georgiev** ([g-t-georgiev](https://github.com/g-t-georgiev)) and
+is free to use, change and share under the [MIT License](LICENSE), in commercial work too. Its one
+condition is the credit: keep the copyright notice and the license text with your copy. A line like
+this in your own credits does it:
+
+> Based on [Nombit](https://github.com/g-t-georgiev/nombit) by Georgi Toni Georgiev, MIT License.
+
+The license covers this project's own work. It doesn't cover the font, which has its own license
+(above), or the start tune, whose notes follow the 1980 original's, and it gives no rights to
+Bandai Namco's names and trademarks.

@@ -29,7 +29,7 @@ const S = T / TILE_PX; // level pixels to canvas pixels
 
 const TEXT = "#ffffff";
 const PAUSED_COLOR = "#00ffff";
-/** Emulogic at one tile (16 px): the arcade's one character per tile. */
+/** The arcade font at one tile (16 px): the arcade's one character per tile. */
 const FONT = arcadeFont(T);
 
 /** An anchor's place, or null when it isn't drawn in this pass (another layer's). */
@@ -40,7 +40,7 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, at: HudAnchor | n
   if (!at) return;
   const left = rowStart(at, text.length, TILE_PX);
   for (let i = 0; i < text.length; i++) {
-    ctx.fillText(text[i], (left + i * TILE_PX + TILE_PX / 2) * S, at.y * S + 1);
+    ctx.fillText(text[i], (left + i * TILE_PX + TILE_PX / 2) * S, at.y * S);
   }
 }
 
