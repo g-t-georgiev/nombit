@@ -1,26 +1,18 @@
 /// <reference types="node" />
 // The GitHub Pages site, one build per branch (see the manual, "Testing and CI" > "The live site
-// and branch builds"). The site lives in the gh-pages branch:
+// and branch builds"):
 //
 //   /<repo>/                 the list of builds: every branch, with its last commit
 //   /<repo>/<branch>/        each branch's build, main included: /<repo>/main/, /<repo>/dev/, ...
 //   /<repo>/branches/        the old address of the list: sends the browser on to /<repo>/
 //
-// CI (.github/workflows/pages.yml) builds a branch and calls:
-//   vpx ./scripts/pagesSite.ts base <branch> [--root /<repo>/]     the build's base path
-//   vpx ./scripts/pagesSite.ts publish --site <dir> --dist dist --branch <b> --sha <sha>
-//                                       [--subject <commit subject>] [--repo <GitHub URL>]
-//   vpx ./scripts/pagesSite.ts remove --site <dir> --branch <b>    (a deleted branch)
-import {
-  appendFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
+// Every run builds every branch of origin afresh, so nothing is kept between runs and a deleted
+// branch simply isn't there. CI (.github/workflows/pages.yml) calls:
+//   vpx ./scripts/pagesSite.ts --site <new dir> [--root /<repo>/] [--repo <GitHub URL>]
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GAME_TAGLINE, GAME_TITLE } from "../src/brand";
 
@@ -40,47 +32,42 @@ export function slugFor(branch: string): string {
   return RESERVED.has(safe) ? `branch-${safe}` : safe;
 }
 
+/** Branches with no build: Dependabot's, and gh-pages (where the site was once stored). */
+export const hasBuild = (branch: string): boolean =>
+  branch !== "HEAD" && branch !== "gh-pages" && !branch.startsWith("dependabot/");
+
 /** The path a branch's build is served from: `/<repo>/<slug>/`, main included. */
 export function basePath(branch: string, root = "/"): string {
   return `${root}${slugFor(branch)}/`;
 }
 
-export interface PreviewEntry {
+/** A branch and its last commit. */
+export interface Branch {
   branch: string;
-  slug: string;
   sha: string;
-  /** When it was built, "YYYY-MM-DD HH:MM UTC". */
+  /** When the commit was made, "YYYY-MM-DD HH:MM UTC". */
   date: string;
   /** The first line of the commit's message. */
   subject?: string;
 }
 
-/** What the site holds, kept in its previews.json. */
+export interface PreviewEntry extends Branch {
+  slug: string;
+  /** The branch didn't build: it is listed, without a link to play it. */
+  failed?: boolean;
+}
+
+/** What the site holds, also kept in its previews.json. */
 export interface SiteManifest {
   /** The repository's GitHub URL, for links to branches and commits. */
   repo?: string;
   branches: PreviewEntry[];
-  /**
-   * Sites made before every branch had its own folder kept main's build at the root, with the
-   * files it owned listed here. Removed (with those files) on the next publish.
-   */
-  root?: { files: string[] } | null;
-}
-
-const MANIFEST = "previews.json";
-const emptyManifest = (): SiteManifest => ({ branches: [] });
-
-export function readManifest(site: string): SiteManifest {
-  const path = join(site, MANIFEST);
-  return existsSync(path)
-    ? (JSON.parse(readFileSync(path, "utf8")) as SiteManifest)
-    : emptyManifest();
 }
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Main first, then the other branches, most recently built first. */
+/** Main first, then the other branches, the latest commit first. */
 export function orderedBuilds(manifest: SiteManifest): PreviewEntry[] {
   const others = manifest.branches
     .filter((b) => b.branch !== MAIN_BRANCH)
@@ -89,7 +76,7 @@ export function orderedBuilds(manifest: SiteManifest): PreviewEntry[] {
   return main ? [main, ...others] : others;
 }
 
-/** One build's row: its link, what its last commit says, the commit and when it was built. */
+/** One build's row: its link, what its last commit says, the commit and its date. */
 function row(b: PreviewEntry, root: string, repo: string | undefined): string {
   const short = escape(b.sha.slice(0, 7));
   const commit = repo
@@ -99,10 +86,14 @@ function row(b: PreviewEntry, root: string, repo: string | undefined): string {
     ? ` <a class="src" href="${escape(repo)}/tree/${escape(b.branch)}" title="The branch on GitHub">source</a>`
     : "";
   const tag = b.branch === MAIN_BRANCH ? ' <span class="tag">main line</span>' : "";
+  const name = `<span class="name">${escape(b.branch)}</span>`;
+  const play = b.failed
+    ? `<b>${name}</b> <span class="tag failed">build failed</span>`
+    : `<a class="play" href="${root}${b.slug}/">▶ ${name}</a>`;
   return `<li>
-  <a class="play" href="${root}${b.slug}/">▶ <span class="name">${escape(b.branch)}</span></a>${tag}
+  ${play}${tag}
   <p class="subject">${b.subject ? escape(b.subject) : "&nbsp;"}</p>
-  <p class="meta">${commit} · built ${escape(b.date)}${source}</p>
+  <p class="meta">${commit} · ${escape(b.date)}${source}</p>
 </li>`;
 }
 
@@ -132,6 +123,7 @@ export function renderIndex(manifest: SiteManifest, root = "/"): string {
   .play { font-weight: bold; font-size: 1.05rem; text-decoration: none; }
   .play:hover .name { text-decoration: underline; }
   .tag { font-size: 0.75rem; color: #fde68a; border: 1px solid #854d0e; border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+  .failed { color: #fca5a5; border-color: #7f1d1d; }
   .subject { margin: 6px 0 2px; }
   .meta { margin: 0; color: #a3a3a3; font-size: 0.85rem; }
   .sha { color: #fde68a; font-family: ui-monospace, monospace; }
@@ -143,8 +135,8 @@ export function renderIndex(manifest: SiteManifest, root = "/"): string {
 <p class="lead">${escape(GAME_TAGLINE)}</p>
 <p class="how">Every branch of the repository is built and published here on each push, so a
 change can be played before it is merged. Pick a branch to load its build; <b>main</b> is the
-main line. Each entry shows the branch's last commit and when it was built. A deleted branch's
-build goes away.</p>
+main line. Each entry shows the branch's last commit and its date. A deleted branch's build goes
+away.</p>
 ${list}
 </main>
 </body>
@@ -168,95 +160,114 @@ function renderRedirect(root: string): string {
 }
 
 function writeSiteFiles(site: string, manifest: SiteManifest, root: string): void {
-  writeFileSync(join(site, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(join(site, "previews.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(join(site, "index.html"), renderIndex(manifest, root));
   mkdirSync(join(site, "branches"), { recursive: true });
   writeFileSync(join(site, "branches", "index.html"), renderRedirect(root));
   writeFileSync(join(site, ".nojekyll"), ""); // serve the files as they are
 }
 
-/** A site from before every branch had a folder: take main's old root build off it. */
-function dropLegacyRoot(site: string, manifest: SiteManifest): void {
-  for (const f of manifest.root?.files ?? []) {
-    if (f === "index.html") continue; // the front page now
-    rmSync(join(site, f), { recursive: true, force: true });
-  }
-  delete manifest.root;
-}
-
-/** Puts a branch's build on the site, in its folder (main's too). */
-export function publish(
+/**
+ * Makes the whole site in a new folder: every branch's build in its own, and the list. `build`
+ * makes one branch's build for a base path and returns its folder, or null when it fails: one
+ * broken branch doesn't keep the others off the site.
+ */
+export function makeSite(
   site: string,
-  dist: string,
-  entry: { branch: string; sha: string; date: string; subject?: string },
+  branches: Branch[],
+  build: (branch: Branch, base: string) => string | null,
   root = "/",
   repo?: string
 ): SiteManifest {
+  if (existsSync(site)) throw new Error(`${site} already exists: the site is made in a new folder`);
   mkdirSync(site, { recursive: true });
-  const manifest = readManifest(site);
-  dropLegacyRoot(site, manifest);
-  if (repo) manifest.repo = repo;
-  const slug = slugFor(entry.branch);
-  rmSync(join(site, slug), { recursive: true, force: true });
-  cpSync(dist, join(site, slug), { recursive: true });
-  manifest.branches = [...manifest.branches.filter((b) => b.slug !== slug), { ...entry, slug }];
+  const manifest: SiteManifest = { repo, branches: [] };
+  for (const entry of branches.filter((b) => hasBuild(b.branch))) {
+    const slug = slugFor(entry.branch);
+    // Two names can give one folder (feature/x and feature-x): the first keeps it
+    const taken = manifest.branches.some((b) => b.slug === slug);
+    const dist = taken ? null : build(entry, basePath(entry.branch, root));
+    if (dist) cpSync(dist, join(site, slug), { recursive: true });
+    manifest.branches.push(dist ? { ...entry, slug } : { ...entry, slug, failed: true });
+  }
   writeSiteFiles(site, manifest, root);
   return manifest;
 }
 
-/** Takes a deleted branch's build off the site. */
-export function remove(site: string, branch: string, root = "/"): SiteManifest {
-  const manifest = readManifest(site);
-  dropLegacyRoot(site, manifest);
-  const slug = slugFor(branch);
-  rmSync(join(site, slug), { recursive: true, force: true });
-  manifest.branches = manifest.branches.filter((b) => b.slug !== slug);
-  writeSiteFiles(site, manifest, root);
-  return manifest;
+/** Origin's branches as last fetched, the latest commit first. */
+function originBranches(): Branch[] {
+  const format = ["%(refname:lstrip=3)", "%(objectname)", "%(committerdate:unix)", "%(subject)"];
+  const refs = execFileSync(
+    "git",
+    [
+      "for-each-ref",
+      "--sort=-committerdate",
+      `--format=${format.join("%09")}`,
+      "refs/remotes/origin",
+    ],
+    { encoding: "utf8" }
+  );
+  return refs
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [branch, sha, seconds, ...subject] = line.split("\t");
+      const date = new Date(Number(seconds) * 1000).toISOString();
+      return {
+        branch,
+        sha,
+        date: `${date.slice(0, 16).replace("T", " ")} UTC`,
+        subject: subject.join("\t") || undefined,
+      };
+    });
+}
+
+/** Builds a branch from its own checkout (a git worktree in `work`), with its own packages. */
+function buildBranch(work: string, { branch, sha }: Branch, base: string): string | null {
+  const tree = join(work, slugFor(branch));
+  const run = (command: string, args: string[], cwd?: string) =>
+    spawnSync(command, args, {
+      cwd,
+      stdio: "inherit",
+      // Every build shows its branch in the footer
+      env: { ...process.env, VITE_BUILD_BRANCH: branch },
+    }).status === 0;
+  console.log(`::group::${branch} → ${base}`);
+  const ok =
+    run("git", ["worktree", "add", "--detach", tree, sha]) &&
+    run("vp", ["install"], tree) &&
+    run("vp", ["build", "--base", base], tree);
+  console.log("::endgroup::");
+  if (!ok) console.log(`::warning::${branch} didn't build: the site lists it as failed`);
+  return ok ? join(tree, "dist") : null;
 }
 
 // Run as a script
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const [command, ...rest] = process.argv.slice(2).filter((a) => a !== "--");
   const opt = (name: string) => {
-    const i = rest.indexOf(name);
-    return i >= 0 ? rest[i + 1] : undefined;
+    const i = process.argv.indexOf(name);
+    return i >= 0 ? process.argv[i + 1] : undefined;
   };
-  const root = opt("--root") ?? "/";
-  const need = (name: string) => {
-    const v = opt(name);
-    if (!v) {
-      console.error(`missing ${name}`);
-      process.exit(2);
-    }
-    return v;
-  };
-  if (command === "base") {
-    const base = basePath(rest[0], root);
-    console.log(base);
-    // In GitHub Actions, also as the step's output
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `base=${base}\n`);
-  } else if (command === "publish") {
-    const m = publish(
-      need("--site"),
-      need("--dist"),
-      {
-        branch: need("--branch"),
-        sha: need("--sha"),
-        date: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC",
-        subject: opt("--subject") || undefined,
-      },
-      root,
-      opt("--repo") || undefined
-    );
-    console.log(
-      `Published ${opt("--branch")} at ${basePath(need("--branch"), root)} (${m.branches.length} builds on the site).`
-    );
-  } else if (command === "remove") {
-    remove(need("--site"), need("--branch"), root);
-    console.log(`Removed the build of ${opt("--branch")}.`);
-  } else {
-    console.error("usage: pagesSite.ts base <branch> | publish ... | remove ...");
+  const site = opt("--site");
+  if (!site) {
+    console.error("usage: pagesSite.ts --site <new dir> [--root /<repo>/] [--repo <GitHub URL>]");
     process.exit(2);
+  }
+  const work = mkdtempSync(join(tmpdir(), "branch-builds-"));
+  try {
+    const { branches } = makeSite(
+      resolve(site),
+      originBranches(),
+      (branch, base) => buildBranch(work, branch, base),
+      opt("--root"),
+      opt("--repo")
+    );
+    const built = branches.filter((b) => !b.failed).length;
+    console.log(`Built ${built} of ${branches.length} branches.`);
+    // Nothing built is a fault of the run, not of a branch: keep the site that is up
+    if (built === 0) process.exitCode = 1;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+    execFileSync("git", ["worktree", "prune"]);
   }
 }
