@@ -112,7 +112,7 @@ The files in `scripts/`:
 | File                   | Owns                                                                          |
 | :--------------------- | :---------------------------------------------------------------------------- |
 | `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers |
-| `audio/gameSounds.ts`  | Registry loading the 16 `.sound.json` assets: sounds, tunes and siren stages  |
+| `audio/gameSounds.ts`  | Registry loading the 18 `.sound.json` assets: sounds, tunes and siren stages  |
 | `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects |
 
 ### components/
@@ -202,6 +202,8 @@ The files in `scripts/`:
 | `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                                   |
 | `game/intermissions/Intermission.ts`           | The base class every intermission extends: its length, the HUD rows it keeps, a placeholder screen             |
 | `game/intermissions/FirstIntermission.ts`      | The intermission after level 2: its scene, as measured on footage                                              |
+| `game/intermissions/SecondIntermission.ts`     | The one after level 5: Vex's flame catches on a thorn and tears                                                |
+| `game/intermissions/ThirdIntermission.ts`      | The one after levels 9, 13 and 17: Vex comes back dragging its flame                                           |
 | `game/intermissions/IntermissionController.ts` | Which intermission follows which level                                                                         |
 | `game/cabinet/Cabinet.ts`                      | The layer above the game: the attract loop while nobody plays, start, back to the loop after a game over       |
 | `game/cabinet/AttractScreen.ts`                | The base class of an attract-loop screen: its length and how it draws                                          |

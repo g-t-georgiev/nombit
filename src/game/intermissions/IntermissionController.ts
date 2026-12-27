@@ -1,13 +1,22 @@
 import type { Intermission } from "./Intermission";
 import { FirstIntermission } from "./FirstIntermission";
+import { SecondIntermission } from "./SecondIntermission";
+import { ThirdIntermission } from "./ThirdIntermission";
 
 /**
  * Which intermission follows which level: the level that was just cleared, and a factory for its
- * intermission. On the original the first one follows level 2 (seen on footage); later ones
- * follow later levels, to be added here with their own classes once footage shows which.
+ * intermission. As on the original: the first follows level 2 (seen on footage), the second level
+ * 5, and the third levels 9, 13 and 17; none after that.
  */
-export const INTERMISSION_SCHEDULE: ReadonlyMap<number, () => Intermission> = new Map([
+export const INTERMISSION_SCHEDULE: ReadonlyMap<number, () => Intermission> = new Map<
+  number,
+  () => Intermission
+>([
   [2, () => new FirstIntermission()],
+  [5, () => new SecondIntermission()],
+  [9, () => new ThirdIntermission()],
+  [13, () => new ThirdIntermission()],
+  [17, () => new ThirdIntermission()],
 ]);
 
 /**

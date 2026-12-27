@@ -87,7 +87,7 @@ export function renderEnemies(
       drawClip(ctx, clip, time, x, y, { variant });
       return;
     }
-    drawEnemy(ctx, type, g.dir, time, x, y, variant);
+    drawEnemy(ctx, CLIP.enemyBody(type), g.dir, time, x, y, variant);
   });
 
   // The eaten enemy's score goes over the other enemies: two can reach Nibble on one tile in
