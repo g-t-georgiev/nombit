@@ -30,17 +30,16 @@ const EnemyAvatar: React.FC<{ type: EnemyType; size?: number; active: boolean }>
       viewBox="0 0 24 24"
       className={`transition-transform ${active ? "scale-100 opacity-100 drop-shadow-[0_0_6px_rgba(255,255,255,0.4)]" : "scale-90 opacity-40 grayscale"}`}
     >
-      {/* Enemy Dome & Tentacles Body */}
+      {/* The wisp: its flame, the light inside it, and its eyes */}
       <path
-        d="M 3 12 C 3 6.5 7 2 12 2 C 17 2 21 6.5 21 12 L 21 21 L 18 18.5 L 15 21 L 12 18.5 L 9 21 L 6 18.5 L 3 21 Z"
+        d="M 11 1 L 13 6 L 17 3.5 L 17 8 C 20 9.5 22 12 22 15 C 22 20 17.5 23 12 23 C 6.5 23 2 20 2 15 C 2 12 4 9.5 6 8.5 L 6 4.5 L 9.5 7 Z"
         fill={color}
       />
-      {/* Sclera (White eyes) */}
-      <ellipse cx="8.5" cy="10" rx="2.5" ry="3.5" fill="#ffffff" />
-      <ellipse cx="15.5" cy="10" rx="2.5" ry="3.5" fill="#ffffff" />
-      {/* Pupils (Blue) */}
-      <circle cx="7.5" cy="10" r="1.5" fill="#0000dd" />
-      <circle cx="14.5" cy="10" r="1.5" fill="#0000dd" />
+      <ellipse cx="12" cy="20.5" rx="3.5" ry="2" fill="#ffffff" fillOpacity="0.7" />
+      <ellipse cx="8" cy="13" rx="2.5" ry="3.5" fill="#ffffff" />
+      <ellipse cx="16" cy="13" rx="2.5" ry="3.5" fill="#ffffff" />
+      <circle cx="7" cy="13" r="1.5" fill="#0000dd" />
+      <circle cx="15" cy="13" r="1.5" fill="#0000dd" />
     </svg>
   );
 };
