@@ -150,7 +150,7 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
 - **The fruit** stands where the `Fruit` entity is: on the seam of two corridor tiles Nibble
   can reach (13/14 on row 20 on the arcade), and is eaten from either tile.
 - **The screen's texts and HUD** are placed by the level too, one optional entity type per
-  anchor ([hudAnchors.ts](../../src/game/hudAnchors.ts), agreed with the Studio, whose Levels tool
+  anchor ([hudAnchors.ts](../../src/game/hudAnchors.ts), agreed with the Studio; the LDtk file
   gives each type its box and allows one per level). A type a level leaves out keeps the arcade's
   place; none is worked out from the house or the fruit. The anchor is the entity's x, y in
   pixels; how the text lines up on it is fixed per type. Texts are one character per 8 px tile;

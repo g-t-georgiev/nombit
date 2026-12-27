@@ -1,5 +1,5 @@
 /**
- * Mazes as Game Studio 2D levels (the `level` contract, written by the Studio's Levels tool):
+ * Mazes as Game Studio 2D levels (the `level` contract, which LDtk files are read into):
  * reading a level into the game's MazeData, and writing a maze as a level (the classic maze's
  * reference file, tests).
  *
