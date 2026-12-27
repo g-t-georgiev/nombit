@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { lanQrPluginInit } from "./lanQrPlugin.ts";
 import { gs2dStudioLink } from "./gs2dStudioLink.ts";
 import { gs2dPack } from "./gs2dPack.js";
+import { assetHotUpdate } from "./assetHotUpdate.ts";
 import { lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -242,6 +243,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     gs2dStudioLink(),
+    assetHotUpdate(),
     ...(process.env.VITEST ? [] : [gs2dPack()]),
     ...(process.env.VITEST || process.env.NO_LAN_QR ? [] : [lanQrPluginInit()]),
   ]),
