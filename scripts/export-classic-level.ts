@@ -24,6 +24,5 @@ if (!read.maze || !isDeepStrictEqual(read.maze, getMazeData())) {
 
 mkdirSync(outDir, { recursive: true });
 const file = join(outDir, `${level.id}.level.json`);
-// Cells on one line per row, as Levels writes number lists compactly
 writeFileSync(file, `${JSON.stringify(level, null, 2)}\n`);
 console.log(`Wrote ${file} (${level.columns} × ${level.rows}, ${level.entities?.length} entities)`);

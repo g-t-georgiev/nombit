@@ -2,8 +2,8 @@ import type { MazeData } from "../types";
 
 /**
  * Where the screen's texts and HUD icons go: anchors a level places, one entity type per anchor
- * (`Message`, `OneUpScore`, ...; agreed with Game Studio 2D, whose Levels tool gives each type
- * its box, pivot and snapping, and one per level). An anchor is a point in the level's pixels; a
+ * (`Message`, `OneUpScore`, ...; agreed with Game Studio 2D; the LDtk file gives each type its
+ * box and pivot, and allows one per level). An anchor is a point in the level's pixels; a
  * level that leaves one out gets the arcade's place for it (`ARCADE_HUD`). Nothing here is worked
  * out from the maze (the house, the fruit): a level lays out its screen as it likes.
  *
