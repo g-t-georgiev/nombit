@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "kind": "spritesheet",
+  "id": "maze",
+  "name": "maze",
+  "image": "maze.png",
+  "width": 18,
+  "height": 18,
+  "frames": {
+    "maze.gate/0": {
+      "x": 10,
+      "y": 0,
+      "w": 8,
+      "h": 2,
+      "source": {
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      }
+    },
+    "maze.wall.full/0": {
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 8
+    },
+    "maze.wall.horizontal/0": {
+      "x": 10,
+      "y": 0,
+      "w": 8,
+      "h": 2,
+      "source": {
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      }
+    },
+    "maze.wall.inner/0": {
+      "x": 0,
+      "y": 10,
+      "w": 8,
+      "h": 8
+    },
+    "maze.wall.single/0": {
+      "x": 10,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "source": {
+        "x": 3,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      }
+    },
+    "maze.wall.vertical/0": {
+      "x": 10,
+      "y": 4,
+      "w": 2,
+      "h": 8,
+      "source": {
+        "x": 3,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    }
+  }
+}

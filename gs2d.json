@@ -59,6 +59,12 @@
         "fruit.Galaxian",
         "fruit.Bell",
         "fruit.Key",
+        "maze.wall.single",
+        "maze.wall.vertical",
+        "maze.wall.horizontal",
+        "maze.wall.inner",
+        "maze.wall.full",
+        "maze.gate",
         "pellet.dot",
         "pellet.energizer",
         "life"

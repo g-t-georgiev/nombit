@@ -1,11 +1,11 @@
 import { renderFruit, renderEnemies, renderNibble } from "./render/actors";
 import { drawDotAt, drawEnergizerAt } from "./render/sprites";
+import { WallPictures } from "./render/walls";
 import { renderPlayerOverlay } from "./render/playerOverlay";
 import type { ScorePopups } from "./scorePopups";
 import type { LatencyMeter } from "./latencyMeter";
 import type { PracticeTools } from "./practiceTools";
 import { mazeFlashWallColor } from "./accessibility";
-import type { MazeData } from "../types";
 import type GameEngine from "./GameEngine";
 import {
   CANVAS_HEIGHT,
@@ -26,8 +26,8 @@ const px = (simPx: number) => simPx * RENDER_SCALE;
 
 export default class GameRenderer {
   private ctx: CanvasRenderingContext2D;
-  /** Cached wall layers (A6): the current maze in its normal and flash colors. */
-  private wallCache: Array<{ maze: MazeData; wallColor: string; canvas: HTMLCanvasElement }> = [];
+  /** The current maze's walls, in their normal and flash colors. */
+  private readonly walls = new WallPictures();
 
   constructor(ctx: CanvasRenderingContext2D) {
     this.ctx = ctx;
@@ -43,11 +43,10 @@ export default class GameRenderer {
 
   /**
    * The canvas's pixels per canvas unit changed (the page resized it, or moved to a screen with
-   * another pixel ratio): draw at that scale, and redraw the cached walls at it.
+   * another pixel ratio): draw at that scale.
    */
   public setScale(scale: number): void {
     this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    this.wallCache = [];
   }
 
   public render(engine: GameEngine) {
@@ -135,52 +134,6 @@ export default class GameRenderer {
   }
 
   /**
-   * The static walls and gate, drawn once per maze and wall color into an offscreen canvas
-   * (plan A6). Walls never change within a maze; only dots do, and those are drawn per frame.
-   */
-  private wallLayer(maze: MazeData, wallColor: string): HTMLCanvasElement {
-    const cached = this.wallCache.find((c) => c.maze === maze && c.wallColor === wallColor);
-    if (cached) return cached.canvas;
-
-    // Match the main canvas's pixel ratio so the cached walls stay sharp
-    const scale = this.ctx.getTransform().a || 1;
-    const canvas = document.createElement("canvas");
-    canvas.width = CANVAS_WIDTH * scale;
-    canvas.height = CANVAS_HEIGHT * scale;
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale(scale, scale);
-
-    for (let r = 0; r < maze.height; r++) {
-      for (let c = 0; c < maze.width; c++) {
-        const tile = maze.tiles[r][c];
-        const x = c * TILE_SIZE;
-        const y = r * TILE_SIZE;
-        if (tile === "WALL") {
-          ctx.fillStyle = wallColor;
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          // Hollow the inside of thick walls for the double-line look
-          const hasTop = r > 0 && maze.tiles[r - 1][c] === "WALL";
-          const hasBot = r < maze.height - 1 && maze.tiles[r + 1][c] === "WALL";
-          const hasLeft = c > 0 && maze.tiles[r][c - 1] === "WALL";
-          const hasRight = c < maze.width - 1 && maze.tiles[r][c + 1] === "WALL";
-          if (hasTop && hasBot && hasLeft && hasRight) {
-            ctx.fillStyle = maze.bgColor || "#000000";
-            ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          }
-        } else if (tile === "GATE") {
-          ctx.fillStyle = maze.gateColor || "#ffb8ff";
-          ctx.fillRect(x, y + TILE_SIZE / 2 - 2, TILE_SIZE, 4);
-        }
-      }
-    }
-
-    // Keep the normal and the flash-white layer of the current maze only
-    this.wallCache = this.wallCache.filter((c) => c.maze === maze);
-    this.wallCache.push({ maze, wallColor, canvas });
-    return canvas;
-  }
-
-  /**
    * The arcade score and status texts (T13) for the anchors on this layer. In the demo the score
    * stays 00 and the bottom row shows the credits, as on the original; in a two-player game both
    * scores show and the playing player's label blinks.
@@ -207,7 +160,12 @@ export default class GameRenderer {
   private renderWalls(engine: GameEngine) {
     const maze = engine.maze;
     const wallColor = mazeFlashWallColor(engine) ?? maze.wallColor;
-    this.ctx.drawImage(this.wallLayer(maze, wallColor), 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false; // pixel art: sharp squares at any size
+    const picture = this.walls.get(maze, wallColor);
+    ctx.drawImage(picture, 0, 0, maze.width * TILE_SIZE, maze.height * TILE_SIZE);
+    ctx.restore();
   }
 
   /** The dots and energizers (the `collectibles` layer). */

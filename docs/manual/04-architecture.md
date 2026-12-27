@@ -304,8 +304,8 @@ it and never changing it: the maze, dots, the HUD rows, actors
 
 Every actor on the canvas (Nibble, the enemies, their eyes, the fruit, the HUD's lives and
 fruit, the attract screens' and the intermission's actors) and the dots and energizers are drawn
-from **clips**: named animations over the sprites of a sprite sheet. The maze's walls and door are
-drawn from its tiles.
+from **clips**: named animations over the sprites of a sprite sheet. So are the maze's walls and
+door.
 
 - **The art is Aseprite drawings** in `art/`, a folder for each packed sheet. The actors are in
   `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
@@ -366,6 +366,23 @@ drawn from its tiles.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
+- **The maze is drawn from six pieces** in `art/maze/maze.aseprite` (8 × 8, a tag each): five for
+  the walls and `maze.gate`, the door. A wall tile is put together from four quarters, each taken
+  from the same quarter of the piece that fits its neighbors
+  ([render/walls.ts](../../src/game/render/walls.ts)), so any maze gets its walls by itself, and
+  redrawing the five redraws them all:
+
+  | Piece                  | Where its quarters are used                          |
+  | :--------------------- | :--------------------------------------------------- |
+  | `maze.wall.single`     | Outer corners (no wall beside the quarter)           |
+  | `maze.wall.vertical`   | Sides (a wall above or below it only)                |
+  | `maze.wall.horizontal` | Tops and bottoms (a wall left or right of it only)   |
+  | `maze.wall.inner`      | Inner corners (walls on both sides, none diagonally) |
+  | `maze.wall.full`       | The inside of a thick wall                           |
+
+  They are drawn in white and greys and tinted: the maze's `wallColor` and `gateColor`, and white
+  for the flash when a level is cleared.
+
 - **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
   [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
