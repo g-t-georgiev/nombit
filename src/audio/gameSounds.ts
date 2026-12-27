@@ -3,6 +3,7 @@ import deathJson from "./sounds/death.sound.json";
 import eatFruitJson from "./sounds/eat-fruit.sound.json";
 import eatEnemyJson from "./sounds/eat-enemy.sound.json";
 import extraLifeJson from "./sounds/extra-life.sound.json";
+import intermission1Json from "./sounds/intermission-1.sound.json";
 import introJson from "./sounds/intro.sound.json";
 import sirenEyesJson from "./sounds/siren-eyes.sound.json";
 import sirenFrightenedJson from "./sounds/siren-frightened.sound.json";
@@ -36,6 +37,10 @@ function asLoop(raw: unknown): SoundLoopAsset {
  */
 export const GAME_SOUNDS = {
   intro: asSequence(introJson),
+  /** The intermissions' tunes, by the intermission's number. */
+  intermissions: { 1: asSequence(intermission1Json) } as Readonly<
+    Record<number, SoundSequenceAsset | undefined>
+  >,
   wakaWa: asSequence(wakaWaJson),
   wakaKa: asSequence(wakaKaJson),
   eatEnemy: asSequence(eatEnemyJson),

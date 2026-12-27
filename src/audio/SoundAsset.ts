@@ -111,6 +111,8 @@ export interface PlayAudioDataOptions {
   targetDurationSec?: number;
   /** Explicit playback speed multiplier (> 0). */
   playbackRate?: number;
+  /** Sequences: starts this far into the sound, in its own (unscaled) seconds (default 0). */
+  startAtSec?: number;
   /** Active simulation FPS (e.g. `ARCADE_REFRESH_HZ` or `SIM_FPS`) for FPS-locked assets. */
   targetFps?: number;
   /** Gain multiplier applied to track/loop levels (default 1). */

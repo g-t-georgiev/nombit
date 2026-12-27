@@ -380,6 +380,11 @@ The drawing never touches the simulation: skins change nothing in replays or has
 (wavetables built in code, no audio files). The siren is one oscillator re-tuned as the game's
 state changes, chosen by [siren.ts](../../src/game/siren.ts).
 
+An intermission's tune is a `.sound.json` as long as its scene, listed under `intermissions` in
+[gameSounds.ts](../../src/audio/gameSounds.ts) by the intermission's number. The runner gives the
+sound engine the scene's place and speed on every frame (`updateIntermissionTune`), so the tune
+stops with a pause, goes on from where the scene is, and is put back in step after a rewind.
+
 ### The UI
 
 React components in [src/components/](../../src/components/), with the behavior in hooks:

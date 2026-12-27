@@ -167,7 +167,7 @@ free play.
 ## Sound
 
 The sounds are made live with the Web Audio API, modeled on the arcade's: the start tune, the
-chomp, the siren (five stages that rise as you clear the maze, plus the frightened and eyes
+intermission's tune (our own), the chomp, the siren (five stages that rise as you clear the maze, plus the frightened and eyes
 sounds), eating an enemy or fruit, the extra life and death. 🔊 turns them off. Browsers start
 audio only after you have pressed a key or clicked, so the first sound may wait for that.
 

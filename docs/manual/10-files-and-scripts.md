@@ -111,7 +111,7 @@ The files in `scripts/`:
 | File                   | Owns                                                                          |
 | :--------------------- | :---------------------------------------------------------------------------- |
 | `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers |
-| `audio/gameSounds.ts`  | Registry loading the 15 `.sound.json` game sound and siren-stage assets       |
+| `audio/gameSounds.ts`  | Registry loading the 16 `.sound.json` assets: sounds, tunes and siren stages  |
 | `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects |
 
 ### components/
