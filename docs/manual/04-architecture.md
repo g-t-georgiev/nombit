@@ -366,6 +366,8 @@ door.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
+- **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
+  [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
 - **The maze is drawn from six pieces** in `art/maze/maze.aseprite` (8 × 8, a tag each): five for
   the walls and `maze.gate`, the door. A wall tile is put together from four quarters, each taken
   from the same quarter of the piece that fits its neighbors
@@ -383,8 +385,6 @@ door.
   They are drawn in white and greys and tinted: the maze's `wallColor` and `gateColor`, and white
   for the flash when a level is cleared.
 
-- **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
-  [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or

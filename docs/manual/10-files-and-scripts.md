@@ -194,9 +194,9 @@ The files in `scripts/`:
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
+| `game/render/walls.ts`                         | The maze's walls and door, put together from the drawings in `art/maze/`; one picture per color                |
 | `game/render/actors.ts`                        | Draws Nibble, enemies, eyes, fruit and eaten points, from the skin's clips                                     |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
-| `game/render/walls.ts`                         | The maze's walls and door, put together from the drawings in `art/maze/`; one picture per color                |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                      |
 | `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                         |
 | `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                                   |
