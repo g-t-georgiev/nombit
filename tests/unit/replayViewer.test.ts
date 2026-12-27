@@ -20,7 +20,7 @@ function played(frames: number) {
   const agent = new AgentDriver(engine, runner);
   engine.rules.invincible = true;
   agent.scenario({ level: 2, phase: "PLAYING" });
-  engine.player.invincible = true;
+  engine.nibble.invincible = true;
   agent.scenario({});
   const rng = new SimRandom();
   rng.reset(3);

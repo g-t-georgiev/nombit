@@ -2,7 +2,7 @@ import { drawIntersectionTiles, drawTileGrid } from "./render/draw";
 import type { LatencyStats } from "./latencyMeter";
 import type GameEngine from "./GameEngine";
 import type { Enemy } from "../core/Enemy";
-import { Player } from "../core/Player";
+import { Nibble } from "../core/Nibble";
 import type { DebugLayers, Direction, EnemyType, MazeData, TileCoord } from "../types";
 import {
   CANVAS_WIDTH,
@@ -16,12 +16,12 @@ import {
 } from "./constants";
 import { getDirectionVector, isTileNoUpZone } from "./enemyAiUtils";
 import { getScatterChaseSchedule } from "./levelTable";
-import { enemySpeed, playerSpeed } from "./speedSource";
+import { enemySpeed, nibbleSpeed } from "./speedSource";
 import { TUNNEL_SLOW_TILES } from "./mazeAnalysis";
 import {
   GLOBAL_COUNTER_END,
-  GLOBAL_RELEASE_INKY,
-  GLOBAL_RELEASE_PINKY,
+  GLOBAL_RELEASE_DRIFT,
+  GLOBAL_RELEASE_LOOM,
   HOUSE_ENEMIES,
   getHouseDotLimit,
   getHouseIdleLimit,
@@ -34,7 +34,7 @@ export const DEBUG_LAYER_LABELS: Record<keyof DebugLayers, string> = {
   decisions: "Enemy decisions",
   zones: "No-up & tunnel zones",
   intersections: "Intersections",
-  cornerWindow: "The player turn window",
+  cornerWindow: "Nibble turn window",
   readout: "Speed readout",
   timeline: "Timeline & house",
 };
@@ -117,7 +117,7 @@ function visibleEnemies(engine: GameEngine): Enemy[] {
 
 function drawOccupiedTiles(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   const actors: Array<[string, { x: number; y: number; tileCoord: TileCoord }]> = [
-    ["#ffff00", engine.player],
+    ["#ffff00", engine.nibble],
     ...Object.values(engine.enemies).map((g): [string, Enemy] => [enemyColor(g.type), g]),
   ];
   ctx.lineWidth = 1.5;
@@ -193,16 +193,16 @@ function drawDecisions(ctx: CanvasRenderingContext2D, engine: GameEngine): void 
 }
 
 /**
- * The player's turn window on its lane: the pixels (center -3 .. +4) that belong to the turn
+ * Nibble's turn window on its lane: the pixels (center -3 .. +4) that belong to the turn
  * center he is in. Green when his buffered direction is open at that center, grey otherwise.
  */
 function drawCornerWindow(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const p = engine.player;
+  const p = engine.nibble;
   if (p.dir === "NONE") return;
   const horizontal = p.dir === "LEFT" || p.dir === "RIGHT";
   const along = horizontal ? p.x : p.y;
   const lane = horizontal ? p.y : p.x;
-  const center = Player.turnCenter(along);
+  const center = Nibble.turnCenter(along);
   const from = center - CORNER_WINDOW_LOW;
   const to = center + CORNER_WINDOW_HIGH;
 
@@ -214,7 +214,7 @@ function drawCornerWindow(ctx: CanvasRenderingContext2D, engine: GameEngine): vo
     const col = Math.floor((horizontal ? center : lane) / TILE_SIZE);
     const row = Math.floor((horizontal ? lane : center) / TILE_SIZE);
     const { dx, dy } = getDirectionVector(p.nextDir);
-    open = Player.isOpen(col + dx, row + dy, engine.maze);
+    open = Nibble.isOpen(col + dx, row + dy, engine.maze);
   }
 
   ctx.fillStyle = open ? "rgba(60, 255, 90, 0.45)" : "rgba(200, 200, 200, 0.25)";
@@ -232,14 +232,14 @@ function drawReadout(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   const label = (pct: number, source: string, steps: number) =>
-    `${pct}% ${source.replace(/^(player|enemy)-/, "")} ${steps}px`;
+    `${pct}% ${source.replace(/^(nibble|enemy)-/, "")} ${steps}px`;
 
-  const heroSpeed = playerSpeed(engine);
+  const heroSpeed = nibbleSpeed(engine);
   ctx.fillStyle = "#ffff00";
   ctx.fillText(
-    label(heroSpeed.pct, heroSpeed.source, engine.player.speed),
-    px(engine.player.x),
-    px(engine.player.y) - T * 1.2
+    label(heroSpeed.pct, heroSpeed.source, engine.nibble.speed),
+    px(engine.nibble.x),
+    px(engine.nibble.y) - T * 1.2
   );
   for (const g of Object.values(engine.enemies)) {
     const s = enemySpeed(engine, g);
@@ -345,9 +345,9 @@ function drawHousePanel(ctx: CanvasRenderingContext2D, engine: GameEngine): void
 
   const idle = `${(house.idleFrames / SIM_FPS).toFixed(1)}/${(getHouseIdleLimit(level) / SIM_FPS).toFixed(0)}s`;
   const global = house.globalCounterActive
-    ? `ON ${house.globalCounter} (${GLOBAL_RELEASE_PINKY}/${GLOBAL_RELEASE_INKY}/${GLOBAL_COUNTER_END})`
+    ? `ON ${house.globalCounter} (${GLOBAL_RELEASE_LOOM}/${GLOBAL_RELEASE_DRIFT}/${GLOBAL_COUNTER_END})`
     : "off";
-  const elroy = engine.enemies.BLINKY.elroyStage;
+  const elroy = engine.enemies.VEX.elroyStage;
   const line2 =
     `GLOBAL ${global}  IDLE ${idle}  ELROY ${elroy}` +
     (house.elroySuspended ? " (suspended)" : "") +

@@ -20,17 +20,17 @@ describe("AgentDriver (headless)", () => {
 
   it("runs until a condition holds, with the frame count", () => {
     const agent = driver();
-    const result = agent.runUntil((v) => v.enemies.PINKY.location === "ACTIVE", 300);
+    const result = agent.runUntil((v) => v.enemies.LOOM.location === "ACTIVE", 300);
     expect(result.reached).toBe(true);
-    expect(result.view.enemies.PINKY.dir).toBe("LEFT");
+    expect(result.view.enemies.LOOM.dir).toBe("LEFT");
     expect(result.frames).toBeGreaterThan(0);
   });
 
   it("records sim events between calls", () => {
     const agent = driver();
-    agent.scenario({ player: { col: 1, row: 8, dir: "RIGHT" } });
+    agent.scenario({ nibble: { col: 1, row: 8, dir: "RIGHT" } });
     agent.engine.maze.tiles[8][2] = "DOT";
-    const { events } = agent.runUntil((v) => v.player.col === 2, 20);
+    const { events } = agent.runUntil((v) => v.nibble.col === 2, 20);
     expect(events.map((e) => e.type)).toContain("DOT_EATEN");
     expect(agent.events()).toEqual([]);
   });
@@ -39,11 +39,11 @@ describe("AgentDriver (headless)", () => {
     const agent = driver();
     const view = agent.scenario({
       dotsRemaining: 15,
-      player: { col: 6, row: 8, dir: "UP" },
-      enemies: { INKY: { col: 21, row: 8, dir: "LEFT" } },
+      nibble: { col: 6, row: 8, dir: "UP" },
+      enemies: { DRIFT: { col: 21, row: 8, dir: "LEFT" } },
     });
-    expect(view.player).toMatchObject({ col: 6, row: 8, dir: "UP" });
-    expect(view.enemies.INKY).toMatchObject({ col: 21, row: 8, location: "ACTIVE" });
+    expect(view.nibble).toMatchObject({ col: 6, row: 8, dir: "UP" });
+    expect(view.enemies.DRIFT).toMatchObject({ col: 21, row: 8, location: "ACTIVE" });
     expect(view.dotsRemaining).toBe(15);
   });
 
@@ -60,10 +60,10 @@ describe("AgentDriver (headless)", () => {
     agent.step(50);
     const saved = agent.save();
     const hashAtSave = agent.hash();
-    const later = agent.trace(100, (v) => v.player.x);
+    const later = agent.trace(100, (v) => v.nibble.x);
     agent.load(saved);
     expect(agent.hash()).toBe(hashAtSave);
-    expect(agent.trace(100, (v) => v.player.x)).toEqual(later);
+    expect(agent.trace(100, (v) => v.nibble.x)).toEqual(later);
   });
 
   it("collects failing diagnostics", () => {
@@ -78,7 +78,7 @@ describe("Scenario seeds (T6)", () => {
     const run = (prngIndex: number) => {
       const agent = driver();
       agent.scenario({ frightened: true, prngIndex, randomSeed: 99 });
-      return agent.trace(240, (v) => `${v.enemies.BLINKY.x},${v.enemies.BLINKY.y}`).join(" ");
+      return agent.trace(240, (v) => `${v.enemies.VEX.x},${v.enemies.VEX.y}`).join(" ");
     };
     expect(run(123)).toBe(run(123));
     expect(run(123)).not.toBe(run(4567));

@@ -85,7 +85,7 @@ describe("The cabinet (attract loop)", () => {
     expect(result.matched, "the demo no longer plays as recorded: run vp run demo:record").toBe(
       true
     );
-    // It ends after the player is caught, as the original's does, within the recording's limit
+    // It ends after Nibble is caught, as the original's does, within the recording's limit
     expect(engine.phase).toBe("GAME_OVER");
     const seconds = (DEMO_REPLAY.endTick - DEMO_REPLAY.start.tick) / 60.606;
     expect(seconds).toBeGreaterThan(10);

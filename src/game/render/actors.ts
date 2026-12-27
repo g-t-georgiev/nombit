@@ -1,5 +1,5 @@
 /**
- * Drawing the actors (plan M2: this lived in GameRenderer): the player, the enemies and the
+ * Drawing the actors (plan M2: this lived in GameRenderer): Nibble, the enemies and the
  * fruit, from the skin's clips (see assets/skin.ts). Purely visual:
  * reads the engine, never changes it.
  */
@@ -22,9 +22,9 @@ const px = (simPx: number) => simPx * RENDER_SCALE;
 /** The invincibility shield's hue turns 200 degrees a second. */
 const SHIELD_HUE_PER_FRAME = 200 / 60;
 
-export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) {
-  const p = engine.player;
-  if (!p || !engine.playerVisible) return;
+export function renderNibble(ctx: CanvasRenderingContext2D, engine: GameEngine) {
+  const p = engine.nibble;
+  if (!p || !engine.nibbleVisible) return;
   const x = px(p.x);
   const y = px(p.y);
 
@@ -35,7 +35,7 @@ export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) 
       engine.phase === "DEATH_ANIM"
         ? { done: framesTotal - framesLeft, total: framesTotal }
         : { done: 0, total: 1 };
-    drawClip(ctx, CLIP.playerDeath, { phase }, x, y);
+    drawClip(ctx, CLIP.nibbleDeath, { phase }, x, y);
     return;
   }
 
@@ -50,7 +50,7 @@ export function renderPlayer(ctx: CanvasRenderingContext2D, engine: GameEngine) 
     ctx.restore();
   }
 
-  drawClip(ctx, CLIP.playerMove(p.dir), { mouth: mouthShown(engine) }, x, y);
+  drawClip(ctx, CLIP.nibbleMove(p.dir), { mouth: mouthShown(engine) }, x, y);
 }
 
 export function renderEnemies(
@@ -94,8 +94,8 @@ export function renderEnemies(
     drawClip(ctx, CLIP.enemyMove(type, g.dir), time, x, y, { variant });
   });
 
-  // The eaten enemy's score goes over the other enemies: two can reach the player on one tile in
-  // the same frame (the attract demo's Blinky and Inky do). One is eaten per frame, so the other
+  // The eaten enemy's score goes over the other enemies: two can reach Nibble on one tile in
+  // the same frame (the attract demo's Vex and Drift do). One is eaten per frame, so the other
   // waits frozen on that tile, still blue, through the pause, and is eaten on the frame after it
   // (the next score up). Drawn under that enemy, the first score was hidden.
   if (eatenEnemy && (!only || only.has(eatenEnemy))) {
@@ -122,26 +122,26 @@ export function drawPoints(
 }
 
 /**
- * The mouth frame drawn: the player's own, except through a level clear (the freeze and the
+ * The mouth frame drawn: Nibble's own, except through a level clear (the freeze and the
  * flashes), where it is a closed circle, as on footage of the original.
  */
 export function mouthShown(engine: GameEngine): Mouth {
   const frame = mouthFrameShown(engine);
   return {
     frame,
-    position: frame === 0 && !engine.player.hasMoved ? -1 : mouthPositionShown(engine),
+    position: frame === 0 && !engine.nibble.hasMoved ? -1 : mouthPositionShown(engine),
   };
 }
 
 /** The mouth's position in its chomp as drawn: closed (-1) through a level clear. */
 function mouthPositionShown(engine: GameEngine): number {
   const clearing = engine.phase === "LEVEL_CLEAR_FREEZE" || engine.phase === "MAZE_FLASH";
-  return clearing ? -1 : engine.player.mouthPosition;
+  return clearing ? -1 : engine.nibble.mouthPosition;
 }
 
 export function mouthFrameShown(engine: GameEngine): 0 | 1 | 2 {
   const clearing = engine.phase === "LEVEL_CLEAR_FREEZE" || engine.phase === "MAZE_FLASH";
-  return clearing ? 0 : engine.player.mouthFrame;
+  return clearing ? 0 : engine.nibble.mouthFrame;
 }
 
 /**

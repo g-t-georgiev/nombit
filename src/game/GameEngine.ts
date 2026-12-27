@@ -10,7 +10,7 @@ import type {
 } from "../types";
 import { getSpeedConfigForLevel } from "./levelTable";
 import { EXTRA_LIFE_SCORE } from "./constants";
-import type { Player } from "../core/Player";
+import type { Nibble } from "../core/Nibble";
 import type { Enemy } from "../core/Enemy";
 import { PRNG } from "../core/PRNG";
 import { SimRandom } from "../core/SimRandom";
@@ -36,7 +36,7 @@ import { spawnFruit, updateFruit } from "./sim/fruit";
 import { IntermissionController } from "./intermissions/IntermissionController";
 import type { Intermission } from "./intermissions/Intermission";
 import { createActors, spawnActors } from "./sim/spawn";
-import { moveActiveEnemy, moveEnemies, movePlayer } from "./sim/movement";
+import { moveActiveEnemy, moveEnemies, moveNibble } from "./sim/movement";
 import { defaultRules, defaultSettings } from "./settings";
 import { type GameState, applyState, captureState } from "./gameState";
 import { ReplayLog } from "./replay";
@@ -111,7 +111,7 @@ export default class GameEngine {
   public diagnosticController: DiagnosticController = new DiagnosticController();
 
   // Actors
-  public player: Player;
+  public nibble: Nibble;
   public enemies: Record<EnemyType, Enemy>;
 
   public get waveIndex(): number {
@@ -157,10 +157,10 @@ export default class GameEngine {
   }
 
   /**
-   * The player is hidden while an enemy's score is shown, after the death animation, and before he
+   * Nibble is hidden while an enemy's score is shown, after the death animation, and before he
    * appears (PLAYER ONE, the black screen before a level).
    */
-  public get playerVisible(): boolean {
+  public get nibbleVisible(): boolean {
     const phase = this.sequencer.phase;
     return (
       this.boardVisible &&
@@ -257,7 +257,7 @@ export default class GameEngine {
     // sets up level 1 properly
     this.maze = this.freshMaze();
     const actors = createActors(this);
-    this.player = actors.player;
+    this.nibble = actors.nibble;
     this.enemies = actors.enemies;
     this.initGame(1);
   }
@@ -452,18 +452,18 @@ export default class GameEngine {
     // (it keeps nothing after the frame shown), so the game would no longer replay as played
     if (this.rewindIndex !== -1 && !fromReplay) return;
     if (!this.resimulating) this.replayLog.onInput(this, dir);
-    if (this.player && !this.player.isDying) {
-      this.player.setRequestedDirection(dir);
+    if (this.nibble && !this.nibble.isDying) {
+      this.nibble.setRequestedDirection(dir);
     }
   }
 
   /**
    * The player let go of `dir`. With `releaseClearsBuffer`, a turn queued with it and not taken
-   * yet is forgotten (logged as a NONE input, so replays stay exact); the player keeps going.
+   * yet is forgotten (logged as a NONE input, so replays stay exact); Nibble keeps going.
    */
   public releaseInputDirection(dir: Direction) {
-    if (!this.settings.releaseClearsBuffer || !this.player) return;
-    if (this.player.nextDir === dir && this.player.dir !== dir) this.setInputDirection("NONE");
+    if (!this.settings.releaseClearsBuffer || !this.nibble) return;
+    if (this.nibble.nextDir === dir && this.nibble.dir !== dir) this.setInputDirection("NONE");
   }
 
   /**
@@ -510,7 +510,7 @@ export default class GameEngine {
 
     const ended = this.sequencer.tick();
     if (this.sequencer.phase === "DEATH_ANIM") {
-      this.player.deathProgress = this.sequencer.progress;
+      this.nibble.deathProgress = this.sequencer.progress;
     }
     if (ended) this.onPhaseEnd(ended);
   }
@@ -526,10 +526,10 @@ export default class GameEngine {
         this.enterPhase("PLAYING");
         break;
       case "DEATH_FREEZE":
-        this.player.isDying = true;
-        this.player.deathProgress = 0;
+        this.nibble.isDying = true;
+        this.nibble.deathProgress = 0;
         this.enterPhase("DEATH_ANIM");
-        this.emit({ type: "PLAYER_DIED" });
+        this.emit({ type: "NIBBLE_DIED" });
         break;
       case "DEATH_ANIM":
         this.enterPhase("DEATH_WAIT");
@@ -609,7 +609,7 @@ export default class GameEngine {
     this.timerController.update(
       (newWave) => {
         // Scatter <-> chase switch: every enemy follows the new wave and latches a reversal.
-        // Active enemies reverse at their next tile center (Elroy Blinky included); enemies in the
+        // Active enemies reverse at their next tile center (Elroy Vex included); enemies in the
         // house keep the latch and leave to the right.
         (Object.keys(this.enemies) as EnemyType[]).forEach((type) => {
           const g = this.enemies[type];
@@ -627,8 +627,8 @@ export default class GameEngine {
     );
 
     const speedConfig = getSpeedConfigForLevel(this.level);
-    // Update the player physical movement via MovementController
-    movePlayer(this, speedConfig);
+    // Update Nibble physical movement via MovementController
+    moveNibble(this, speedConfig);
     // Update Enemies physical movement via MovementController & EnemyAiController
     moveEnemies(this, speedConfig);
 

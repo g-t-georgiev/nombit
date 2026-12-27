@@ -6,13 +6,13 @@ import { frightenedEnding, enemyBodyColor, mazeFlashWallColor } from "../../src/
 describe("Display options (Phase 5)", () => {
   it("the colorblind palette changes the enemies' colors only when on", () => {
     const e = new GameEngine(0);
-    expect(enemyBodyColor("BLINKY", e.settings)).toBe("#FF0000");
+    expect(enemyBodyColor("VEX", e.settings)).toBe("#DC143C");
     e.settings.colorblindPalette = true;
-    const colors = (["BLINKY", "PINKY", "INKY", "CLYDE"] as const).map((t) =>
+    const colors = (["VEX", "LOOM", "DRIFT", "MOPE"] as const).map((t) =>
       enemyBodyColor(t, e.settings)
     );
     expect(new Set(colors).size).toBe(4);
-    expect(colors).not.toContain("#FF0000");
+    expect(colors).not.toContain("#DC143C");
   });
 
   it("reduced flashing: a steady maze color through the whole level-clear flash", () => {
@@ -22,7 +22,7 @@ describe("Display options (Phase 5)", () => {
     const last = e.maze.tiles.flatMap((row, r) =>
       row.flatMap((t, c) => (t === "DOT" || t === "ENERGIZER" ? [{ col: c, row: r }] : []))
     )[0];
-    agent.scenario({ player: { col: last.col, row: last.row } });
+    agent.scenario({ nibble: { col: last.col, row: last.row } });
     agent.runUntil((v) => v.phase === "MAZE_FLASH", 200);
 
     const strobe = new Set<string | null>();

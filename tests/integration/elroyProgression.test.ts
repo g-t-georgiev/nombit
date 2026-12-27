@@ -3,17 +3,17 @@ import GameEngine from "../../src/game/GameEngine";
 import { getElroyDotThresholds } from "../../src/game/levelTable";
 import { getElroyStage } from "../../src/controllers/EnemyAiController";
 
-describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
-  it("should increase Blinky speed tier when dots remaining reach Elroy 1 and Elroy 2 thresholds", () => {
+describe("Layer 2 Integration Tests: Vex Cruise Elroy Progression", () => {
+  it("should increase Vex speed tier when dots remaining reach Elroy 1 and Elroy 2 thresholds", () => {
     const engine = new GameEngine(10000);
     engine.initGame(1);
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
 
     const speedAt = (stage: 0 | 1 | 2) => {
-      blinky.elroyStage = stage;
-      return blinky.getSpeedPercentage(engine.maze, 1);
+      vex.elroyStage = stage;
+      return vex.getSpeedPercentage(engine.maze, 1);
     };
     const baseSpeedPct = speedAt(0);
     const elroy1SpeedPct = speedAt(1);
@@ -26,17 +26,17 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     expect(elroy2SpeedPct).toBeGreaterThan(elroy1SpeedPct);
   });
 
-  it("Cruise Elroy Blinky keeps chasing the player during a scatter wave", () => {
+  it("Cruise Elroy Vex keeps chasing Nibble during a scatter wave", () => {
     const engine = new GameEngine(10000);
     engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    const blinky = engine.enemies.BLINKY;
-    const pinky = engine.enemies.PINKY;
-    blinky.location = "ACTIVE";
-    pinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
-    pinky.wave = "CHASE";
+    const vex = engine.enemies.VEX;
+    const loom = engine.enemies.LOOM;
+    vex.location = "ACTIVE";
+    loom.location = "ACTIVE";
+    vex.wave = "CHASE";
+    loom.wave = "CHASE";
 
     // Set dots remaining to trigger Cruise Elroy 1
     engine.dotsRemaining = 20; // level 1 Elroy 1 threshold
@@ -50,12 +50,12 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     }
 
     // Both follow the global wave into SCATTER...
-    expect(pinky.mode).toBe("SCATTER");
-    expect(blinky.mode).toBe("SCATTER");
-    // ...but Elroy Blinky keeps targeting the player instead of his corner (Dossier, Blinky)
-    const playerTile = engine.player.tileCoord;
-    expect(blinky.target).toEqual({ col: playerTile.col, row: playerTile.row });
-    expect(pinky.target).toEqual(engine.maze.scatterTargets.PINKY);
+    expect(loom.mode).toBe("SCATTER");
+    expect(vex.mode).toBe("SCATTER");
+    // ...but Elroy Vex keeps targeting Nibble instead of his corner (Dossier, Vex)
+    const nibbleTile = engine.nibble.tileCoord;
+    expect(vex.target).toEqual({ col: nibbleTile.col, row: nibbleTile.row });
+    expect(loom.target).toEqual(engine.maze.scatterTargets.LOOM);
   });
 
   it("uses the Dossier's per-level Elroy thresholds (F11)", () => {
@@ -86,36 +86,36 @@ describe("Layer 2 Integration Tests: Blinky Cruise Elroy Progression", () => {
     expect(getElroyStage(3, 5, true)).toBe(0);
   });
 
-  it("suspends Elroy after a death until Clyde starts leaving the house (F13)", () => {
+  it("suspends Elroy after a death until Mope starts leaving the house (F13)", () => {
     const engine = new GameEngine(10000);
     engine.initGame(3); // level 3: every dot limit is 0
     engine.enterPhase("PLAYING");
     engine.dotsRemaining = 15; // deep in Elroy 2 territory
-    let blinky = engine.enemies.BLINKY;
+    let vex = engine.enemies.VEX;
 
     engine.update();
-    expect(blinky.elroyStage).toBe(2);
+    expect(vex.elroyStage).toBe(2);
 
     // Lose a life: run the death sequence
     engine.enterPhase("DEATH_FREEZE");
     for (let f = 0; f < 400 && engine.playState === "DYING"; f++) engine.update();
     expect(engine.playState).toBe("READY");
     engine.enterPhase("PLAYING");
-    blinky = engine.enemies.BLINKY; // actors are recreated on respawn
+    vex = engine.enemies.VEX; // actors are recreated on respawn
 
-    // Global counter: nobody leaves until 7 dots (or the idle timer), so Clyde stays in
+    // Global counter: nobody leaves until 7 dots (or the idle timer), so Mope stays in
     engine.update();
-    expect(engine.enemies.CLYDE.location).toBe("HOUSE");
-    expect(blinky.elroyStage).toBe(0);
-    expect(blinky.getSpeedPercentage(engine.maze, 3)).toBe(85); // normal level 3 enemy speed
+    expect(engine.enemies.MOPE.location).toBe("HOUSE");
+    expect(vex.elroyStage).toBe(0);
+    expect(vex.getSpeedPercentage(engine.maze, 3)).toBe(85); // normal level 3 enemy speed
 
-    // Clyde heads for the door: Elroy is back
-    engine.enemies.CLYDE.location = "HOUSE";
+    // Mope heads for the door: Elroy is back
+    engine.enemies.MOPE.location = "HOUSE";
     engine.houseController.state.globalCounterActive = false; // personal limit 0 releases him
-    engine.enemies.PINKY.location = "ACTIVE";
-    engine.enemies.INKY.location = "ACTIVE";
+    engine.enemies.LOOM.location = "ACTIVE";
+    engine.enemies.DRIFT.location = "ACTIVE";
     engine.update();
-    expect(engine.enemies.CLYDE.location).toBe("LEAVING");
-    expect(blinky.elroyStage).toBe(2);
+    expect(engine.enemies.MOPE.location).toBe("LEAVING");
+    expect(vex.elroyStage).toBe(2);
   });
 });

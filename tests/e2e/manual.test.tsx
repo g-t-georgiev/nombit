@@ -17,10 +17,10 @@ describe("e2e: the manual (DOC1)", () => {
     const held = agent.hash();
     expect(await framesOver(agent, 300)).toBe(0);
 
-    // Game keys are the page's now: typing in the search box doesn't steer the player
+    // Game keys are the page's now: typing in the search box doesn't steer Nibble
     await page.getByRole("searchbox", { name: "Search the manual" }).click();
     await userEvent.keyboard("swap");
-    expect(agent.view().player.nextDir).toBe("LEFT");
+    expect(agent.view().nibble.nextDir).toBe("LEFT");
     expect(agent.hash()).toBe(held);
 
     await userEvent.keyboard("{Escape}"); // clears the search

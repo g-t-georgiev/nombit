@@ -8,11 +8,11 @@ import { TILE_SIZE } from "./constants";
  *
  * - **Door**: two gate cells side by side. Enemies go in and out on the seam between them.
  * - **Doorstep**: the two cells above the door, open maze. An enemy leaving appears on their seam
- *   (Blinky's start on the arcade); eaten eyes head for it, then drop through the door.
+ *   (Vex's start on the arcade); eaten eyes head for it, then drop through the door.
  * - **Seat row**: the row the waiting enemies sit on (all on one row), below the door. They bob
  *   4 px up and down on it; released, they cross it to the door's seam and go up.
- * - **Seats**: a waiting enemy's seat is its spawn point; an enemy that starts outside (Blinky)
- *   is revived under the door, on the seat row (Pinky's seat on the arcade).
+ * - **Seats**: a waiting enemy's seat is its spawn point; an enemy that starts outside (Vex)
+ *   is revived under the door, on the seat row (Loom's seat on the arcade).
  * - **Inside**: the way down from the door to the seat row, the seat row between each seat and
  *   the door, and the rows just above and below every seat (a 16 px enemy bobbing) are house
  *   cells.
@@ -33,7 +33,7 @@ export interface EnemyHouse {
   seatX: Record<EnemyType, number>;
 }
 
-const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+const ENEMIES: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 
 const seamX = (pair: DualTileCoord) => pair[1].col * TILE_SIZE;
 const centerY = (row: number) => row * TILE_SIZE + TILE_SIZE / 2;

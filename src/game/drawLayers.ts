@@ -8,14 +8,14 @@ import { HUD_ANCHORS, type HudAnchorName } from "./hudAnchors";
  *
  * - The walls and the gate belong to the `collision` grid, the dots and energizers to the one
  *   layer they are all on (`collectibles` on the built-in maze).
- * - The player, each enemy, the fruit and each HUD anchor belong to the layer their entity is on.
+ * - Nibble, each enemy, the fruit and each HUD anchor belong to the layer their entity is on.
  *
  * A part whose layer the order doesn't name is drawn last, over the rest (a HUD anchor the level
  * leaves out, say). The practice and Learn overlays and the score popups are the game's own
  * aids, not level content: they go with the actors (the overlays just under the first of them,
- * the popups right over the player).
+ * the popups right over Nibble).
  */
-export type DrawPart = "walls" | "dots" | "fruit" | "player" | EnemyType | HudAnchorName;
+export type DrawPart = "walls" | "dots" | "fruit" | "nibble" | EnemyType | HudAnchorName;
 
 export interface DrawLayers {
   /** Layer names, back to front. */
@@ -29,7 +29,7 @@ export const COLLECTIBLES_LAYER = "collectibles";
 export const ENTITY_LAYER = "entities";
 export const HUD_LAYER = "hud";
 
-const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+const ENEMIES: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 
 /** The game's own layers: the arcade's look (the maze, what is to eat, the actors, the HUD). */
 export function defaultDrawLayers(): DrawLayers {
@@ -37,7 +37,7 @@ export function defaultDrawLayers(): DrawLayers {
     walls: COLLISION_LAYER,
     dots: COLLECTIBLES_LAYER,
     fruit: ENTITY_LAYER,
-    player: ENTITY_LAYER,
+    nibble: ENTITY_LAYER,
   } as Record<DrawPart, string>;
   for (const type of ENEMIES) parts[type] = ENTITY_LAYER;
   for (const name of HUD_ANCHORS) parts[name] = HUD_LAYER;

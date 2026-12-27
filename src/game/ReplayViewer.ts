@@ -20,7 +20,7 @@ export interface ReplayViewState {
 /**
  * Watches a replay inside the game, like a video clip (plan T12). The live game is saved first
  * (state, recording, settings) and put back exactly on exit. While watching, the recorded inputs
- * drive the player and the player's input is locked out; the runner plays the frames in real time,
+ * steer Nibble and the player's input is locked out; the runner plays the frames in real time,
  * with sound. The state is checked against the replay's hashes as it plays.
  */
 export class ReplayViewer {
@@ -156,7 +156,7 @@ export class ReplayViewer {
     engine.setState(saved.state);
     engine.replayLog = saved.log; // the live game's own recording, as it was
     engine.practiceAssisted = saved.practiceAssisted;
-    engine.player.invincible = saved.rules.invincible;
+    engine.nibble.invincible = saved.rules.invincible;
     this.runner.setPaused("replay", false);
     this.runner.setPaused("user", true); // nothing hits the player the moment they return
     engine.drainEvents();

@@ -11,7 +11,7 @@ import {
 import { GameRunner } from "../../src/game/GameRunner";
 import { playReplay } from "../../src/game/replay";
 import { applyRulesPresetTo } from "../../src/game/presets";
-import { faceBlinky, playing, randomInput } from "../helpers";
+import { faceVex, playing, randomInput } from "../helpers";
 import { live } from "../helpers";
 import { type Replay } from "../../src/game/replay";
 import doubleEat from "../fixtures/double-eat.json";
@@ -46,14 +46,14 @@ function playToGameOver(agent: AgentDriver): number {
 }
 
 describe("Fixed bugs (regression)", () => {
-  it("2026-11-11: enemies (and the player) reappeared at game over", () => {
+  it("2026-11-11: enemies (and Nibble) reappeared at game over", () => {
     const agent = playing(1);
     agent.engine.lives = 1;
-    faceBlinky(agent);
+    faceVex(agent);
     agent.runUntil((v) => v.phase === "GAME_OVER", 600);
     agent.advance(120);
     expect(agent.engine.enemiesVisible).toBe(false);
-    expect(agent.engine.playerVisible).toBe(false);
+    expect(agent.engine.nibbleVisible).toBe(false);
   });
 
   it("2026-11-12: setting playState or starting a game released the agent's hold", () => {
@@ -95,7 +95,7 @@ describe("Fixed bugs (regression)", () => {
 
   it("2026-11-12: Restart Level kept the global dot counter and Elroy suspension of a death", () => {
     const agent = playing(3);
-    faceBlinky(agent);
+    faceVex(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
     expect(agent.engine.houseController.state.globalCounterActive).toBe(true);
     agent.engine.restartLevel();
@@ -108,13 +108,13 @@ describe("Fixed bugs (regression)", () => {
     const order: Array<[string, number]> = [];
     for (let i = 0; i < 400 && order.length < 3; i++) {
       e.update();
-      for (const g of ["PINKY", "INKY", "CLYDE"] as const) {
+      for (const g of ["LOOM", "DRIFT", "MOPE"] as const) {
         if (e.enemies[g].location !== "HOUSE" && !order.some(([n]) => n === g)) {
           order.push([g, e.tick]);
         }
       }
     }
-    expect(order.map(([g]) => g)).toEqual(["PINKY", "INKY", "CLYDE"]);
+    expect(order.map(([g]) => g)).toEqual(["LOOM", "DRIFT", "MOPE"]);
     expect(order[1][1] - order[0][1]).toBe(1);
     expect(order[2][1] - order[1][1]).toBe(1);
   });
@@ -122,7 +122,7 @@ describe("Fixed bugs (regression)", () => {
   it("2026-11-12: the no-dot timer kept time from before a death", () => {
     const agent = playing(1);
     agent.advance(200);
-    faceBlinky(agent);
+    faceVex(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
     expect(agent.engine.houseController.state.idleFrames).toBe(0);
   });
@@ -144,25 +144,25 @@ describe("Fixed bugs (regression)", () => {
     const agent = playing(1);
     agent.scenario({
       frightened: true,
-      player: { col: 6, row: 8, dir: "LEFT" },
-      enemies: { BLINKY: { col: 6, row: 8, dir: "RIGHT" } },
+      nibble: { col: 6, row: 8, dir: "LEFT" },
+      enemies: { VEX: { col: 6, row: 8, dir: "RIGHT" } },
     });
     agent.engine.update();
     expect(agent.engine.phase).toBe("ENEMY_EATEN_PAUSE");
     expect(agent.engine.getSirenState()).toEqual({ kind: "OFF" });
   });
 
-  it("2026-11-12: the player started each life half open (it starts as a closed circle)", () => {
+  it("2026-11-12: Nibble started each life half open (it starts as a closed circle)", () => {
     const agent = playing(1);
     agent.advance(30);
-    faceBlinky(agent);
+    faceVex(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
-    expect(agent.engine.player.mouthFrame).toBe(0);
+    expect(agent.engine.nibble.mouthFrame).toBe(0);
   });
 
   it("2026-11-12: the start tune is for fresh starts only, not after a death", () => {
     const agent = playing(1);
-    faceBlinky(agent);
+    faceVex(agent);
     const { events } = agent.runUntil((v) => v.phase === "READY", 600);
     expect(events.map((ev) => ev.type)).not.toContain("INTRO");
   });
@@ -178,7 +178,7 @@ describe("Fixed bugs (regression)", () => {
 
   it("2026-11-17: the fruit's floating points vanished at once when the agent stepped", () => {
     const { engine, runner, agent } = live(3);
-    agent.scenario({ player: { col: 11, row: 20, dir: "RIGHT" } });
+    agent.scenario({ nibble: { col: 11, row: 20, dir: "RIGHT" } });
     engine.spawnFruit();
     agent.pause();
     let eaten = false;
@@ -199,28 +199,28 @@ describe("Fixed bugs (regression)", () => {
     for (const g of inside) expect(g.mode).toBe("FRIGHTENED");
   });
 
-  // Footage of the original: Pinky faces down, Inky and Clyde face up
+  // Footage of the original: Loom faces down, Drift and Mope face up
   // and bob up first. A first fix the same day had it the other way round.
-  it("2026-11-19: the enemies waiting in the house didn't face the original's ways (Pinky down, Inky and Clyde up)", () => {
+  it("2026-11-19: the enemies waiting in the house didn't face the original's ways (Loom down, Drift and Mope up)", () => {
     // A level start: every waiting enemy faces its own way from the first frame
     const agent = new AgentDriver(new GameEngine(0));
     agent.scenario({ level: 1 });
     const dirs = () => {
       const g = agent.view().enemies;
-      return [g.PINKY.dir, g.INKY.dir, g.CLYDE.dir];
+      return [g.LOOM.dir, g.DRIFT.dir, g.MOPE.dir];
     };
     expect(dirs()).toEqual(["DOWN", "UP", "UP"]);
 
-    // ...and moves that way when play starts (Inky and Clyde wait on level 1; Pinky leaves)
-    const y = () => [agent.view().enemies.INKY.y, agent.view().enemies.CLYDE.y];
+    // ...and moves that way when play starts (Drift and Mope wait on level 1; Loom leaves)
+    const y = () => [agent.view().enemies.DRIFT.y, agent.view().enemies.MOPE.y];
     agent.scenario({ phase: "PLAYING" });
-    const [inky0, clyde0] = y();
+    const [drift0, mope0] = y();
     agent.step(4);
-    expect(y()[0]).toBeLessThan(inky0);
-    expect(y()[1]).toBeLessThan(clyde0);
+    expect(y()[0]).toBeLessThan(drift0);
+    expect(y()[1]).toBeLessThan(mope0);
 
     // A new life starts the same way
-    faceBlinky(agent);
+    faceVex(agent);
     agent.runUntil((v) => v.phase === "READY", 600);
     expect(dirs(), "after a death").toEqual(["DOWN", "UP", "UP"]);
   });
@@ -440,8 +440,8 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
   afterAll(() => skin.clear());
 
   it("2026-11-29: two enemies eaten on one tile: the first score was drawn under the second enemy", () => {
-    // The demo's Blinky and Inky reach the player on one tile in one frame: Blinky is eaten (800),
-    // Inky waits there frozen through the pause and is eaten on the next frame (1600)
+    // The demo's Vex and Drift reach Nibble on one tile in one frame: Vex is eaten (800),
+    // Drift waits there frozen through the pause and is eaten on the next frame (1600)
     const engine = new GameEngine(0);
     // (the demo as it was then, kept for this test: the shipped one follows the maze file)
     const demo = doubleEat as unknown as Replay;
@@ -452,7 +452,7 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
     const inputs = new Map<number, Direction[]>();
     for (const [t, d] of demo.inputs) inputs.set(t, [...(inputs.get(t) ?? []), d]);
     const scores: number[] = [];
-    let atPause: { blinky: string; inky: string } | null = null;
+    let atPause: { vex: string; drift: string } | null = null;
     while (engine.tick < demo.endTick && scores.length < 4) {
       for (const d of inputs.get(engine.tick + 1) ?? []) engine.setInputDirection(d, true);
       engine.update();
@@ -460,10 +460,10 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
       if (scores.length === 3 && !atPause) {
         const tile = (t: { col: number; row: number }) => `${t.col},${t.row}`;
         atPause = {
-          blinky: tile(engine.enemies.BLINKY.tileCoord),
-          inky: tile(engine.enemies.INKY.tileCoord),
+          vex: tile(engine.enemies.VEX.tileCoord),
+          drift: tile(engine.enemies.DRIFT.tileCoord),
         };
-        // Drawn now: Inky (blue, on the same tile) first, the 800 over it
+        // Drawn now: Drift (blue, on the same tile) first, the 800 over it
         const drawn: string[] = [];
         const ctx = {
           save() {},
@@ -483,7 +483,7 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
         expect(drawn).toContain("enemy");
       }
     }
-    expect(atPause?.blinky).toBe(atPause?.inky);
+    expect(atPause?.vex).toBe(atPause?.drift);
     expect(scores).toEqual([200, 400, 800, 1600]); // the fourth enemy of one energizer: 1600
   });
 });

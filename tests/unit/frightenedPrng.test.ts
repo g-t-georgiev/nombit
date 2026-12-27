@@ -3,7 +3,7 @@ import { DIRECTION_CODE_COUNTS, PRNG, PRNG_DIRECTIONS, PRNG_PERIOD } from "../..
 import { pickFrightenedDirection } from "../../src/game/enemyAiUtils";
 import { EnemyAiController } from "../../src/controllers/EnemyAiController";
 import { Enemy } from "../../src/core/Enemy";
-import { Player } from "../../src/core/Player";
+import { Nibble } from "../../src/core/Nibble";
 import { getMazeData } from "../../src/game/mazes";
 import { TILE_SIZE } from "../../src/game/constants";
 import type { Direction } from "../../src/types";
@@ -94,15 +94,15 @@ describe("Frightened direction choice", () => {
     const maze = getMazeData();
     const ai = new EnemyAiController(false, prngThatRolls(3));
     const enemy = new Enemy(
-      "BLINKY",
+      "VEX",
       13 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT"
     );
     enemy.frightened = true;
-    const player = new Player(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    const nibble = new Nibble(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
 
-    const planned = ai.planNextTile(enemy, player, enemy, maze, 13, 14, enemy.dir);
+    const planned = ai.planNextTile(enemy, nibble, enemy, maze, 13, 14, enemy.dir);
     expect(planned).toBe("UP");
   });
 
@@ -111,11 +111,11 @@ describe("Frightened direction choice", () => {
     const prng = new PRNG();
     const ai = new EnemyAiController(false, prng);
     // Row 8, moving right from col 2 to col 3: a plain corridor tile
-    const enemy = new Enemy("BLINKY", 2 * TILE_SIZE + 4, 8 * TILE_SIZE + 4, "RIGHT");
+    const enemy = new Enemy("VEX", 2 * TILE_SIZE + 4, 8 * TILE_SIZE + 4, "RIGHT");
     enemy.frightened = true;
-    const player = new Player(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
+    const nibble = new Nibble(1 * TILE_SIZE + 4, 4 * TILE_SIZE + 4, "LEFT");
 
-    const planned = ai.planNextTile(enemy, player, enemy, maze, 2, 8, enemy.dir);
+    const planned = ai.planNextTile(enemy, nibble, enemy, maze, 2, 8, enemy.dir);
     expect(prng.state).toBe(1);
     expect(planned).toBe("RIGHT"); // the only way on
   });
@@ -125,14 +125,12 @@ describe("Frightened enemies have no target (F18)", () => {
   it("calculateTarget returns null, and the engine's enemies drop their target on the next tile", () => {
     const engine = new GameEngine(0);
     engine.enterPhase("PLAYING");
-    const blinky = engine.enemies.BLINKY;
+    const vex = engine.enemies.VEX;
     engine.triggerFrightenedMode();
-    const player = engine.player;
-    expect(
-      engine.enemyAiController.calculateTarget(blinky, player, blinky, engine.maze)
-    ).toBeNull();
+    const nibble = engine.nibble;
+    expect(engine.enemyAiController.calculateTarget(vex, nibble, vex, engine.maze)).toBeNull();
     for (let f = 0; f < 30; f++) engine.update();
-    expect(blinky.target).toBeNull();
+    expect(vex.target).toBeNull();
   });
 });
 

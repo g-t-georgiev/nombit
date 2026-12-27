@@ -1,5 +1,5 @@
 import type { Enemy } from "../core/Enemy";
-import type { Player } from "../core/Player";
+import type { Nibble } from "../core/Nibble";
 import type { Direction, ElroyStage, MazeData, TileCoord } from "../types";
 import { getElroyDotThresholds } from "../game/levelTable";
 import { TILE_SIZE } from "../game/constants";
@@ -34,7 +34,7 @@ export class EnemyAiController {
     this.prng = prng;
   }
 
-  /** The arcade's targeting overflow when the player faces up (F15): on in the Arcade rules. */
+  /** The arcade's targeting overflow when Nibble faces up (F15): on in the Arcade rules. */
   public get emulateRomQuirks(): boolean {
     return this.rules.emulateRomQuirks;
   }
@@ -44,12 +44,12 @@ export class EnemyAiController {
    */
   public calculateTarget(
     enemy: Enemy,
-    player: Player,
-    blinky: Enemy,
+    nibble: Nibble,
+    vex: Enemy,
     maze: MazeData
   ): TileCoord | null {
-    const playerCol = Math.floor(player.x / TILE_SIZE);
-    const playerRow = Math.floor(player.y / TILE_SIZE);
+    const nibbleCol = Math.floor(nibble.x / TILE_SIZE);
+    const nibbleRow = Math.floor(nibble.y / TILE_SIZE);
     const enemyCol = Math.floor(enemy.x / TILE_SIZE);
     const enemyRow = Math.floor(enemy.y / TILE_SIZE);
 
@@ -67,9 +67,9 @@ export class EnemyAiController {
       return { col: left.col, row: left.row };
     }
 
-    // 2. SCATTER Mode: Home corner (unless Blinky is in Cruise Elroy)
+    // 2. SCATTER Mode: Home corner (unless Vex is in Cruise Elroy)
     if (enemy.mode === "SCATTER") {
-      // Cruise Elroy Blinky keeps targeting the player during scatter (he still reverses)
+      // Cruise Elroy Vex keeps targeting Nibble during scatter (he still reverses)
       if (enemy.elroyStage === 0) return maze.scatterTargets[enemy.type];
     }
 
@@ -78,16 +78,16 @@ export class EnemyAiController {
 
     // 4. CHASE Mode: Individual Enemy Personalities
     switch (enemy.type) {
-      case "BLINKY": {
-        // Shadow: Direct pursuer. Targets the player's exact tile
-        return { col: playerCol, row: playerRow };
+      case "VEX": {
+        // The hunter: Direct pursuer. Targets Nibble's exact tile
+        return { col: nibbleCol, row: nibbleRow };
       }
 
-      case "PINKY": {
-        // Speedy: Ambush pursuer. Targets 4 tiles ahead of the player.
-        let targetCol = playerCol;
-        let targetRow = playerRow;
-        switch (player.dir) {
+      case "LOOM": {
+        // The weaver: Ambush pursuer. Targets 4 tiles ahead of Nibble.
+        let targetCol = nibbleCol;
+        let targetRow = nibbleRow;
+        switch (nibble.dir) {
           case "UP":
             targetRow -= 4;
             // 1980 Z80 register overflow bug: facing UP also shifted 4 tiles LEFT
@@ -108,24 +108,24 @@ export class EnemyAiController {
         return { col: targetCol, row: targetRow };
       }
 
-      case "INKY": {
-        // Bashful: the vector from Blinky to a pivot 2 tiles ahead of the player, doubled
-        const { col: pivotCol, row: pivotRow } = inkyPivot(player, this.emulateRomQuirks);
+      case "DRIFT": {
+        // The rover: the vector from Vex to a pivot 2 tiles ahead of Nibble, doubled
+        const { col: pivotCol, row: pivotRow } = driftPivot(nibble, this.emulateRomQuirks);
 
-        const blinkyCol = Math.floor(blinky.x / TILE_SIZE);
-        const blinkyRow = Math.floor(blinky.y / TILE_SIZE);
+        const vexCol = Math.floor(vex.x / TILE_SIZE);
+        const vexRow = Math.floor(vex.y / TILE_SIZE);
 
-        // Vector doubling: Target = Pivot + (Pivot - Blinky) = 2 * Pivot - Blinky
-        const targetCol = pivotCol + (pivotCol - blinkyCol);
-        const targetRow = pivotRow + (pivotRow - blinkyRow);
+        // Vector doubling: Target = Pivot + (Pivot - Vex) = 2 * Pivot - Vex
+        const targetCol = pivotCol + (pivotCol - vexCol);
+        const targetRow = pivotRow + (pivotRow - vexRow);
         return { col: targetCol, row: targetRow };
       }
 
-      case "CLYDE": {
-        // Pokey: chases from 8 tiles or more, heads for his corner when closer
-        return clydeFlees(enemy, player)
-          ? maze.scatterTargets.CLYDE
-          : { col: playerCol, row: playerRow };
+      case "MOPE": {
+        // The sulker: chases from 8 tiles or more, heads for his corner when closer
+        return mopeFlees(enemy, nibble)
+          ? maze.scatterTargets.MOPE
+          : { col: nibbleCol, row: nibbleRow };
       }
     }
   }
@@ -140,8 +140,8 @@ export class EnemyAiController {
    */
   public planNextTile(
     enemy: Enemy,
-    player: Player,
-    blinky: Enemy,
+    nibble: Nibble,
+    vex: Enemy,
     maze: MazeData,
     col: number,
     row: number,
@@ -152,7 +152,7 @@ export class EnemyAiController {
     const nextRow = row + dy;
     enemy.lastDecisionTile = { col: nextCol, row: nextRow };
 
-    enemy.target = this.calculateTarget(enemy, player, blinky, maze);
+    enemy.target = this.calculateTarget(enemy, nibble, vex, maze);
 
     // Frightened: a PRNG direction with a clockwise fallback. No-up zones are ignored.
     if (enemy.target === null) {
@@ -168,8 +168,8 @@ export class EnemyAiController {
 }
 
 /**
- * Blinky's Cruise Elroy stage. After a life is lost, Elroy is suspended (stage 0) until Clyde
- * starts leaving the house (Dossier, Blinky).
+ * Vex's Cruise Elroy stage. After a life is lost, Elroy is suspended (stage 0) until Mope
+ * starts leaving the house (Dossier, Vex).
  */
 export function getElroyStage(
   level: number,
@@ -184,13 +184,13 @@ export function getElroyStage(
 }
 
 /**
- * Inky's pivot: 2 tiles ahead of the player (with the arcade overflow, facing up is also 2 left).
- * His target is this pivot's vector from Blinky, doubled. Also drawn by the Learn overlay.
+ * Drift's pivot: 2 tiles ahead of Nibble (with the arcade overflow, facing up is also 2 left).
+ * His target is this pivot's vector from Vex, doubled. Also drawn by the Learn overlay.
  */
-export function inkyPivot(player: Player, overflow: boolean): TileCoord {
-  let col = Math.floor(player.x / TILE_SIZE);
-  let row = Math.floor(player.y / TILE_SIZE);
-  switch (player.dir) {
+export function driftPivot(nibble: Nibble, overflow: boolean): TileCoord {
+  let col = Math.floor(nibble.x / TILE_SIZE);
+  let row = Math.floor(nibble.y / TILE_SIZE);
+  switch (nibble.dir) {
     case "UP":
       row -= 2;
       if (overflow) col -= 2; // 1980 Z80 overflow: facing up also shifts left
@@ -208,9 +208,9 @@ export function inkyPivot(player: Player, overflow: boolean): TileCoord {
   return { col, row };
 }
 
-/** Clyde is closer than 8 tiles to the player, so he heads for his corner instead of chasing. */
-export function clydeFlees(clyde: Enemy, player: Player): boolean {
-  const dc = Math.floor(player.x / TILE_SIZE) - Math.floor(clyde.x / TILE_SIZE);
-  const dr = Math.floor(player.y / TILE_SIZE) - Math.floor(clyde.y / TILE_SIZE);
+/** Mope is closer than 8 tiles to Nibble, so he heads for his corner instead of chasing. */
+export function mopeFlees(mope: Enemy, nibble: Nibble): boolean {
+  const dc = Math.floor(nibble.x / TILE_SIZE) - Math.floor(mope.x / TILE_SIZE);
+  const dr = Math.floor(nibble.y / TILE_SIZE) - Math.floor(mope.y / TILE_SIZE);
   return dc * dc + dr * dr < 64;
 }

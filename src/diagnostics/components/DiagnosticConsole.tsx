@@ -112,7 +112,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ engine, on
     );
   }
 
-  const enemyList: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+  const enemyList: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 
   return (
     <div
@@ -240,13 +240,13 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ engine, on
                 <span className="text-neutral-400 block">Eat Freeze:</span>
                 <span
                   className={
-                    (enemyStats.player.eatingFreezeFrames ?? 0) > 0
+                    (enemyStats.nibble.eatingFreezeFrames ?? 0) > 0
                       ? "text-amber-400 font-bold animate-pulse"
                       : "text-neutral-500 font-bold"
                   }
                 >
-                  {(enemyStats.player.eatingFreezeFrames ?? 0) > 0
-                    ? `${enemyStats.player.eatingFreezeFrames} frame`
+                  {(enemyStats.nibble.eatingFreezeFrames ?? 0) > 0
+                    ? `${enemyStats.nibble.eatingFreezeFrames} frame`
                     : "0f"}
                 </span>
               </div>
@@ -262,21 +262,21 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ engine, on
                 <span>Speed</span>
                 <span>Target / State</span>
               </div>
-              {/* Player */}
+              {/* Nibble */}
               <div className="grid grid-cols-6 p-1.5 border-b border-neutral-800/60 items-center text-center text-yellow-300">
-                <span className="font-bold">PLAYER</span>
+                <span className="font-bold">NIBBLE</span>
                 <span>
-                  {Math.floor(enemyStats.player.x)}, {Math.floor(enemyStats.player.y)}
+                  {Math.floor(enemyStats.nibble.x)}, {Math.floor(enemyStats.nibble.y)}
                 </span>
                 <span className="text-yellow-400 font-mono">
-                  [{enemyStats.player.tileCol},{enemyStats.player.tileRow}]
+                  [{enemyStats.nibble.tileCol},{enemyStats.nibble.tileRow}]
                 </span>
-                <span>{enemyStats.player.dir}</span>
-                <span>{enemyStats.player.speed}px</span>
+                <span>{enemyStats.nibble.dir}</span>
+                <span>{enemyStats.nibble.speed}px</span>
                 <span>
-                  {(enemyStats.player.eatingFreezeFrames ?? 0) > 0 ? (
+                  {(enemyStats.nibble.eatingFreezeFrames ?? 0) > 0 ? (
                     <span className="bg-amber-900/80 text-amber-300 px-1 py-0.5 rounded text-[9px] font-bold">
-                      FREEZE {enemyStats.player.eatingFreezeFrames}f
+                      FREEZE {enemyStats.nibble.eatingFreezeFrames}f
                     </span>
                   ) : (
                     <span className="text-emerald-400">ACTIVE</span>

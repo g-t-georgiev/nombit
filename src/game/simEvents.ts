@@ -19,7 +19,7 @@ export type SimEvent =
   | { type: "FRUIT_EATEN"; points: number; x: number; y: number }
   | { type: "EXTRA_LIFE"; lives: number }
   /** The death animation starts (after the freeze), with its sound. */
-  | { type: "PLAYER_DIED" }
+  | { type: "NIBBLE_DIED" }
   /** A game or level starts fresh (new game, restart level): the start tune plays over READY. */
   | { type: "INTRO" }
   /** A rewind showed an earlier frame (the round may be back from a death or a game over). */

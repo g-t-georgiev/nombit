@@ -6,7 +6,7 @@ import {
   getFruitDataPerLevel,
   getSpeedConfigForLevel,
 } from "../../src/game/levelTable";
-import { enemySpeed, playerSpeed } from "../../src/game/speedSource";
+import { enemySpeed, nibbleSpeed } from "../../src/game/speedSource";
 import { getOppositeDirection } from "../../src/game/enemyAiUtils";
 import { playing } from "../helpers";
 
@@ -23,7 +23,7 @@ import { playing } from "../helpers";
  * - Frightened PRNG and no-up zones while frightened: tests/unit/frightenedPrng.test.ts
  * - Reversal on tile entry, decisions one tile ahead: tests/unit/actorMovement.test.ts,
  *   tests/integration/enemySoak.test.ts
- * - Targeting (Pinky/Inky up-quirk, Clyde's 8 tiles): tests/unit/targetingQuirks.test.ts
+ * - Targeting (Loom/Drift up-quirk, Mope's 8 tiles): tests/unit/targetingQuirks.test.ts
  * - Extra life at 10,000, freezes when eating an enemy, death sequence: tests/unit/roundSequencer.test.ts
  */
 
@@ -34,37 +34,37 @@ describe("Dossier · The Basics", () => {
     expect(tiles.filter((t) => t === "ENERGIZER")).toHaveLength(4);
   });
 
-  it("a dot stops the player for 1 frame, an energizer for 3", () => {
+  it("a dot stops Nibble for 1 frame, an energizer for 3", () => {
     const agent = playing();
     const e = agent.engine;
-    agent.scenario({ player: { col: 1, row: 8, dir: "RIGHT" } });
+    agent.scenario({ nibble: { col: 1, row: 8, dir: "RIGHT" } });
     e.maze.tiles[8][2] = "DOT";
     e.maze.tiles[8][3] = "ENERGIZER";
-    agent.runUntil((v) => v.player.col === 2, 30);
-    expect(e.player.eatingFreezeFrames).toBe(1);
-    agent.runUntil((v) => v.player.col === 3, 30);
-    expect(e.player.eatingFreezeFrames).toBe(3);
-    const x = e.player.x;
+    agent.runUntil((v) => v.nibble.col === 2, 30);
+    expect(e.nibble.eatingFreezeFrames).toBe(1);
+    agent.runUntil((v) => v.nibble.col === 3, 30);
+    expect(e.nibble.eatingFreezeFrames).toBe(3);
+    const x = e.nibble.x;
     agent.step(3);
-    expect(e.player.x).toBe(x); // held for exactly 3 frames...
+    expect(e.nibble.x).toBe(x); // held for exactly 3 frames...
     agent.advance(1);
-    expect(e.player.x).not.toBe(x); // ...then moves on
+    expect(e.nibble.x).not.toBe(x); // ...then moves on
   });
 
   it("bonus fruit appears after 70 and 170 dots eaten", () => {
     const agent = playing();
     const e = agent.engine;
     e.dotsEatenThisLevel = 69;
-    agent.scenario({ player: { col: 1, row: 8, dir: "RIGHT" } });
+    agent.scenario({ nibble: { col: 1, row: 8, dir: "RIGHT" } });
     e.maze.tiles[8][2] = "DOT";
-    agent.runUntil((v) => v.player.col === 2, 30);
+    agent.runUntil((v) => v.nibble.col === 2, 30);
     expect(e.fruit?.active).toBe(true);
 
     e.spawnFruit(); // reset to a fresh, unrelated fruit object...
     e.fruit!.active = false; // ...that is not showing
     e.dotsEatenThisLevel = 169;
     e.maze.tiles[8][3] = "DOT";
-    agent.runUntil((v) => v.player.col === 3, 30);
+    agent.runUntil((v) => v.nibble.col === 3, 30);
     expect(e.fruit?.active).toBe(true);
   });
 
@@ -111,7 +111,7 @@ describe("Dossier · Scatter, Chase, Repeat", () => {
     const e = agent.engine;
     agent.step(200);
     e.triggerFrightenedMode();
-    expect(e.enemies.BLINKY.reversalPrimed).toBe(true);
+    expect(e.enemies.VEX.reversalPrimed).toBe(true);
     agent.runUntil(() => e.frightenedGlobalTimer === 0, 10 * SIM_FPS);
     for (const g of Object.values(e.enemies)) g.reversalPrimed = false;
     agent.advance(1);
@@ -146,8 +146,8 @@ describe("Dossier · Frightening Behavior", () => {
   it("eating enemies scores 200, 400, 800, 1600, and the chain restarts with the next energizer", () => {
     const agent = playing();
     const e = agent.engine;
-    const eat = (type: "BLINKY" | "PINKY" | "INKY" | "CLYDE") => {
-      agent.scenario({ enemies: { [type]: { col: 6, row: 8 } }, player: { col: 6, row: 8 } });
+    const eat = (type: "VEX" | "LOOM" | "DRIFT" | "MOPE") => {
+      agent.scenario({ enemies: { [type]: { col: 6, row: 8 } }, nibble: { col: 6, row: 8 } });
       e.maze.tiles[8][6] = "EMPTY";
       const before = e.score;
       agent.advance(1);
@@ -157,83 +157,82 @@ describe("Dossier · Frightening Behavior", () => {
     };
     agent.scenario({ frightened: true });
     e.eatenEnemiesInEnergizer = 0;
-    expect([eat("BLINKY"), eat("PINKY"), eat("INKY"), eat("CLYDE")]).toEqual([200, 400, 800, 1600]);
+    expect([eat("VEX"), eat("LOOM"), eat("DRIFT"), eat("MOPE")]).toEqual([200, 400, 800, 1600]);
 
     // A new energizer starts the chain again
-    agent.scenario({ player: { col: 1, row: 6, dir: "UP" } });
+    agent.scenario({ nibble: { col: 1, row: 6, dir: "UP" } });
     e.maze.tiles[6][1] = "ENERGIZER";
-    agent.runUntil((v) => v.player.row === 6, 30);
+    agent.runUntil((v) => v.nibble.row === 6, 30);
     expect(e.eatenEnemiesInEnergizer).toBe(0);
   });
 });
 
 describe("Dossier · Speed", () => {
-  it("in the tunnel enemies slow down to the tunnel speed; the player does not", () => {
+  it("in the tunnel enemies slow down to the tunnel speed; Nibble does not", () => {
     const agent = playing();
     const e = agent.engine;
     agent.scenario({
-      player: { col: 2, row: 17, dir: "LEFT" },
-      enemies: { BLINKY: { col: 3, row: 17, dir: "LEFT" } },
+      nibble: { col: 2, row: 17, dir: "LEFT" },
+      enemies: { VEX: { col: 3, row: 17, dir: "LEFT" } },
     });
     const cfg = getSpeedConfigForLevel(1);
-    expect(enemySpeed(e, e.enemies.BLINKY)).toEqual({
+    expect(enemySpeed(e, e.enemies.VEX)).toEqual({
       source: "enemy-tunnel",
       pct: cfg.enemyTunnel,
     });
-    expect(playerSpeed(e)).toEqual({ source: "player-normal", pct: cfg.playerNormal });
+    expect(nibbleSpeed(e)).toEqual({ source: "nibble-normal", pct: cfg.nibbleNormal });
   });
 });
 
 describe("Dossier · Maze Logic 101", () => {
-  it("in scatter mode Blinky ends up circling the block below his top-right target", () => {
+  it("in scatter mode Vex ends up circling the block below his top-right target", () => {
     const agent = playing();
     const e = agent.engine;
     e.rules.invincible = true;
-    e.player.invincible = true;
+    e.nibble.invincible = true;
     const visited = new Set<string>();
     for (let f = 0; f < 1500; f++) {
       e.timerController.waveIndex = 0; // hold the first scatter
       e.timerController.waveTimer = 0;
       agent.advance(1);
-      if (f >= 900)
-        visited.add(`${e.enemies.BLINKY.tileCoord.col},${e.enemies.BLINKY.tileCoord.row}`);
+      if (f >= 900) visited.add(`${e.enemies.VEX.tileCoord.col},${e.enemies.VEX.tileCoord.row}`);
     }
     for (const tile of visited) {
       const [col, row] = tile.split(",").map(Number);
-      expect(col, `Blinky at ${tile}`).toBeGreaterThanOrEqual(15);
-      expect(row, `Blinky at ${tile}`).toBeLessThanOrEqual(12);
+      expect(col, `Vex at ${tile}`).toBeGreaterThanOrEqual(15);
+      expect(row, `Vex at ${tile}`).toBeLessThanOrEqual(12);
     }
     expect(visited.size).toBeGreaterThan(10); // moving round the loop, not parked
   });
 });
 
 describe("Dossier · Meet the Enemies", () => {
-  it("Pinky's head-fake: met head-on within 4 tiles, she turns away at the next junction", () => {
-    // Row 8, the player heading right toward Pinky heading left. Pinky's target is 4 tiles ahead of
-    // The player, which is now behind her, so at the junction (18, 8) she turns down, not into it.
+  it("Loom's head-fake: met head-on within 4 tiles, she turns away at the next junction", () => {
+    // Row 8, Nibble heading right toward Loom heading left. Loom's target is 4 tiles ahead of
+    // Nibble, which is now behind her, so at the junction (18, 8) she turns down, not into it.
     const agent = playing();
     const e = agent.engine;
     agent.scenario({
       waveIndex: 1, // chase
-      player: { col: 14, row: 8, dir: "RIGHT" },
-      enemies: { PINKY: { col: 20, row: 8, dir: "LEFT" } },
+      nibble: { col: 14, row: 8, dir: "RIGHT" },
+      enemies: { LOOM: { col: 20, row: 8, dir: "LEFT" } },
     });
     for (const x of [15, 16, 17, 19, 20]) e.maze.tiles[8][x] = "EMPTY";
-    const result = agent.runUntil((v) => v.enemies.PINKY.dir !== "LEFT", 60);
+    const result = agent.runUntil((v) => v.enemies.LOOM.dir !== "LEFT", 60);
     expect(result.reached).toBe(true);
-    expect(result.view.enemies.PINKY).toMatchObject({ col: 18, row: 8, dir: "DOWN" });
+    expect(result.view.enemies.LOOM).toMatchObject({ col: 18, row: 8, dir: "DOWN" });
   });
 
-  it("Clyde loops around the player's 8-tile circle and never reaches a still the player", () => {
-    // The player stays still against the wall in the top-left corner (not Clyde's lower-left one).
+  it("Mope loops around Nibble's 8-tile circle and never reaches a still Nibble", () => {
+    // Nibble stays still against the wall in the top-left corner (not Mope's lower-left one).
     const agent = playing();
     const e = agent.engine;
     e.rules.invincible = true;
-    e.player.invincible = true;
+    e.nibble.invincible = true;
     agent.scenario({
       waveIndex: 1,
-      player: { col: 1, row: 4, dir: "LEFT" },
-      enemies: { CLYDE: { col: 21, row: 8, dir: "LEFT" } },
+      nibble: { col: 1, row: 4, dir: "LEFT" },
+      enemies: { MOPE: { col: 21, row: 8, dir: "LEFT" } },
     });
     const near: boolean[] = [];
     let minDistSq = Infinity;
@@ -241,47 +240,47 @@ describe("Dossier · Meet the Enemies", () => {
       e.timerController.waveIndex = 1; // hold chase
       e.timerController.waveTimer = 0;
       agent.advance(1);
-      const c = e.enemies.CLYDE.tileCoord;
+      const c = e.enemies.MOPE.tileCoord;
       const d = (c.col - 1) ** 2 + (c.row - 4) ** 2;
       if (f >= 1000) {
         minDistSq = Math.min(minDistSq, d);
         near.push(d < 64);
       }
     }
-    expect(e.player.tileCoord).toEqual({ col: 1, row: 4 }); // the player really stayed put
-    expect(minDistSq).toBeGreaterThan(0); // never on the player's tile
+    expect(e.nibble.tileCoord).toEqual({ col: 1, row: 4 }); // Nibble really stayed put
+    expect(minDistSq).toBeGreaterThan(0); // never on Nibble's tile
     const crossings = near.filter((n, i) => i > 0 && n !== near[i - 1]).length;
     expect(crossings).toBeGreaterThanOrEqual(4); // in and out of the circle, again and again
   });
 });
 
 describe("Dossier · Home Sweet Home", () => {
-  it("stuck-enemies trick: if Clyde is out when the global counter passes 32, an enemy eaten later stays home while the player keeps eating", () => {
+  it("stuck-enemies trick: if Mope is out when the global counter passes 32, an enemy eaten later stays home while Nibble keeps eating", () => {
     const agent = playing();
     const e = agent.engine;
     const house = e.houseController;
     e.rules.invincible = true; // no enemy may end the round while we wait
-    e.player.invincible = true;
-    // After a life was lost: the global counter runs, and has passed 32 with Clyde outside
+    e.nibble.invincible = true;
+    // After a life was lost: the global counter runs, and has passed 32 with Mope outside
     house.state.globalCounterActive = true;
     house.state.globalCounter = 40;
-    // Clyde back home (eaten earlier); Pinky and Inky out in the maze
+    // Mope back home (eaten earlier); Loom and Drift out in the maze
     agent.scenario({
       enemies: {
-        CLYDE: { col: 13, row: 17, location: "HOUSE", dir: "UP" },
-        PINKY: { col: 6, row: 8, dir: "LEFT" },
-        INKY: { col: 21, row: 8, dir: "RIGHT" },
+        MOPE: { col: 13, row: 17, location: "HOUSE", dir: "UP" },
+        LOOM: { col: 6, row: 8, dir: "LEFT" },
+        DRIFT: { col: 21, row: 8, dir: "RIGHT" },
       },
     });
-    // The player eats a dot every few frames along row 32, so the idle timer never fires
-    agent.scenario({ player: { col: 1, row: 32, dir: "RIGHT" } });
+    // Nibble eats a dot every few frames along row 32, so the idle timer never fires
+    agent.scenario({ nibble: { col: 1, row: 32, dir: "RIGHT" } });
     for (let c = 2; c <= 26; c++) e.maze.tiles[32][c] = "DOT";
-    agent.runUntil((v) => v.player.col === 26, 400);
-    expect(e.enemies.CLYDE.location).toBe("HOUSE"); // the counter is past 32: nothing releases him
+    agent.runUntil((v) => v.nibble.col === 26, 400);
+    expect(e.enemies.MOPE.location).toBe("HOUSE"); // the counter is past 32: nothing releases him
     expect(house.state.globalCounterActive).toBe(true);
     // Stop eating: the idle timer frees him
-    agent.runUntil((v) => v.enemies.CLYDE.location !== "HOUSE", 5 * 60);
-    expect(e.enemies.CLYDE.location).not.toBe("HOUSE");
+    agent.runUntil((v) => v.enemies.MOPE.location !== "HOUSE", 5 * 60);
+    expect(e.enemies.MOPE.location).not.toBe("HOUSE");
   });
 });
 
@@ -290,13 +289,13 @@ describe("Dossier · Home Sweet Home (after a death)", () => {
     const agent = playing();
     const e = agent.engine;
     const house = e.houseController;
-    house.state.dotCounters = { PINKY: 0, INKY: 12, CLYDE: 5 };
+    house.state.dotCounters = { LOOM: 0, DRIFT: 12, MOPE: 5 };
     house.onLifeLost();
-    expect(house.state.dotCounters).toEqual({ PINKY: 0, INKY: 12, CLYDE: 5 });
+    expect(house.state.dotCounters).toEqual({ LOOM: 0, DRIFT: 12, MOPE: 5 });
     expect(house.state).toMatchObject({ globalCounterActive: true, globalCounter: 0 });
     // Dots now count on the global counter only
     house.onDotEaten(e.enemies);
     expect(house.state.globalCounter).toBe(1);
-    expect(house.state.dotCounters).toEqual({ PINKY: 0, INKY: 12, CLYDE: 5 });
+    expect(house.state.dotCounters).toEqual({ LOOM: 0, DRIFT: 12, MOPE: 5 });
   });
 });

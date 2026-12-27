@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import GameEvents from "../../src/core/EventBus";
 import type { PlayState } from "../../src/types";
 import { live } from "../helpers";
-import { faceBlinky } from "../helpers";
+import { faceVex } from "../helpers";
 
 describe("One pause owner (T11)", () => {
   it("the game runs only when nobody holds it", () => {
@@ -51,8 +51,8 @@ describe("One pause owner (T11)", () => {
       runner.setPaused("user", false);
       expect(seen).toEqual([]);
 
-      // Walk the player into Blinky: a death is a round change
-      faceBlinky(agent);
+      // Walk Nibble into Vex: a death is a round change
+      faceVex(agent);
       agent.runUntil((v) => v.playState === "DYING", 30);
       expect(seen).toContain("DYING");
     } finally {

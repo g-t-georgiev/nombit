@@ -45,7 +45,7 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
     }
 
     expect(diagReceived).toBeDefined();
-    expect(diagReceived.blinky).toBeDefined();
+    expect(diagReceived.vex).toBeDefined();
     expect(diagReceived.level).toBe(1);
 
     // Closed console: no telemetry
@@ -55,14 +55,14 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
     expect(diagReceived).toBeUndefined();
   });
 
-  it("Blinky adheres to Cruise Elroy Scatter Immunity when dotsRemaining <= 20", () => {
+  it("Vex adheres to Cruise Elroy Scatter Immunity when dotsRemaining <= 20", () => {
     const engine = new GameEngine(5000);
     engine.enterPhase("PLAYING");
     engine.dotsRemaining = 20; // level 1 Elroy 1 threshold
 
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
 
     // Simulate wave timer triggering a switch to SCATTER
     engine.timerController.update(
@@ -76,20 +76,20 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
     // Advance frame
     engine.update();
 
-    // Blinky must remain in CHASE
-    expect(blinky.mode).toBe("CHASE");
+    // Vex must remain in CHASE
+    expect(vex.mode).toBe("CHASE");
 
-    // ...so it targets the player's tile
-    const playerTile = engine.player.tileCoord;
-    expect(blinky.target).toEqual({ col: playerTile.col, row: playerTile.row });
+    // ...so it targets Nibble's tile
+    const nibbleTile = engine.nibble.tileCoord;
+    expect(vex.target).toEqual({ col: nibbleTile.col, row: nibbleTile.row });
   });
 
   it("Enemies exit house and turn into the maze corridors rather than staying on row 14", () => {
     const engine = new GameEngine(5000);
     engine.enterPhase("PLAYING");
 
-    // Pinky has a dot limit of 0, so the house releases him on the first playing frame
-    const pinky = engine.enemies.PINKY;
+    // Loom has a dot limit of 0, so the house releases him on the first playing frame
+    const loom = engine.enemies.LOOM;
 
     // Run 200 frames of updates
     for (let f = 0; f < 200; f++) {
@@ -97,9 +97,9 @@ describe("GameLoopController, EventBus and Cruise Elroy Mechanics", () => {
     }
 
     // Enemy should have emerged and navigated out of the central doorstep row (row 14)
-    const pinkyRow = Math.floor(pinky.y / TILE_SIZE);
-    expect(pinky.inHouse).toBe(false);
-    // Pinky must have navigated up or into the maze corridors (row < 14 or row > 14)
-    expect(pinkyRow).not.toBe(14);
+    const loomRow = Math.floor(loom.y / TILE_SIZE);
+    expect(loom.inHouse).toBe(false);
+    // Loom must have navigated up or into the maze corridors (row < 14 or row > 14)
+    expect(loomRow).not.toBe(14);
   });
 });

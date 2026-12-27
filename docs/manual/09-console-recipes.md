@@ -17,21 +17,21 @@ Recipes marked "runs headless" are also run by the test suite, so they stay corr
   Keep the game's tab visible while measuring anything in real time.
 - **Scenarios start fresh recordings**, and `level` in a scenario starts that level over.
 
-## The player's speed on level 1
+## Nibble's speed on level 1
 
-Is the player moving at 80% through the dots, and how much do the dots slow it down? (Runs
+Is Nibble moving at 80% through the dots, and how much do the dots slow it down? (Runs
 headless.)
 
 ```js run
 const a = gameAgent;
 a.pause();
-a.scenario({ level: 1, phase: "PLAYING" }); // the player starts moving left along a row of dots
+a.scenario({ level: 1, phase: "PLAYING" }); // Nibble starts moving left along a row of dots
 a.recordSpeeds();
 a.step(90);
-const rows = a.stopSpeeds().rows.filter((r) => r.actor === "PLAYER");
+const rows = a.stopSpeeds().rows.filter((r) => r.actor === "NIBBLE");
 console.table(rows.map((r) => ({ source: r.source, frames: r.frames, ratio: r.ratio })));
-// player-normal: ratio 1.00 (exactly 80%: one pixel every frame)
-// player-stall: the frames it stopped to eat (one per dot)
+// nibble-normal: ratio 1.00 (exactly 80%: one pixel every frame)
+// nibble-stall: the frames it stopped to eat (one per dot)
 ```
 
 In live play, start `recordSpeeds()`, play normally, then read `speedReport()`. Each row is an
@@ -39,13 +39,13 @@ actor and a speed source; `ratio` 1.00 means exactly the table speed.
 
 ## Watch a speed pattern frame by frame
 
-The speed masks decide how far an actor moves on each frame. Trace Blinky's x for 16 frames on
+The speed masks decide how far an actor moves on each frame. Trace Vex's x for 16 frames on
 level 5 (95%: one pixel per frame, two on three frames of the sixteen). (Runs headless.)
 
 ```js run
 const a = gameAgent;
 a.scenario({ level: 5, phase: "PLAYING" });
-const xs = a.trace(16, (v) => v.enemies.BLINKY.x);
+const xs = a.trace(16, (v) => v.enemies.VEX.x);
 const moved = xs.slice(1).map((x, i) => Math.abs(x - xs[i]));
 console.log(moved.join(" ")); // 1s and a few 2s
 ```
@@ -58,8 +58,8 @@ Count the frames from the collision to the next READY. (Runs headless.)
 const a = gameAgent;
 a.pause();
 a.scenario({ level: 1, phase: "PLAYING" });
-const b = a.view().enemies.BLINKY;
-a.scenario({ player: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Blinky
+const b = a.view().enemies.VEX;
+a.scenario({ nibble: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Vex
 a.runUntil((v) => v.phase === "DEATH_FREEZE", 30);
 const death = a.runUntil((v) => v.phase === "READY", 600);
 console.log(death.frames); // 210: freeze 60 + animation 90 + wait 60
@@ -67,17 +67,17 @@ console.log(death.frames); // 210: freeze 60 + animation 90 + wait 60
 
 ## An enemy leaving the house
 
-How long until Pinky is out in the maze, and when do Inky and Clyde follow on level 1? (Runs
+How long until Loom is out in the maze, and when do Drift and Mope follow on level 1? (Runs
 headless.)
 
 ```js run
 const a = gameAgent;
 a.pause();
 a.scenario({ level: 1, phase: "PLAYING" });
-const pinky = a.runUntil((v) => v.enemies.PINKY.location === "ACTIVE", 600);
-console.log("Pinky out after", pinky.frames, "frames");
-const inky = a.runUntil((v) => v.enemies.INKY.location !== "HOUSE", 3000);
-console.log("Inky released after", inky.frames, "more frames; house:", inky.view.house);
+const loom = a.runUntil((v) => v.enemies.LOOM.location === "ACTIVE", 600);
+console.log("Loom out after", loom.frames, "frames");
+const drift = a.runUntil((v) => v.enemies.DRIFT.location !== "HOUSE", 3000);
+console.log("Drift released after", drift.frames, "more frames; house:", drift.view.house);
 ```
 
 `view().house` shows the dot counters, the global counter and the idle timer at any moment.
@@ -149,12 +149,12 @@ a.scenario({
   level: 5,
   phase: "PLAYING",
   waveIndex: 1, // the first chase wave
-  player: { col: 6, row: 26, dir: "UP" },
-  enemies: { PINKY: { col: 21, row: 14 }, INKY: { col: 6, row: 14 } },
+  nibble: { col: 6, row: 26, dir: "UP" },
+  enemies: { LOOM: { col: 21, row: 14 }, DRIFT: { col: 6, row: 14 } },
 });
 a.debug({ decisions: true });
 a.step(1);
-a.view().enemies.PINKY.target; // 4 up and 4 left of the player: the overflow quirk (Arcade rules)
+a.view().enemies.LOOM.target; // 4 up and 4 left of Nibble: the overflow quirk (Arcade rules)
 ```
 
 ## Events and diagnostics

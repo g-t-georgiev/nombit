@@ -15,14 +15,14 @@ export interface LevelRow {
   fruit: FruitName;
   /** Speed percentages (100% = 1.25 px/frame). */
   speeds: LevelSpeedConfig;
-  /** Dots left when Blinky becomes Elroy 1 (Elroy 2 at half). */
+  /** Dots left when Vex becomes Elroy 1 (Elroy 2 at half). */
   elroy1Dots: number;
   /** Frightened time in seconds (0: an energizer only reverses the enemies). */
   frightSeconds: number;
   /** White flashes before frightened ends. */
   flashes: number;
   /** Personal dot limits in the enemy house (Dossier "Home Sweet Home"). */
-  houseDotLimits: { PINKY: number; INKY: number; CLYDE: number };
+  houseDotLimits: { LOOM: number; DRIFT: number; MOPE: number };
   /** Seconds without a dot before the preferred enemy is forced out. */
   houseIdleSeconds: number;
   schedule: readonly ScatterChaseSchedule[];
@@ -33,18 +33,18 @@ const L2 = SCATTER_CHASE_LEVELS_2_TO_4;
 const L5 = SCATTER_CHASE_LEVELS_5_PLUS;
 
 /**
- * One row: level, fruit, then Table A.1's speeds (the player, the player frightened, enemy, enemy
+ * One row: level, fruit, then Table A.1's speeds (Nibble, Nibble frightened, enemy, enemy
  * tunnel, enemy frightened, Elroy 1, Elroy 2), Elroy 1 dots, frightened seconds, flashes, then
- * house dot limits (Pinky, Inky, Clyde), idle seconds and the scatter/chase schedule.
+ * house dot limits (Loom, Drift, Mope), idle seconds and the scatter/chase schedule.
  */
 function row(
   level: number,
   fruit: FruitName,
-  [playerNormal, playerFright, enemyNormal, enemyTunnel, enemyFrightened, elroy1, elroy2]: number[],
+  [nibbleNormal, nibbleFright, enemyNormal, enemyTunnel, enemyFrightened, elroy1, elroy2]: number[],
   elroy1Dots: number,
   frightSeconds: number,
   flashes: number,
-  [PINKY, INKY, CLYDE]: number[],
+  [LOOM, DRIFT, MOPE]: number[],
   houseIdleSeconds: number,
   schedule: readonly ScatterChaseSchedule[]
 ): LevelRow {
@@ -52,8 +52,8 @@ function row(
     level,
     fruit,
     speeds: {
-      playerNormal,
-      playerFright,
+      nibbleNormal,
+      nibbleFright,
       enemyNormal,
       enemyTunnel,
       enemyFrightened,
@@ -63,7 +63,7 @@ function row(
     elroy1Dots,
     frightSeconds,
     flashes,
-    houseDotLimits: { PINKY, INKY, CLYDE },
+    houseDotLimits: { LOOM, DRIFT, MOPE },
     houseIdleSeconds,
     schedule,
   };
@@ -112,7 +112,7 @@ export function levelRow(level: number): LevelRow {
 
 // --- Per-level lookups (plan O4: they lived in src/utils) ---------------------------------------
 
-/** Dots remaining at which Blinky becomes Elroy 1 and Elroy 2 on a level (Dossier, Table A.1). */
+/** Dots remaining at which Vex becomes Elroy 1 and Elroy 2 on a level (Dossier, Table A.1). */
 export function getElroyDotThresholds(level: number): { elroy1: number; elroy2: number } {
   const elroy1 = levelRow(level).elroy1Dots;
   return { elroy1, elroy2: elroy1 / 2 };

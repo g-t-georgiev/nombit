@@ -7,7 +7,7 @@ import { type Replay, playReplay } from "../../src/game/replay";
  * covering its subject (as `l5-invincible` claimed eaten enemies that never happened).
  */
 export type Coverage =
-  | "PLAYER_DIED"
+  | "NIBBLE_DIED"
   | "GAME_OVER"
   | "ENERGIZER_EATEN"
   | "FRIGHTENED"
@@ -24,7 +24,7 @@ export function coverageOf(replay: Replay): Set<Coverage> {
   let wasSuspended = false;
   playReplay(engine, replay, () => {
     for (const event of engine.drainEvents()) {
-      if (event.type === "PLAYER_DIED") seen.add("PLAYER_DIED");
+      if (event.type === "NIBBLE_DIED") seen.add("NIBBLE_DIED");
       if (event.type === "GAME_OVER") seen.add("GAME_OVER");
       if (event.type === "ENERGIZER_EATEN") seen.add("ENERGIZER_EATEN");
       if (event.type === "ENEMY_EATEN") seen.add("ENEMY_EATEN");
@@ -32,7 +32,7 @@ export function coverageOf(replay: Replay): Set<Coverage> {
       if (event.type === "LEVEL_CLEARED") seen.add("LEVEL_CLEARED");
     }
     if (Object.values(engine.enemies).some((g) => g.mode === "FRIGHTENED")) seen.add("FRIGHTENED");
-    if (engine.enemies.BLINKY.elroyStage === 2) seen.add("ELROY_2");
+    if (engine.enemies.VEX.elroyStage === 2) seen.add("ELROY_2");
     const suspended = engine.houseController.state.elroySuspended;
     if (suspended) wasSuspended = true;
     else if (wasSuspended) seen.add("ELROY_RESUMED");

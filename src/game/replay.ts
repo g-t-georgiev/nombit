@@ -247,7 +247,7 @@ export function setReplayMazes(engine: GameEngine, replay: Replay): void {
 export function playReplay(engine: GameEngine, replay: Replay, onTick?: () => void): ReplayResult {
   checkReplayFile(replay);
   Object.assign(engine.rules, replay.settings);
-  if (engine.player) engine.player.invincible = replay.settings.invincible;
+  if (engine.nibble) engine.nibble.invincible = replay.settings.invincible;
   setReplayMazes(engine, replay);
   engine.setState(replay.start);
   engine.paused = false;

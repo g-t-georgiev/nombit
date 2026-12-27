@@ -108,8 +108,8 @@ describe("Sim events", () => {
   it("the sim queues events instead of calling audio or the UI bus", () => {
     const engine = newPlayingEngine();
     engine.drainEvents();
-    // The player starts on the 13/14 seam and steps into col 13 on the first frame
-    const { row } = engine.player.tileCoord;
+    // Nibble starts on the 13/14 seam and steps into col 13 on the first frame
+    const { row } = engine.nibble.tileCoord;
     engine.maze.tiles[row][13] = "DOT";
     engine.maze.tiles[row][14] = "DOT";
 

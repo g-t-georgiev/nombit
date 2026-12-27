@@ -13,10 +13,10 @@ import { getFrightenedFlashCount } from "./levelTable";
  * deficiencies (red-orange-pink are the arcade colors most often confused).
  */
 const SAFE_ENEMY_COLORS: Record<EnemyType, string> = {
-  BLINKY: "#D55E00", // vermilion
-  PINKY: "#CC79A7", // reddish purple
-  INKY: "#56B4E9", // sky blue
-  CLYDE: "#F0E442", // yellow
+  VEX: "#D55E00", // vermilion
+  LOOM: "#CC79A7", // reddish purple
+  DRIFT: "#56B4E9", // sky blue
+  MOPE: "#F0E442", // yellow
 };
 
 export function enemyBodyColor(type: EnemyType, settings: GameSettings): string {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { live } from "../helpers";
-import { faceBlinky } from "../helpers";
+import { faceVex } from "../helpers";
 
 /** An in-memory localStorage for these tests (restored afterwards). */
 const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -25,7 +25,7 @@ describe("Practice tools (Phase 5)", () => {
     const { engine, runner } = live(2);
     for (let i = 0; i < 90; i++) runner.tick();
     const frame = engine.lifeFrame;
-    const at = { x: engine.player.x, y: engine.player.y };
+    const at = { x: engine.nibble.x, y: engine.nibble.y };
     expect(runner.practice.savePattern(engine)).toBe(frame + 1);
     const route = runner.practice.pattern(engine)!;
     expect([route[frame * 2], route[frame * 2 + 1]]).toEqual([at.x, at.y]);
@@ -49,7 +49,7 @@ describe("Practice tools (Phase 5)", () => {
     const { engine, runner, agent } = live(5);
     runner.practice.clearDeaths(engine);
     const die = () => {
-      faceBlinky(agent);
+      faceVex(agent);
       for (let i = 0; i < 400 && engine.phase !== "READY"; i++) runner.tick();
       for (let i = 0; i < 400 && engine.phase === "READY"; i++) runner.tick();
     };

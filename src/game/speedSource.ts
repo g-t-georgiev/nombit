@@ -5,9 +5,9 @@ import { isTunnelSlowZone } from "./mazeAnalysis";
 
 /** Why an actor moves at the speed it does this frame. */
 export type SpeedSource =
-  | "player-normal"
-  | "player-fright"
-  | "player-stall" // the 1- or 3-frame stop after eating a dot or an energizer
+  | "nibble-normal"
+  | "nibble-fright"
+  | "nibble-stall" // the 1- or 3-frame stop after eating a dot or an energizer
   | "enemy-normal"
   | "enemy-tunnel"
   | "enemy-fright"
@@ -22,13 +22,13 @@ export interface ActorSpeed {
   pct: number;
 }
 
-/** The player's speed for the coming frame. */
-export function playerSpeed(engine: GameEngine): ActorSpeed {
+/** Nibble's speed for the coming frame. */
+export function nibbleSpeed(engine: GameEngine): ActorSpeed {
   const cfg = getSpeedConfigForLevel(engine.level);
-  if (engine.player.eatingFreezeFrames > 0) return { source: "player-stall", pct: 0 };
+  if (engine.nibble.eatingFreezeFrames > 0) return { source: "nibble-stall", pct: 0 };
   return engine.frightenedGlobalTimer > 0
-    ? { source: "player-fright", pct: cfg.playerFright }
-    : { source: "player-normal", pct: cfg.playerNormal };
+    ? { source: "nibble-fright", pct: cfg.nibbleFright }
+    : { source: "nibble-normal", pct: cfg.nibbleNormal };
 }
 
 /** An enemy's speed for the coming frame, and the rule that sets it. */

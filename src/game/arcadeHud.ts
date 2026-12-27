@@ -51,7 +51,7 @@ export function formatScore(score: number): string {
 
 /**
  * Lives shown at the bottom, up to the display limit: the spare lives, beyond the one being
- * played. During a new game's PLAYER ONE stage, before the player appears, the life about to be
+ * played. During a new game's PLAYER ONE stage, before Nibble appears, the life about to be
  * played is still shown (3 icons, then 2 as the actors appear; seen on footage of the original).
  */
 export function livesShown(lives: number, beforeFirstLife = false): number {
@@ -144,7 +144,7 @@ function renderScoreRows(
 }
 
 function renderBottomRows(ctx: CanvasRenderingContext2D, engine: GameEngine, hud: Hud): void {
-  // Spare lives as 2x2-tile player icons (bottom left on the arcade)
+  // Spare lives as 2x2-tile icons of Nibble (bottom left on the arcade)
   const livesAt = hud("lives");
   if (livesAt) {
     const lives = livesShown(engine.lives, engine.phase === "PLAYER_ONE");

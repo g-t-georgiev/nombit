@@ -13,7 +13,7 @@ import { RENDER_SCALE } from "../constants";
 /** The mouth as the game has it: its frame (0 closed, 1 half, 2 wide) and position (0-7, or -1). */
 export interface Mouth {
   frame: 0 | 1 | 2;
-  /** Pixels into the 8-pixel chomp, -1 before the player first moves (closed). */
+  /** Pixels into the 8-pixel chomp, -1 before Nibble first moves (closed). */
   position: number;
 }
 
@@ -21,7 +21,7 @@ export interface Mouth {
 export interface Counters {
   /** Game frames (the enemies' body, the energizers, the bonus fruit in the maze). */
   frame?: number;
-  /** The player's mouth. */
+  /** Nibble's mouth. */
   mouth?: Mouth;
   /** Frames done of a timed phase, and its length (the death). */
   phase?: { done: number; total: number };

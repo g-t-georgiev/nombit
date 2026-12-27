@@ -22,12 +22,12 @@ describe("Rules presets (Phase 5)", () => {
 });
 
 describe("Release clears the turn (joystick feel)", () => {
-  /** The player heading left on row 26 from col 10, a turn up queued ~30 frames before the junction. */
+  /** Nibble heading left on row 26 from col 10, a turn up queued ~30 frames before the junction. */
   function queuedTurn(releaseClears: boolean) {
     const agent = new AgentDriver(new GameEngine(0));
     const e = agent.engine;
     e.settings.releaseClearsBuffer = releaseClears;
-    agent.scenario({ phase: "PLAYING", player: { col: 10, row: 26, dir: "LEFT" } });
+    agent.scenario({ phase: "PLAYING", nibble: { col: 10, row: 26, dir: "LEFT" } });
     e.setInputDirection("UP");
     agent.step(1);
     e.releaseInputDirection("UP");
@@ -36,13 +36,13 @@ describe("Release clears the turn (joystick feel)", () => {
 
   it("off (default): the queued turn waits for the next junction", () => {
     const { e } = queuedTurn(false);
-    expect(e.player.nextDir).toBe("UP");
+    expect(e.nibble.nextDir).toBe("UP");
   });
 
-  it("on: letting go forgets the turn, the player keeps going, and the replay stays exact", () => {
+  it("on: letting go forgets the turn, Nibble keeps going, and the replay stays exact", () => {
     const { agent, e } = queuedTurn(true);
-    expect(e.player.nextDir).toBe("NONE");
-    expect(e.player.dir).toBe("LEFT");
+    expect(e.nibble.nextDir).toBe("NONE");
+    expect(e.nibble.dir).toBe("LEFT");
     agent.step(120);
     const replay = agent.saveReplay();
     expect(replay.inputs.map(([, d]) => d)).toContain("NONE");
@@ -53,7 +53,7 @@ describe("Release clears the turn (joystick feel)", () => {
     const agent = new AgentDriver(new GameEngine(0));
     const e = agent.engine;
     e.settings.releaseClearsBuffer = true;
-    agent.scenario({ phase: "PLAYING", player: { col: 21, row: 26, dir: "LEFT" } });
+    agent.scenario({ phase: "PLAYING", nibble: { col: 21, row: 26, dir: "LEFT" } });
     e.setInputDirection("LEFT");
     agent.step(1);
     const inputs = agent.saveReplay().inputs.length;

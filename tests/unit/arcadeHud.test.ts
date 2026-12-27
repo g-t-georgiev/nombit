@@ -139,7 +139,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
       renderArcadeHud(r.ctx, engine);
       return r.lives();
     };
-    // A new game: all 3 lives during PLAYER ONE, then 2 once the player appears
+    // A new game: all 3 lives during PLAYER ONE, then 2 once Nibble appears
     expect(engine.phase).toBe("PLAYER_ONE");
     expect(icons()).toBe(3);
     while (engine.phase === "PLAYER_ONE") engine.update();

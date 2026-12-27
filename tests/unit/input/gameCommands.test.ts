@@ -71,7 +71,7 @@ describe("The game's commands, whichever device sent them", () => {
   it("in a game: directions steer, Start and taps do nothing, Pause and Back pause", () => {
     const { engine, calls, send } = setup();
     expect(send("LEFT")).toBe(true);
-    expect(engine.player.nextDir).toBe("LEFT");
+    expect(engine.nibble.nextDir).toBe("LEFT");
     expect(send("START_1P")).toBe(false);
     expect(send("TAP")).toBe(false);
     send("PAUSE");
@@ -87,7 +87,7 @@ describe("The game's commands, whichever device sent them", () => {
     engine.settings.releaseClearsBuffer = true;
     send("UP");
     send("UP", undefined, false);
-    expect(engine.player.nextDir).not.toBe("UP");
+    expect(engine.nibble.nextDir).not.toBe("UP");
   });
 
   it("each player their own pad: the other player's pad doesn't steer", () => {
@@ -99,7 +99,7 @@ describe("The game's commands, whichever device sent them", () => {
     expect(send("LEFT", fromPad(1))).toBe(true); // any pad, by default
     controls.setPadPerPlayer(true);
     expect(send("RIGHT", fromPad(1))).toBe(false); // player two's pad, player one's turn
-    expect(engine.player.nextDir).toBe("LEFT");
+    expect(engine.nibble.nextDir).toBe("LEFT");
     expect(send("RIGHT", fromPad(0))).toBe(true);
   });
 

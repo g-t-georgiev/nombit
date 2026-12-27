@@ -1,6 +1,6 @@
 # One GitHub Pages build per branch (see the manual, "The live site and branch builds"):
-#   https://g-t-georgiev.github.io/pacman/            the list of builds, one per branch
-#   https://g-t-georgiev.github.io/pacman/<branch>/   each branch's build (main, dev, feature-x, ...)
+#   https://g-t-georgiev.github.io/nombit/            the list of builds, one per branch
+#   https://g-t-georgiev.github.io/nombit/<branch>/   each branch's build (main, dev, feature-x, ...)
 # Every push builds its branch into its folder; deleting a branch removes its folder. The whole
 # site is kept in the gh-pages branch (storage only) and published with the Pages actions.
 # Needs: Settings → Pages → Source "GitHub Actions", and Settings → Environments →

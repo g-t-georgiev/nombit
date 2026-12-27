@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import GameEngine from "../src/game/GameEngine";
 import { recordReplay } from "../src/game/replay";
-import { Player } from "../src/core/Player";
+import { Nibble } from "../src/core/Nibble";
 import { PHASE_FRAMES } from "../src/game/RoundSequencer";
 import { DEFAULT_LEVEL_FILE, LevelLibrary } from "../src/game/levelLibrary";
 import { CLASSIC_LEVEL_ID } from "../src/game/levels";
@@ -31,13 +31,13 @@ const STEPS: Array<[Direction, number, number]> = [
 ];
 
 /**
- * The bot: a breadth-first search from the player's tile to the nearest tile worth going to (a blue
+ * The bot: a breadth-first search from Nibble's tile to the nearest tile worth going to (a blue
  * enemy close by, else a dot or an energizer), never through a tile next to an enemy that can
  * catch him (until it stops dodging). Returns the first step of that path.
  */
 function choose(engine: GameEngine, dodge: boolean): Direction | null {
   const maze = engine.maze;
-  const here = engine.player.tileCoord;
+  const here = engine.nibble.tileCoord;
   const wrap = (c: number) => (c + maze.width) % maze.width;
   const enemies = Object.values(engine.enemies).filter((g) => g.location === "ACTIVE");
   const danger = new Set<string>();
@@ -72,7 +72,7 @@ function choose(engine: GameEngine, dodge: boolean): Direction | null {
       const c = wrap(col + dc);
       const r = row + dr;
       const next = `${c},${r}`;
-      if (first.has(next) || !Player.isOpen(c, r, maze) || danger.has(next)) continue;
+      if (first.has(next) || !Nibble.isOpen(c, r, maze) || danger.has(next)) continue;
       first.set(next, key === start ? dir : first.get(key)!);
       queue.push([c, r, dist + 1]);
     }
@@ -115,7 +115,7 @@ function botInput(engine: GameEngine): () => Direction | null {
 }
 
 /**
- * Records the demo: level 1 from READY, one life, until the player is caught, then the empty maze.
+ * Records the demo: level 1 from READY, one life, until Nibble is caught, then the empty maze.
  * Two passes with the same (deterministic) bot: the first finds how long that is and what
  * happens, the second records exactly that many frames.
  */
@@ -147,7 +147,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(DEMO_FILE, JSON.stringify(replay));
   console.log(`Recorded ${DEMO_FILE}: ${seconds.toFixed(1)} s, score ${score}`);
   console.log(
-    ["DOT_EATEN", "ENERGIZER_EATEN", "ENEMY_EATEN", "FRUIT_EATEN", "PLAYER_DIED"]
+    ["DOT_EATEN", "ENERGIZER_EATEN", "ENEMY_EATEN", "FRUIT_EATEN", "NIBBLE_DIED"]
       .map((k) => `${k} ${counts[k] ?? 0}`)
       .join(", ")
   );

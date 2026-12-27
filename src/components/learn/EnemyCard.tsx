@@ -2,10 +2,10 @@ import React from "react";
 
 /** Colors per enemy card. Full class names, so Tailwind finds them. */
 const LOOKS = {
-  BLINKY: { title: "text-red-400", border: "border-red-900/80", target: "text-red-300" },
-  PINKY: { title: "text-pink-400", border: "border-pink-900/80", target: "text-pink-300" },
-  INKY: { title: "text-cyan-400", border: "border-cyan-900/80", target: "text-cyan-300" },
-  CLYDE: { title: "text-amber-400", border: "border-amber-900/80", target: "text-amber-300" },
+  VEX: { title: "text-red-400", border: "border-red-900/80", target: "text-red-300" },
+  LOOM: { title: "text-pink-400", border: "border-pink-900/80", target: "text-pink-300" },
+  DRIFT: { title: "text-cyan-400", border: "border-cyan-900/80", target: "text-cyan-300" },
+  MOPE: { title: "text-amber-400", border: "border-amber-900/80", target: "text-amber-300" },
 } as const;
 
 interface EnemyCardProps {

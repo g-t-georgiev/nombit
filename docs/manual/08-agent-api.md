@@ -56,8 +56,8 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 | `frightened`             | Start frightened mode, as an energizer would                                                                             |
 | `prngIndex`              | The frightened PRNG's position (0-8191)                                                                                  |
 | `randomSeed`             | Seed of the other random stream (fruit timer)                                                                            |
-| `player`                 | `{ col, row, dir? }`: placed on the tile's center                                                                        |
-| `enemies`                | `{ BLINKY: { col, row, dir?, location?, frightened? }, ... }`; `location` defaults to `"ACTIVE"`                         |
+| `nibble`                 | `{ col, row, dir? }`: placed on the tile's center                                                                        |
+| `enemies`                | `{ VEX: { col, row, dir?, location?, frightened? }, ... }`; `location` defaults to `"ACTIVE"`                            |
 
 | Call          | Returns     | What it does                                              |
 | :------------ | :---------- | :-------------------------------------------------------- |
@@ -69,8 +69,8 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 
 | Call                  | Returns                                                                                                                                                                                                                                                                                                                                                                                                |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `view()`              | `lifeFrame`, `playState`, `pausedBy`, `phase`, `phaseFramesLeft`, `level`, `score`, `lives`, `dotsRemaining`, `wave`, `waveIndex`, `waveTimer`, `frightenedFrames`, `player` (position, tile, `dir`, `nextDir`, `cornerTarget`), `enemies` (each: position, tile, `dir`, `location`, `mode`, `frightened`, `target`, `elroyStage`, `reversalPrimed`), `house` (counters, idle frames, Elroy suspended) |
-| `events()`            | The sim events since the last call: `DOT_EATEN`, `ENERGIZER_EATEN`, `ENEMY_EATEN`, `FRUIT_EATEN`, `PLAYER_DIED`, `EXTRA_LIFE`, `LEVEL_CLEARED`, `GAME_OVER`, `SCORE_CHANGED`, ...                                                                                                                                                                                                                      |
+| `view()`              | `lifeFrame`, `playState`, `pausedBy`, `phase`, `phaseFramesLeft`, `level`, `score`, `lives`, `dotsRemaining`, `wave`, `waveIndex`, `waveTimer`, `frightenedFrames`, `nibble` (position, tile, `dir`, `nextDir`, `cornerTarget`), `enemies` (each: position, tile, `dir`, `location`, `mode`, `frightened`, `target`, `elroyStage`, `reversalPrimed`), `house` (counters, idle frames, Elroy suspended) |
+| `events()`            | The sim events since the last call: `DOT_EATEN`, `ENERGIZER_EATEN`, `ENEMY_EATEN`, `FRUIT_EATEN`, `NIBBLE_DIED`, `EXTRA_LIFE`, `LEVEL_CLEARED`, `GAME_OVER`, `SCORE_CHANGED`, ...                                                                                                                                                                                                                      |
 | `diagnostics(n = 10)` | The invariant rules that have failed, and the last `n` log entries                                                                                                                                                                                                                                                                                                                                     |
 | `debug(layers?)`      | Show (`true`) or hide (`false`) the debug overlay, or switch layers (`{ decisions: true }`); returns the layers                                                                                                                                                                                                                                                                                        |
 
@@ -99,24 +99,24 @@ fields are applied on top. It starts a new recording (the edits aren't inputs).
 
 ## Examples
 
-Set up Elroy, die, and check that he is suspended until Clyde leaves:
+Set up Elroy, die, and check that he is suspended until Mope leaves:
 
 ```js run
 const a = gameAgent;
 a.pause();
 a.scenario({ level: 3, phase: "PLAYING", dotsRemaining: 15 });
 a.step(1); // the stage is worked out each frame
-a.view().enemies.BLINKY.elroyStage; // 2: 15 dots left is under level 3's Elroy 2 threshold (20)
+a.view().enemies.VEX.elroyStage; // 2: 15 dots left is under level 3's Elroy 2 threshold (20)
 
-const b = a.view().enemies.BLINKY;
-a.scenario({ player: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Blinky
+const b = a.view().enemies.VEX;
+a.scenario({ nibble: { col: b.col - 1, row: b.row, dir: "RIGHT" } }); // facing Vex
 a.runUntil((v) => v.phase === "DEATH_FREEZE", 60);
 a.runUntil((v) => v.phase === "PLAYING", 600); // after the death and READY
-a.view().enemies.BLINKY.elroyStage; // 0: suspended
-a.engine.player.invincible = true; // so it doesn't die again while we wait
-a.runUntil((v) => v.enemies.CLYDE.location !== "HOUSE", 3000); // ~720 frames: the idle timer, 3 times
+a.view().enemies.VEX.elroyStage; // 0: suspended
+a.engine.nibble.invincible = true; // so it doesn't die again while we wait
+a.runUntil((v) => v.enemies.MOPE.location !== "HOUSE", 3000); // ~720 frames: the idle timer, 3 times
 a.step(1);
-a.view().enemies.BLINKY.elroyStage; // 2 again
+a.view().enemies.VEX.elroyStage; // 2 again
 a.diagnostics().failing; // []
 a.resume();
 ```

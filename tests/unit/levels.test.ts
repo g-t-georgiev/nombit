@@ -71,19 +71,19 @@ describe("Levels (the Studio's level contract)", () => {
     expect(mazeFromLevel(none).errors).toBeUndefined();
   });
 
-  it("walls, dots, tunnels, no-up tiles, the player's spawn and the corners can change", () => {
+  it("walls, dots, tunnels, no-up tiles, Nibble's spawn and the corners can change", () => {
     const level = classicLevel();
     // An energizer instead of the first dot, and no dot two tiles further
     eaten(level, 1, 4).type = "Energizer";
     level.entities!.splice(level.entities!.indexOf(eaten(level, 3, 4)), 1);
     // A no-up tile of our own
     setCollision(level, 9, 8, "no_up");
-    // The player starts two tiles to the right, facing right
-    const player = level.entities!.find((e) => e.type === "Player")!;
-    player.x += 16;
-    player.fields = { dir: "RIGHT" };
-    // Blinky's corner moves
-    const corner = level.entities!.find((e) => e.id === "blinky-corner")!;
+    // Nibble starts two tiles to the right, facing right
+    const nibble = level.entities!.find((e) => e.type === "Nibble")!;
+    nibble.x += 16;
+    nibble.fields = { dir: "RIGHT" };
+    // Vex's corner moves
+    const corner = level.entities!.find((e) => e.id === "vex-corner")!;
     corner.x = 4;
     level.fields = { ...level.fields, wallColor: "#ff00ff" };
 
@@ -92,14 +92,14 @@ describe("Levels (the Studio's level contract)", () => {
     expect(maze!.tiles[4][1]).toBe("ENERGIZER");
     expect(maze!.tiles[4][3]).toBe("EMPTY");
     expect(maze!.specialNoUpTiles).toContainEqual({ col: 9, row: 8 });
-    expect(maze!.playerSpawn).toMatchObject({
+    expect(maze!.nibbleSpawn).toMatchObject({
       dir: "RIGHT",
       candidates: [
         { col: 15, row: 26 },
         { col: 16, row: 26 },
       ],
     });
-    expect(maze!.scatterTargets.BLINKY).toEqual({ col: 0, row: 0 });
+    expect(maze!.scatterTargets.VEX).toEqual({ col: 0, row: 0 });
     expect(maze!.wallColor).toBe("#ff00ff");
   });
 
@@ -116,11 +116,11 @@ describe("Levels (the Studio's level contract)", () => {
     const agent = new AgentDriver(new GameEngine(0));
     agent.engine.setMaze(maze, "file:points");
     agent.engine.initGame(1);
-    agent.scenario({ phase: "PLAYING", player: { col: 3, row: 4, dir: "LEFT" } });
+    agent.scenario({ phase: "PLAYING", nibble: { col: 3, row: 4, dir: "LEFT" } });
     agent.engine.maze.tiles[4][3] = "EMPTY"; // his own tile
-    agent.runUntil((v) => v.player.col === 2, 30);
+    agent.runUntil((v) => v.nibble.col === 2, 30);
     expect(agent.engine.score).toBe(10);
-    agent.runUntil((v) => v.player.col === 1, 30);
+    agent.runUntil((v) => v.nibble.col === 1, 30);
     expect(agent.engine.score).toBe(40);
   });
 
@@ -157,16 +157,16 @@ describe("Levels (the Studio's level contract)", () => {
     noGrid.drawOrder = undefined;
     expect(mazeFromLevel(noGrid).errors).toContain('The level needs a "collision" grid.');
 
-    const noPinky = classicLevel();
-    noPinky.entities = noPinky.entities!.filter((e) => e.id !== "pinky");
-    expect(mazeFromLevel(noPinky).errors!.join(" ")).toMatch(/needs a Enemy for: PINKY/);
+    const noLoom = classicLevel();
+    noLoom.entities = noLoom.entities!.filter((e) => e.id !== "loom");
+    expect(mazeFromLevel(noLoom).errors!.join(" ")).toMatch(/needs a Enemy for: LOOM/);
 
     const halfDoor = classicLevel();
     setCollision(halfDoor, 13, 15, "wall"); // half the door (the house's rules: movableHouse.test.ts)
     expect(mazeFromLevel(halfDoor).errors!.join(" ")).toMatch(/two gate cells side by side/);
 
     const offSeam = classicLevel();
-    offSeam.entities!.find((e) => e.type === "Player")!.x += 3;
+    offSeam.entities!.find((e) => e.type === "Nibble")!.x += 3;
     expect(mazeFromLevel(offSeam).errors!.join(" ")).toMatch(/seam between two tiles/);
 
     const deadEnd = classicLevel();

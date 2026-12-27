@@ -7,20 +7,20 @@ import { getOppositeDirection } from "../../src/game/enemyAiUtils";
 import { TILE_SIZE } from "../../src/game/constants";
 
 /**
- * Long runs with random joystick input and an invincible the player: every enemy keeps moving, never
+ * Long runs with random joystick input and an invincible Nibble: every enemy keeps moving, never
  * stands inside a wall, and no diagnostics rule fails. Guards the tile-entry/tile-center decision
  * timing (F14) against stuck or wall-walking enemies over many reversals and frightened periods.
  *
  * It also checks two behaviors every frame that used to be live diagnostics rules (plan T2):
  * eaten eyes outside the house always head for the doorstep, or for their own slot once over
- * the door; and Cruise Elroy Blinky targets the player in a scatter wave.
+ * the door; and Cruise Elroy Vex targets Nibble in a scatter wave.
  */
 const DOORSTEP = { col: 13, row: 14 };
 const SLOT: Record<EnemyType, { col: number; row: number }> = {
-  BLINKY: { col: 13, row: 17 },
-  PINKY: { col: 13, row: 17 },
-  INKY: { col: 11, row: 17 },
-  CLYDE: { col: 15, row: 17 },
+  VEX: { col: 13, row: 17 },
+  LOOM: { col: 13, row: 17 },
+  DRIFT: { col: 11, row: 17 },
+  MOPE: { col: 15, row: 17 },
 };
 describe("Enemy movement soak", () => {
   // Level 5 starts in a scatter wave with 30 dots left, under its Elroy threshold (40), so Elroy
@@ -33,19 +33,19 @@ describe("Enemy movement soak", () => {
     const agent = new AgentDriver(engine);
     engine.rules.invincible = true;
     agent.scenario({ level, phase: "PLAYING", ...start });
-    engine.player.invincible = true;
+    engine.nibble.invincible = true;
 
     const rng = new SimRandom();
     const dirs: Direction[] = ["UP", "DOWN", "LEFT", "RIGHT"];
-    const lastMove: Record<EnemyType, number> = { BLINKY: 0, PINKY: 0, INKY: 0, CLYDE: 0 };
-    const lastPos: Record<EnemyType, string> = { BLINKY: "", PINKY: "", INKY: "", CLYDE: "" };
+    const lastMove: Record<EnemyType, number> = { VEX: 0, LOOM: 0, DRIFT: 0, MOPE: 0 };
+    const lastPos: Record<EnemyType, string> = { VEX: "", LOOM: "", DRIFT: "", MOPE: "" };
     // Previous play frame per enemy, for the reversal check
     const prev = new Map<EnemyType, { dir: Direction; tile: string }>();
     let reversals = 0;
     let eyesFrames = 0;
     let elroyScatterFrames = 0;
     let lastScare = -Infinity;
-    let blinkyLastScared = -Infinity; // play frame Blinky was last frightened or eaten
+    let vexLastScared = -Infinity; // play frame Vex was last frightened or eaten
 
     let f = 0; // play frames only (pauses and freezes don't count as being stuck)
     for (let frame = 0; frame < 20_000; frame++) {
@@ -53,17 +53,17 @@ describe("Enemy movement soak", () => {
       // Keep the round going: refill nothing, just restart the level when it is cleared
       if (engine.playState === "LEVEL_CLEAR" && engine.phase === "MAZE_FLASH") {
         agent.scenario({ level, phase: "PLAYING", ...start });
-        engine.player.invincible = true;
+        engine.nibble.invincible = true;
         prev.clear();
       }
       // Random input alone eats an enemy only by chance (any change to the rules' timing can take
       // that away), so the eyes check is fed on purpose: now and then, when an enemy is next to
-      // The player, frightened mode starts and the normal rules usually let it eat it
-      const playerTile = engine.player.tileCoord;
+      // Nibble, frightened mode starts and the normal rules usually let it eat it
+      const nibbleTile = engine.nibble.tileCoord;
       const close = Object.values(engine.enemies).some(
         (g) =>
           g.location === "ACTIVE" &&
-          Math.abs(g.tileCoord.col - playerTile.col) + Math.abs(g.tileCoord.row - playerTile.row) <=
+          Math.abs(g.tileCoord.col - nibbleTile.col) + Math.abs(g.tileCoord.row - nibbleTile.row) <=
             1
       );
       if (close && engine.phase === "PLAYING" && frame - lastScare > 600) {
@@ -83,18 +83,18 @@ describe("Enemy movement soak", () => {
             overDoor ? SLOT[g.type] : DOORSTEP
           );
         }
-        if (g.type === "BLINKY" && (g.frightened || g.location !== "ACTIVE")) blinkyLastScared = f;
+        if (g.type === "VEX" && (g.frightened || g.location !== "ACTIVE")) vexLastScared = f;
         // (After a fright he keeps his last target until his next decision, a tile or two later)
-        const calm = f - blinkyLastScared > 30;
-        if (g.type === "BLINKY" && calm && g.elroyStage > 0 && g.mode === "SCATTER" && g.target) {
+        const calm = f - vexLastScared > 30;
+        if (g.type === "VEX" && calm && g.elroyStage > 0 && g.mode === "SCATTER" && g.target) {
           elroyScatterFrames++;
-          // Elroy's target is set at its last decision, so it is a tile the player was on lately
-          const playerTile = engine.player.tileCoord;
-          expect(g.target, `Elroy Blinky's target in scatter, frame ${f}`).not.toEqual(
-            engine.maze.scatterTargets.BLINKY
+          // Elroy's target is set at its last decision, so it is a tile Nibble was on lately
+          const nibbleTile = engine.nibble.tileCoord;
+          expect(g.target, `Elroy Vex's target in scatter, frame ${f}`).not.toEqual(
+            engine.maze.scatterTargets.VEX
           );
           expect(
-            Math.abs(g.target.col - playerTile.col) + Math.abs(g.target.row - playerTile.row)
+            Math.abs(g.target.col - nibbleTile.col) + Math.abs(g.target.row - nibbleTile.row)
           ).toBeLessThan(3);
         }
         const pos = `${g.x},${g.y}`;

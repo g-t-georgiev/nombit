@@ -1,6 +1,6 @@
 import type GameEngine from "../GameEngine";
 import type { EnemyType } from "../../types";
-import { Player } from "../../core/Player";
+import { Nibble } from "../../core/Nibble";
 import { Enemy } from "../../core/Enemy";
 import { getSpeedConfigForLevel } from "../levelTable";
 import { seamPx } from "../mazes";
@@ -15,23 +15,23 @@ export function spawnActors(engine: GameEngine): void {
     engine.fruit = null;
   }
   const actors = createActors(engine);
-  engine.player = actors.player;
+  engine.nibble = actors.nibble;
   engine.enemies = actors.enemies;
 }
 
 /** New actors on the spawn points of `engine`'s maze and level (it only reads the engine). */
 export function createActors(engine: GameEngine): {
-  player: Player;
+  nibble: Nibble;
   enemies: Record<EnemyType, Enemy>;
 } {
   const speeds = getSpeedConfigForLevel(engine.level);
   const maze = engine.maze;
 
   // Every actor starts on the seam between its two spawn tiles (F9)
-  const spawnAt = seamPx(maze.playerSpawn.candidates);
-  const player = new Player(spawnAt.x, spawnAt.y, maze.playerSpawn.dir);
-  player.speed = speeds.playerNormal;
-  player.invincible = engine.rules.invincible;
+  const spawnAt = seamPx(maze.nibbleSpawn.candidates);
+  const nibble = new Nibble(spawnAt.x, spawnAt.y, maze.nibbleSpawn.dir);
+  nibble.speed = speeds.nibbleNormal;
+  nibble.invincible = engine.rules.invincible;
 
   const spawn = (type: EnemyType) => {
     const s = maze.enemySpawns[type];
@@ -39,10 +39,10 @@ export function createActors(engine: GameEngine): {
     return new Enemy(type, at.x, at.y, s.initialDir, s.inHouse);
   };
   const enemies: Record<EnemyType, Enemy> = {
-    BLINKY: spawn("BLINKY"),
-    PINKY: spawn("PINKY"),
-    INKY: spawn("INKY"),
-    CLYDE: spawn("CLYDE"),
+    VEX: spawn("VEX"),
+    LOOM: spawn("LOOM"),
+    DRIFT: spawn("DRIFT"),
+    MOPE: spawn("MOPE"),
   };
 
   const wave = engine.timerController.currentWave?.mode ?? "CHASE";
@@ -52,5 +52,5 @@ export function createActors(engine: GameEngine): {
     g.target = maze.scatterTargets[type];
     g.speed = speeds.enemyNormal;
   });
-  return { player, enemies };
+  return { nibble, enemies };
 }

@@ -44,7 +44,7 @@ export interface AgentView {
   waveIndex: number;
   waveTimer: number;
   frightenedFrames: number;
-  player: {
+  nibble: {
     x: number;
     y: number;
     col: number;
@@ -109,13 +109,13 @@ export interface Scenario {
   prngIndex?: number;
   /** Seed of the sim's other random stream (fruit timer). */
   randomSeed?: number;
-  player?: Placement;
+  nibble?: Placement;
   enemies?: Partial<
     Record<EnemyType, Placement & { location?: EnemyLocation; frightened?: boolean }>
   >;
 }
 
-const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+const ENEMIES: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 const center = (tile: number) => tile * TILE_SIZE + TILE_SIZE / 2;
 
 /**
@@ -200,7 +200,7 @@ export class AgentDriver {
 
   /**
    * Steps until `predicate(view)` is true (checked after every frame) or `maxFrames` pass.
-   * In the browser console: `gameAgent.runUntil((v) => v.enemies.PINKY.location === "ACTIVE")`.
+   * In the browser console: `gameAgent.runUntil((v) => v.enemies.LOOM.location === "ACTIVE")`.
    */
   public runUntil(
     predicate: (view: AgentView) => boolean,
@@ -244,14 +244,14 @@ export class AgentDriver {
       const wave = e.timerController.currentWave?.mode ?? "CHASE";
       for (const type of ENEMIES) e.enemies[type].wave = wave;
     }
-    if (s.player) {
-      const p = e.player;
-      p.x = center(s.player.col);
-      p.y = center(s.player.row);
+    if (s.nibble) {
+      const p = e.nibble;
+      p.x = center(s.nibble.col);
+      p.y = center(s.nibble.row);
       p.cornerTarget = null;
-      if (s.player.dir) {
-        p.dir = s.player.dir;
-        p.nextDir = s.player.dir;
+      if (s.nibble.dir) {
+        p.dir = s.nibble.dir;
+        p.nextDir = s.nibble.dir;
       }
     }
     for (const type of ENEMIES) {
@@ -357,7 +357,7 @@ export class AgentDriver {
    */
   /**
    * Browser: watch a replay inside the game, like a video (T12). The live game is put back exactly
-   * on `stopWatching()`. The player follows only the recorded inputs while it plays.
+   * on `stopWatching()`. Nibble follows only the recorded inputs while it plays.
    */
   public watchReplay(replay: Replay): ReplayViewState {
     if (!this.runner) throw new Error("watchReplay needs the live game (window.gameAgent)");
@@ -446,7 +446,7 @@ export class AgentDriver {
 
   public view(): AgentView {
     const e = this.engine;
-    const p = e.player;
+    const p = e.nibble;
     const enemies = {} as AgentView["enemies"];
     for (const type of ENEMIES) {
       const g = e.enemies[type];
@@ -465,7 +465,7 @@ export class AgentDriver {
         reversalPrimed: g.reversalPrimed,
       };
     }
-    const playerTile = p.tileCoord;
+    const nibbleTile = p.tileCoord;
     return {
       lifeFrame: e.lifeFrame,
       playState: e.playState,
@@ -480,11 +480,11 @@ export class AgentDriver {
       waveIndex: e.timerController.waveIndex,
       waveTimer: e.timerController.waveTimer,
       frightenedFrames: e.timerController.frightenedGlobalTimer,
-      player: {
+      nibble: {
         x: p.x,
         y: p.y,
-        col: playerTile.col,
-        row: playerTile.row,
+        col: nibbleTile.col,
+        row: nibbleTile.row,
         dir: p.dir,
         nextDir: p.nextDir,
         cornerTarget: p.cornerTarget,

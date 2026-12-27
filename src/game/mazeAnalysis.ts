@@ -27,7 +27,7 @@ export function tileAt(maze: MazeData, col: number, row: number): TileType {
   return maze.tiles[row][col];
 }
 
-/** Tiles the player may stand on (walls, the gate and the house interior excluded). */
+/** Tiles Nibble may stand on (walls, the gate and the house interior excluded). */
 function isWalkable(maze: MazeData, col: number, row: number): boolean {
   if (row < 0 || row >= maze.height || col < 0 || col >= maze.width) return false;
   const tile = maze.tiles[row][col];
@@ -41,11 +41,11 @@ function wrapCol(maze: MazeData, col: number, row: number): number | null {
 }
 
 /**
- * The maze's corridors: every tile the player can reach from its spawn (tunnels wrap). Blank rows
+ * The maze's corridors: every tile Nibble can reach from its spawn (tunnels wrap). Blank rows
  * above and below the maze and the empty areas outside its walls are not corridors.
  */
 export function corridorTiles(maze: MazeData): Set<string> {
-  const start = maze.playerSpawn.candidates[0];
+  const start = maze.nibbleSpawn.candidates[0];
   const seen = new Set<string>([key(start.col, start.row)]);
   const queue: Array<[number, number]> = [[start.col, start.row]];
   while (queue.length > 0) {
@@ -136,15 +136,15 @@ export function validateMaze(maze: MazeData): string[] {
     }
   }
 
-  // The fruit: on the seam of two tiles the player can reach, so it can be eaten
+  // The fruit: on the seam of two tiles Nibble can reach, so it can be eaten
   for (const c of maze.fruitSpawn?.candidates ?? []) {
     if (!corridors.has(key(c.col, c.row))) {
-      problems.push(`the fruit spot (${c.col}, ${c.row}) must be a corridor the player can reach`);
+      problems.push(`the fruit spot (${c.col}, ${c.row}) must be a corridor Nibble can reach`);
     }
   }
 
-  for (const c of maze.playerSpawn.candidates) {
-    if (!corridors.has(key(c.col, c.row))) problems.push(`The player spawn (${c.col}, ${c.row})`);
+  for (const c of maze.nibbleSpawn.candidates) {
+    if (!corridors.has(key(c.col, c.row))) problems.push(`Nibble spawn (${c.col}, ${c.row})`);
   }
   for (const t of maze.specialNoUpTiles ?? []) {
     if (!corridors.has(key(t.col, t.row))) {

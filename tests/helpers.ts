@@ -22,7 +22,7 @@ export function playingInvincible(level = 1): AgentDriver {
   const agent = new AgentDriver(new GameEngine(0));
   agent.engine.rules.invincible = true;
   agent.scenario({ level, phase: "PLAYING" });
-  agent.engine.player.invincible = true;
+  agent.engine.nibble.invincible = true;
   agent.scenario({}); // restart the recording with invincibility in place
   return agent;
 }
@@ -36,10 +36,10 @@ export function live(level = 1): { engine: GameEngine; runner: GameRunner; agent
   return { engine, runner, agent };
 }
 
-/** Puts the player one tile left of Blinky, facing him: they meet on the next frame. */
-export function faceBlinky(agent: AgentDriver): void {
-  const b = agent.view().enemies.BLINKY;
-  agent.scenario({ player: { col: b.col - 1, row: b.row, dir: "RIGHT" } });
+/** Puts the player one tile left of Vex, facing him: they meet on the next frame. */
+export function faceVex(agent: AgentDriver): void {
+  const b = agent.view().enemies.VEX;
+  agent.scenario({ nibble: { col: b.col - 1, row: b.row, dir: "RIGHT" } });
 }
 
 /** Seeded random joystick input every `every` ticks, the same on every run. */

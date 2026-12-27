@@ -16,7 +16,7 @@ import { playing } from "../helpers";
 const FILE = "/assets/levels/maze.ldtk";
 const text = readFileSync("tests/fixtures/maze.ldtk", "utf8");
 
-/** The corridor just left of the player's start; without it, the maze has no dead end. */
+/** The corridor just left of Nibble's start; without it, the maze has no dead end. */
 const CORRIDOR = [
   [10, 26],
   [11, 26],
@@ -68,7 +68,7 @@ function wired() {
 const movedStarts = (maze: MazeData): MazeData => ({
   ...maze,
   wallColor: "#00aa00",
-  scatterTargets: { ...maze.scatterTargets, BLINKY: { col: 1, row: 1 } },
+  scatterTargets: { ...maze.scatterTargets, VEX: { col: 1, row: 1 } },
 });
 
 const isWalled = (engine: GameEngine) =>
@@ -78,7 +78,7 @@ const OPEN = [false, false];
 
 /** Everybody who isn't on a tile that can be stood on. */
 const inWalls = (engine: GameEngine) =>
-  [engine.player, ...Object.values(engine.enemies)].filter(
+  [engine.nibble, ...Object.values(engine.enemies)].filter(
     ({ x, y }) => engine.maze.tiles[Math.floor(y / 8)]?.[Math.floor(x / 8)] === "WALL"
   );
 
@@ -86,7 +86,7 @@ const inWalls = (engine: GameEngine) =>
 function enter({ agent }: ReturnType<typeof wired>): void {
   agent.input("LEFT");
   const there = () =>
-    CORRIDOR.some(([c, r]) => agent.view().player.col === c && agent.view().player.row === r);
+    CORRIDOR.some(([c, r]) => agent.view().nibble.col === c && agent.view().nibble.row === r);
   for (let i = 0; i < 60 && !there(); i++) agent.step(1);
   expect(there()).toBe(true);
 }
@@ -103,7 +103,7 @@ function clearLevel({ agent, engine }: ReturnType<typeof wired>): number {
 }
 
 describe("A maze saved while the game is played", () => {
-  it("the player in a corridor that gets walls plays on exactly as if nothing was saved", () => {
+  it("Nibble in a corridor that gets walls plays on exactly as if nothing was saved", () => {
     const [game, untouched] = [wired(), wired()];
     enter(game);
     enter(untouched);

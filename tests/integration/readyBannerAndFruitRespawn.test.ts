@@ -19,17 +19,17 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     expect(engine.level).toBe(1);
 
     // During READY state, actors must remain frozen in starting positions
-    const initialPlayerX = engine.player.x;
-    const initialPlayerY = engine.player.y;
-    const initialBlinkyX = engine.enemies.BLINKY.x;
+    const initialNibbleX = engine.nibble.x;
+    const initialNibbleY = engine.nibble.y;
+    const initialVexX = engine.enemies.VEX.x;
 
     engine.update();
 
     expect(engine.phaseFramesLeft).toBe(PHASE_FRAMES.PLAYER_ONE - 1);
     expect(engine.playState).toBe("READY");
-    expect(engine.player.x).toBe(initialPlayerX);
-    expect(engine.player.y).toBe(initialPlayerY);
-    expect(engine.enemies.BLINKY.x).toBe(initialBlinkyX);
+    expect(engine.nibble.x).toBe(initialNibbleX);
+    expect(engine.nibble.y).toBe(initialNibbleY);
+    expect(engine.enemies.VEX.x).toBe(initialVexX);
   });
 
   it("should buffer input direction during READY state without canceling the ready countdown prematurely", () => {
@@ -37,12 +37,12 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     engine.initGame(1);
     expect(engine.playState).toBe("READY");
 
-    // Player inputs direction before round starts
+    // The player presses a direction before round starts
     engine.setInputDirection("UP");
 
     // Direction must be buffered on actor, but playState must REMAIN 'READY'
     expect(engine.playState).toBe("READY");
-    expect(engine.player.nextDir).toBe("UP");
+    expect(engine.nibble.nextDir).toBe("UP");
 
     // Next update still decrements readyTimer without jumping straight into PLAYING
     engine.update();
@@ -90,12 +90,12 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     );
 
     // Verify staggered actor emergence timings
-    expect(engine.enemies.BLINKY.inHouse).toBe(false); // Blinky starts outside
-    expect(engine.enemies.PINKY.inHouse).toBe(true);
-    expect(engine.enemies.INKY.inHouse).toBe(true);
-    expect(engine.enemies.CLYDE.inHouse).toBe(true);
+    expect(engine.enemies.VEX.inHouse).toBe(false); // Vex starts outside
+    expect(engine.enemies.LOOM.inHouse).toBe(true);
+    expect(engine.enemies.DRIFT.inHouse).toBe(true);
+    expect(engine.enemies.MOPE.inHouse).toBe(true);
     // A new level resets the house: personal dot counters from zero, no global counter
-    expect(engine.houseController.state.dotCounters).toEqual({ PINKY: 0, INKY: 0, CLYDE: 0 });
+    expect(engine.houseController.state.dotCounters).toEqual({ LOOM: 0, DRIFT: 0, MOPE: 0 });
     expect(engine.houseController.state.globalCounterActive).toBe(false);
   });
 
@@ -109,16 +109,16 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     expect(engine.fruit).not.toBeNull();
     expect(engine.fruit?.active).toBe(true);
 
-    // Place a non-frightened enemy on the player to trigger death
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
-    blinky.x = engine.player.x;
-    blinky.y = engine.player.y;
+    // Place a non-frightened enemy on Nibble to trigger death
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
+    vex.x = engine.nibble.x;
+    vex.y = engine.nibble.y;
 
     engine.update();
 
-    // The player is dying: first a freeze, then the animation
+    // Nibble is dying: first a freeze, then the animation
     expect(engine.playState).toBe("DYING");
     expect(engine.phase).toBe("DEATH_FREEZE");
 
@@ -156,11 +156,11 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     engine.enterPhase("PLAYING");
     engine.spawnFruit();
     engine.fruit!.duration = 90; // runs out 1.5 s into the death
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
-    blinky.x = engine.player.x;
-    blinky.y = engine.player.y;
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
+    vex.x = engine.nibble.x;
+    vex.y = engine.nibble.y;
     engine.update();
     expect(engine.phase).toBe("DEATH_FREEZE");
     while (engine.phase !== "DEATH_ANIM") engine.update();
@@ -179,31 +179,31 @@ describe("Ready Banner Delay, Level Restart & Fruit Despawn Lifecycle", () => {
     engine.spawnFruit();
     expect(engine.fruit?.active).toBe(true);
 
-    // Player clicks "Restart Level"
+    // Nibble clicks "Restart Level"
     engine.restartLevel(3);
     expect(engine.fruit).toBeNull();
     expect(engine.level).toBe(3);
     expect(engine.playState).toBe("READY");
 
-    // Player plays, fruit active again
+    // Play resumes, the fruit is active again
     engine.enterPhase("PLAYING");
     engine.spawnFruit();
     expect(engine.fruit?.active).toBe(true);
 
-    // Player loses all lives -> Game Over
+    // Nibble loses all lives -> Game Over
     engine.lives = 1;
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
-    blinky.x = engine.player.x;
-    blinky.y = engine.player.y;
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
+    vex.x = engine.nibble.x;
+    vex.y = engine.nibble.y;
     engine.update();
     runWhile(engine, "DYING");
 
     expect(engine.playState).toBe("GAME_OVER");
     expect(engine.fruit).toBeNull();
 
-    // Player clicks "Start New Game"
+    // Nibble clicks "Start New Game"
     engine.initGame(1);
     expect(engine.fruit).toBeNull();
     expect(engine.playState).toBe("READY");

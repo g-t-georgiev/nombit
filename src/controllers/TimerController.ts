@@ -5,7 +5,7 @@ import { getScatterChaseSchedule } from "../game/levelTable";
  * Timer Controller responsible for managing global game timers, all counted in whole frames:
  * - Scatter / Chase wave schedules (Level 1, Levels 2-4, Levels 5+)
  * - Frightened global countdown (pauses the scatter/chase timer while active)
- * - Resetting timers to phase 0 on player death or level transitions
+ * - Resetting timers to phase 0 when Nibble dies or level transitions
  */
 export class TimerController {
   public level: number = 1;
@@ -22,7 +22,7 @@ export class TimerController {
 
   /**
    * Resets wave index and timers to the beginning (Phase 0).
-   * Called on round initialization, level load, and whenever the player loses a life.
+   * Called on round initialization, level load, and whenever Nibble loses a life.
    */
   public resetTimers(): void {
     this.waveIndex = 0;

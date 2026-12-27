@@ -49,11 +49,11 @@ export function mouthAfter(moved: number): Mouth {
 }
 
 /**
- * The player at canvas (x, y), facing `dir`, with its `mouth`. `giantScale` draws the first
+ * Nibble at canvas (x, y), facing `dir`, with its `mouth`. `giantScale` draws the first
  * intermission's giant (that many times the size: the skin's giant clip, or the normal one
  * scaled up when it has none).
  */
-export function drawPlayerAt(
+export function drawNibbleAt(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -62,6 +62,6 @@ export function drawPlayerAt(
   giantScale?: number
 ): void {
   const counters = { mouth };
-  if (giantScale !== undefined && drawClip(ctx, CLIP.playerGiant(dir), counters, x, y)) return;
-  drawClip(ctx, CLIP.playerMove(dir), counters, x, y, { scale: giantScale ?? 1 });
+  if (giantScale !== undefined && drawClip(ctx, CLIP.nibbleGiant(dir), counters, x, y)) return;
+  drawClip(ctx, CLIP.nibbleMove(dir), counters, x, y, { scale: giantScale ?? 1 });
 }

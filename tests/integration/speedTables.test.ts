@@ -5,7 +5,7 @@ import { SimRandom } from "../../src/core/SimRandom";
 import type { Direction } from "../../src/types";
 
 /**
- * Plays with random input (the player invincible), records every actor's movement with the agent
+ * Plays with random input (Nibble invincible), records every actor's movement with the agent
  * driver's speed recorder, and checks each speed source against the level's table: measured
  * px/frame must match pct / 80 (80% = 1 px every frame) within the 16-frame mask's rounding.
  */
@@ -14,7 +14,7 @@ function play(level: number, frames: number): AgentDriver {
   const agent = new AgentDriver(engine);
   engine.rules.invincible = true;
   agent.scenario({ level, phase: "PLAYING" });
-  engine.player.invincible = true;
+  engine.nibble.invincible = true;
   agent.recordSpeeds();
   const rng = new SimRandom();
   const dirs: Direction[] = ["UP", "DOWN", "LEFT", "RIGHT"];
@@ -23,7 +23,7 @@ function play(level: number, frames: number): AgentDriver {
     agent.advance(1);
     if (engine.phase === "MAZE_FLASH" || engine.phase === "GAME_OVER") {
       agent.scenario({ level, phase: "PLAYING" });
-      engine.player.invincible = true;
+      engine.nibble.invincible = true;
     }
   }
   return agent;
@@ -41,12 +41,12 @@ describe("Measured speeds match the Dossier speed tables", () => {
       expect(row.ratio, `${row.actor} ${row.source} ${row.pct}%`).toBeGreaterThan(0.97);
       expect(row.ratio, `${row.actor} ${row.source} ${row.pct}%`).toBeLessThan(1.03);
     }
-    // The player outruns a normal enemy up to level 20; from 21 on the table has enemies faster
+    // Nibble outruns a normal enemy up to level 20; from 21 on the table has enemies faster
     if (level > 20) return;
-    const playerSample = report.rows.find(
-      (r) => r.actor === "PLAYER" && r.source === "player-normal"
+    const nibbleSample = report.rows.find(
+      (r) => r.actor === "NIBBLE" && r.source === "nibble-normal"
     )!;
     const enemy = report.rows.find((r) => r.source === "enemy-normal")!;
-    expect(playerSample.measuredPxPerFrame).toBeGreaterThan(enemy.measuredPxPerFrame);
+    expect(nibbleSample.measuredPxPerFrame).toBeGreaterThan(enemy.measuredPxPerFrame);
   });
 });

@@ -51,11 +51,11 @@ function boxLevel(): LevelAsset {
     e.x = at.x;
     e.y = at.y;
   };
-  place("player", seam(13, 32));
-  place("blinky", seam(5, 10)); // on the doorstep
-  place("pinky", seam(5, 13)); // under the door
-  place("inky", seam(3, 13));
-  place("clyde", seam(7, 13));
+  place("nibble", seam(13, 32));
+  place("vex", seam(5, 10)); // on the doorstep
+  place("loom", seam(5, 13)); // under the door
+  place("drift", seam(3, 13));
+  place("mope", seam(7, 13));
   place("fruit", seam(20, 4));
   return level;
 }
@@ -80,7 +80,7 @@ describe("The enemy house and the fruit's spot come from the level", () => {
     ]);
     expect(house.seatRow).toBe(13);
     expect(house.doorX).toBe(6 * TILE_SIZE);
-    expect(house.seatX).toEqual({ BLINKY: 48, PINKY: 48, INKY: 32, CLYDE: 64 });
+    expect(house.seatX).toEqual({ VEX: 48, LOOM: 48, DRIFT: 32, MOPE: 64 });
     expect(maze.fruitSpawn?.candidates).toEqual([
       { col: 20, row: 4 },
       { col: 21, row: 4 },
@@ -99,12 +99,12 @@ describe("The enemy house and the fruit's spot come from the level", () => {
     engine.setMaze(boxMaze(), "file:box");
     engine.initGame(1);
     engine.enterPhase("PLAYING");
-    const pinky = engine.enemies.PINKY;
-    for (let f = 0; f < 300 && pinky.location !== "ACTIVE"; f++) engine.update();
-    expect(pinky.location).toBe("ACTIVE");
-    expect(pinky.x).toBe(6 * TILE_SIZE);
-    expect(pinky.y).toBe(10 * TILE_SIZE + TILE_SIZE / 2); // on the doorstep row
-    expect(pinky.dir).toBe("LEFT");
+    const loom = engine.enemies.LOOM;
+    for (let f = 0; f < 300 && loom.location !== "ACTIVE"; f++) engine.update();
+    expect(loom.location).toBe("ACTIVE");
+    expect(loom.x).toBe(6 * TILE_SIZE);
+    expect(loom.y).toBe(10 * TILE_SIZE + TILE_SIZE / 2); // on the doorstep row
+    expect(loom.dir).toBe("LEFT");
 
     engine.spawnFruit();
     expect(engine.fruit).toMatchObject({ col: 20, row: 4, active: true });
@@ -113,12 +113,12 @@ describe("The enemy house and the fruit's spot come from the level", () => {
   it("eaten eyes find the level's door and drop to their seat", () => {
     const maze = boxMaze();
     const movement = new MovementController();
-    const inky = new Enemy("INKY", 5 * TILE_SIZE + 4, 10 * TILE_SIZE + 4, "RIGHT", false);
-    inky.location = "EYES";
-    for (let i = 0; i < 200 && !inky.inHouse; i++) movement.handleEatenDescent(inky, 1, maze);
-    expect(inky.location).toBe("HOUSE");
-    expect(inky.x).toBe(4 * TILE_SIZE); // his seat, the 3/4 seam
-    expect(inky.y).toBe(13 * TILE_SIZE + TILE_SIZE / 2);
+    const drift = new Enemy("DRIFT", 5 * TILE_SIZE + 4, 10 * TILE_SIZE + 4, "RIGHT", false);
+    drift.location = "EYES";
+    for (let i = 0; i < 200 && !drift.inHouse; i++) movement.handleEatenDescent(drift, 1, maze);
+    expect(drift.location).toBe("HOUSE");
+    expect(drift.x).toBe(4 * TILE_SIZE); // his seat, the 3/4 seam
+    expect(drift.y).toBe(13 * TILE_SIZE + TILE_SIZE / 2);
   });
 
   it("in play: an eaten enemy's eyes route home through the level's door", () => {
@@ -129,14 +129,14 @@ describe("The enemy house and the fruit's spot come from the level", () => {
     agent.scenario({ level: 1, phase: "PLAYING" });
     agent.step(5);
     frightenEnemies(engine);
-    // The player on Blinky's tile: he is eaten
-    const b = agent.view().enemies.BLINKY;
-    agent.scenario({ player: { col: b.col, row: b.row, dir: "LEFT" } });
-    agent.runUntil((v) => v.enemies.BLINKY.location === "EYES", 30);
-    expect(engine.enemies.BLINKY.location).toBe("EYES");
-    agent.runUntil((v) => v.enemies.BLINKY.location === "HOUSE", 3000);
-    expect(engine.enemies.BLINKY.location).toBe("HOUSE");
-    expect(engine.enemies.BLINKY.y).toBe(13 * TILE_SIZE + TILE_SIZE / 2);
+    // Nibble on Vex's tile: he is eaten
+    const b = agent.view().enemies.VEX;
+    agent.scenario({ nibble: { col: b.col, row: b.row, dir: "LEFT" } });
+    agent.runUntil((v) => v.enemies.VEX.location === "EYES", 30);
+    expect(engine.enemies.VEX.location).toBe("EYES");
+    agent.runUntil((v) => v.enemies.VEX.location === "HOUSE", 3000);
+    expect(engine.enemies.VEX.location).toBe("HOUSE");
+    expect(engine.enemies.VEX.y).toBe(13 * TILE_SIZE + TILE_SIZE / 2);
   });
 
   it("random play on a level with its own house stays inside the corridors", () => {
@@ -184,29 +184,29 @@ describe("A level's house and fruit must follow the arcade's rules", () => {
   });
 
   it("the seats: on one row below the door, with room to bob and a way to the door", () => {
-    expect(errors((l) => (entity(l, "inky").y = 14 * TILE_SIZE + 4))).toMatch(
+    expect(errors((l) => (entity(l, "drift").y = 14 * TILE_SIZE + 4))).toMatch(
       /must sit on one row \(they are on rows 13, 14\)/
     );
     expect(errors((l) => collision(l, 3, 12, "wall"))).toMatch(
-      /INKY's seat and the rows above and below it must be enemy house cells \(not \(3, 12\)\)/
+      /DRIFT's seat and the rows above and below it must be enemy house cells \(not \(3, 12\)\)/
     );
     expect(errors((l) => collision(l, 5, 12, "wall"))).toMatch(
       /the way down from the door to the seats must be enemy house cells/
     );
   });
 
-  it("Blinky starts outside, the other three inside", () => {
-    expect(errors((l) => (entity(l, "blinky").fields = { name: "BLINKY", inHouse: true }))).toMatch(
-      /BLINKY must start outside the enemy house/
+  it("Vex starts outside, the other three inside", () => {
+    expect(errors((l) => (entity(l, "vex").fields = { name: "VEX", inHouse: true }))).toMatch(
+      /VEX must start outside the enemy house/
     );
-    expect(errors((l) => (entity(l, "clyde").fields = { name: "CLYDE", inHouse: false }))).toMatch(
-      /CLYDE must start in the enemy house/
+    expect(errors((l) => (entity(l, "mope").fields = { name: "MOPE", inHouse: false }))).toMatch(
+      /MOPE must start in the enemy house/
     );
   });
 
   it("the fruit: on the seam of two corridor tiles", () => {
     expect(errors((l) => (entity(l, "fruit").y = 6 * TILE_SIZE + 4))).toMatch(
-      /fruit spot \(20, 6\) must be a corridor the player can reach/
+      /fruit spot \(20, 6\) must be a corridor Nibble can reach/
     );
     expect(errors((l) => (entity(l, "fruit").x += 3))).toMatch(
       /Fruit "fruit" must stand on the seam between two tiles/

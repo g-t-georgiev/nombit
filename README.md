@@ -1,4 +1,4 @@
-# Arcade Maze Lab
+# Nombit
 
 A maze chase that plays like a 1980 arcade machine, and a workbench for studying how it does
 that. The mechanics follow the _Dossier_ and other published analyses, rule by rule, in the
@@ -7,11 +7,10 @@ published source gives (round timing, the enemy house's details, the energizers,
 measured on recordings of the original game. Built with TypeScript, React and the Canvas 2D API
 on a deterministic simulation.
 
-_Arcade Maze Lab_ is a working title: the name lives in [`src/brand.ts`](src/brand.ts).
-
-**Play it:** [g-t-georgiev.github.io/pacman](https://g-t-georgiev.github.io/pacman/) lists a
+You steer **Nibble** through the maze, chased by **Vex**, **Loom**, **Drift** and **Mope**.
+**Play it:** [g-t-georgiev.github.io/nombit](https://g-t-georgiev.github.io/nombit/) lists a
 build for every branch, with its last commit; pick one to play it (`main` is at
-[`/pacman/main/`](https://g-t-georgiev.github.io/pacman/main/)).
+[`/nombit/main/`](https://g-t-georgiev.github.io/nombit/main/)).
 
 ## The manual
 
@@ -64,7 +63,7 @@ version: see [Branches](docs/manual/06-testing.md#branches).
 
 On GitHub, Actions also:
 
-- **build every branch** into the live site, at `/pacman/<branch>/` (`main` too), with the list
+- **build every branch** into the live site, at `/nombit/<branch>/` (`main` too), with the list
   of builds at the site's front page, and remove a branch's build when the branch is deleted
   ([pages.yml](.github/workflows/pages.yml));
 - **keep `dev` in step with `main`** after each merge into `main`

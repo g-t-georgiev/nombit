@@ -6,10 +6,10 @@ import { loadPreference, savePreference } from "../utils/preferences";
 /**
  * Practice tools (Phase 5), outside the simulation (nothing here is in GameState):
  *
- * - Patterns: the player's route through the current life, one point per level frame, saved per
+ * - Patterns: Nibble's route through the current life, one point per level frame, saved per
  *   level. Shown as a faint trail with a marker where the route was at this frame, so a
  *   player can follow a pattern (arcade patterns work because the game is deterministic).
- * - First-death heatmap: where the player first died on each level, over many attempts.
+ * - First-death heatmap: where Nibble first died on each level, over many attempts.
  *
  * The route is keyed by `lifeFrame` (restarts with each level and each life), so a rewind
  * simply overwrites the frames it replays.
@@ -47,8 +47,8 @@ export class PracticeTools {
     }
     const i = engine.lifeFrame * 2;
     while (this.route.length < i) this.route.push(NaN);
-    this.route[i] = engine.player.x;
-    this.route[i + 1] = engine.player.y;
+    this.route[i] = engine.nibble.x;
+    this.route[i + 1] = engine.nibble.y;
     this.route.length = i + 2; // after a rewind: forget the frames that no longer happened
   }
 
@@ -57,10 +57,10 @@ export class PracticeTools {
     if (engine.watchingReplay) return;
     for (const event of events) {
       if (event.type === "LEVEL_CHANGED" || event.type === "INTRO") this.diedThisLevel = false;
-      if (event.type === "PLAYER_DIED" && !this.diedThisLevel) {
+      if (event.type === "NIBBLE_DIED" && !this.diedThisLevel) {
         this.diedThisLevel = true;
-        const col = Math.floor(engine.player.x / TILE_SIZE);
-        const row = Math.floor(engine.player.y / TILE_SIZE);
+        const col = Math.floor(engine.nibble.x / TILE_SIZE);
+        const row = Math.floor(engine.nibble.y / TILE_SIZE);
         const all = this.loadDeaths(engine);
         const list = (all[engine.level] ??= []);
         list.push([col, row]);

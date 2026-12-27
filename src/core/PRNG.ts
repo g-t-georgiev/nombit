@@ -1,6 +1,6 @@
 /**
  * Frightened-enemy random number generator, shaped like the arcade's (Retro Game Mechanics
- * Explained, "The player's Frightened Enemies"; reset rules from the Dossier).
+ * Explained, on its frightened ghosts; reset rules from the Dossier).
  *
  * - A 13-bit index steps as `index = (index * 5 + 1) & 0x1FFF`: 0, 1, 6, 31, ... It visits all
  *   8192 values before repeating.

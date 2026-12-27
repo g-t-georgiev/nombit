@@ -22,7 +22,7 @@ interface OptionsPanelProps {
 }
 
 /**
- * Player options: the rules preset (Arcade or Modern), the controls (every action on the keyboard
+ * The player's options: the rules preset (Arcade or Modern), the controls (every action on the keyboard
  * and on controllers, joystick feel), the display (reduced flashing, colorblind-safe colors) and the cabinet (coin mode).
  * Remembered in this browser. Like every panel, it holds the game while open.
  */

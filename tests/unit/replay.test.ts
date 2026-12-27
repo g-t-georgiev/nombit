@@ -6,7 +6,7 @@ import { hashGameState } from "../../src/game/gameState";
 import { CHECKPOINT_TICKS, KEYFRAME_TICKS } from "../../src/game/replay";
 import type { Direction } from "../../src/types";
 import { playingInvincible as playing, live } from "../helpers";
-import { faceBlinky } from "../helpers";
+import { faceVex } from "../helpers";
 
 /** Steps `frames` frames with random input every 20 frames. */
 function playRandomly(agent: AgentDriver, frames: number, seed = 7): void {
@@ -39,7 +39,7 @@ describe("Score popups (F26)", () => {
     const { engine, runner, agent } = live(1);
     runner.popups.onEvents([{ type: "FRUIT_EATEN", points: 100, x: 112, y: 164 }]);
     expect(runner.popups.count).toBe(1);
-    faceBlinky(agent);
+    faceVex(agent);
     for (let i = 0; i < 400 && engine.phase !== "READY"; i++) runner.tick();
     expect(engine.phase).toBe("READY");
     expect(runner.popups.count).toBe(0);

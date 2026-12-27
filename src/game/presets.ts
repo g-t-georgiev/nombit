@@ -21,7 +21,7 @@ export const RULES_PRESETS: Record<
 > = {
   ARCADE: {
     title: "Arcade",
-    description: "As the original: Pinky's and Inky's targeting overflow, 60.606 Hz.",
+    description: "As the original: Loom's and Drift's targeting overflow, 60.606 Hz.",
     settings: { rules: { emulateRomQuirks: true }, settings: { arcadeRefreshRate: true } },
   },
   MODERN: {

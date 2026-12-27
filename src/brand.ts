@@ -1,9 +1,8 @@
 /**
  * The game's name and the words it uses for its characters, in one place: the UI, the canvas
- * texts, the manual's page title and the branch builds' site read them from here. A working
- * title for now; renaming the game is changing these lines.
+ * texts, the manual's page title and the branch builds' site read them from here.
  */
-export const GAME_TITLE = "Arcade Maze Lab";
+export const GAME_TITLE = "Nombit";
 
 /** The title in capitals, as the cabinet's header and canvas texts show it. */
 export const GAME_TITLE_CAPS = GAME_TITLE.toUpperCase();

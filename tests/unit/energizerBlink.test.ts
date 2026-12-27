@@ -54,10 +54,10 @@ describe("Energizer blink", () => {
 
   it("keeps blinking through a death", () => {
     const e = playing().engine;
-    const blinky = e.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.x = e.player.x;
-    blinky.y = e.player.y;
+    const vex = e.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.x = e.nibble.x;
+    vex.y = e.nibble.y;
     e.update();
     expect(e.phase).toBe("DEATH_FREEZE");
     const seen = new Set<boolean>();

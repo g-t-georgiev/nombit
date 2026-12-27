@@ -1,5 +1,5 @@
 import type { Enemy } from "../core/Enemy";
-import type { Player } from "../core/Player";
+import type { Nibble } from "../core/Nibble";
 import type { EnemyAiController } from "./EnemyAiController";
 import type { Direction, MazeData } from "../types";
 import { TILE_SIZE } from "../game/constants";
@@ -20,9 +20,9 @@ import { houseOf } from "../game/enemyHouse";
 
 /** Everything an enemy's move needs besides the enemy itself. */
 interface EnemyMoveContext {
-  /** Blinky (Inky's targeting uses his position). */
-  blinky: Enemy;
-  player: Player;
+  /** Vex (Drift's targeting uses his position). */
+  vex: Enemy;
+  nibble: Nibble;
   /** Indexes the 16-frame speed masks. */
   lifeFrame: number;
   speedPct: number;
@@ -34,7 +34,7 @@ interface EnemyMoveContext {
 /**
  * Controller executing authentic discrete movement physics:
  * - 16-frame cyclical bitmask step evaluation
- * - the player cornering tolerance & subpixel axis alignment
+ * - Nibble cornering tolerance & subpixel axis alignment
  * - Enemy movement: look-ahead decisions and pending reversals on tile entry, turns at tile centers
  */
 export class MovementController {
@@ -42,38 +42,38 @@ export class MovementController {
   public fallbackTurns: number = 0;
 
   /**
-   * Updates the player's physical movement for the current frame.
+   * Updates Nibble's physical movement for the current frame.
    */
-  public updatePlayerMovement(
-    player: Player,
+  public updateNibbleMovement(
+    nibble: Nibble,
     lifeFrame: number,
     speedPct: number,
     turboMultiplier: number,
     maze: MazeData
   ): void {
-    if (player.isDying) return;
+    if (nibble.isDying) return;
 
-    if (player.eatingFreezeFrames && player.eatingFreezeFrames > 0) {
-      player.eatingFreezeFrames--;
+    if (nibble.eatingFreezeFrames && nibble.eatingFreezeFrames > 0) {
+      nibble.eatingFreezeFrames--;
       return;
     }
 
     const steps = getPixelStepsThisFrame(lifeFrame, speedPct, turboMultiplier);
-    player.speed = steps;
+    nibble.speed = steps;
 
     if (steps <= 0) return;
 
     // One pixel at a time: a buffered turn is checked before every pixel, so the earliest
     // pre-turn pixel is never skipped on a 2-pixel frame.
     for (let step = 0; step < steps; step++) {
-      player.tryTurn(maze);
-      if (!player.stepOnePixel(maze)) break;
+      nibble.tryTurn(maze);
+      if (!nibble.stepOnePixel(maze)) break;
     }
   }
 
   /** Moves an enemy outside the house for one frame. */
   public updateEnemyMovement(enemy: Enemy, ctx: EnemyMoveContext): void {
-    const { blinky, player, lifeFrame, speedPct, turboMultiplier, maze, enemyAi } = ctx;
+    const { vex, nibble, lifeFrame, speedPct, turboMultiplier, maze, enemyAi } = ctx;
     if (enemy.inHouse || enemy.dir === "NONE") return;
 
     // Eaten house descent logic
@@ -103,7 +103,7 @@ export class MovementController {
     if (steps <= 0) return;
 
     const plan = (col: number, row: number, heading: Direction) =>
-      enemyAi.planNextTile(enemy, player, blinky, maze, col, row, heading);
+      enemyAi.planNextTile(enemy, nibble, vex, maze, col, row, heading);
 
     // Just spawned, placed, or out of the house: we are past this tile's center, so plan the turn
     // for the next tile from here.
@@ -231,7 +231,7 @@ export class MovementController {
    * 1. APPROACH_SEAM: aligns on the doorstep row and glides horizontally to the door's seam.
    * 2. DESCENDING_DOOR: goes straight down through the door to the seat row.
    * 3. MOVING_TO_SLOT: moves along the seat row to the enemy's seat, the same seam point it
-   *    starts on (one that starts outside, Blinky, takes the seat under the door). On the arcade:
+   *    starts on (one that starts outside, Vex, takes the seat under the door). On the arcade:
    *    the doorstep is row 14, the door the 13/14 seam, the seats row 17 (see enemyHouse.ts).
    */
   public handleEatenDescent(enemy: Enemy, steps: number, maze: MazeData): boolean {

@@ -14,7 +14,7 @@ import {
   drawDotAt,
   drawEnergizerAt,
   drawEnemyAt,
-  drawPlayerAt,
+  drawNibbleAt,
   mouthAfter,
 } from "../render/sprites";
 import { AttractScreen } from "./AttractScreen";
@@ -35,7 +35,7 @@ export const INTRO_CLOCK = {
   bottomLine: 10.33,
   /** The chase row's energizer appears, blinking. */
   energizer: 10.3,
-  /** The player comes in from the right, the enemies after him. */
+  /** Nibble comes in from the right, the enemies after him. */
   chaseIn: 11.6,
   /** He eats the energizer: the enemies turn blue and he chases them back to the right. */
   energizerEaten: 14.3,
@@ -46,12 +46,12 @@ export const INTRO_CLOCK = {
   length: 20.0,
 } as const;
 
-/** The roll-call, in order: who, and the two names shown (the Midway texts, as our enemies'). */
+/** The roll-call, in order: who, their part in the chase, and their name. */
 export const ROLL_CALL: ReadonlyArray<{ enemy: EnemyType; character: string; nickname: string }> = [
-  { enemy: "BLINKY", character: "SHADOW", nickname: "BLINKY" },
-  { enemy: "PINKY", character: "SPEEDY", nickname: "PINKY" },
-  { enemy: "INKY", character: "BASHFUL", nickname: "INKY" },
-  { enemy: "CLYDE", character: "POKEY", nickname: "CLYDE" },
+  { enemy: "VEX", character: "HUNTER", nickname: "VEX" },
+  { enemy: "LOOM", character: "WEAVER", nickname: "LOOM" },
+  { enemy: "DRIFT", character: "ROVER", nickname: "DRIFT" },
+  { enemy: "MOPE", character: "SULKER", nickname: "MOPE" },
 ];
 
 /** The enemies' points in the chase, in the order he eats them. */
@@ -68,7 +68,7 @@ const HINT_ROW = 33;
 const CHASE = {
   /** The energizer on the left, where he turns. */
   energizerX: 4 * 8 + 4,
-  /** Where the player comes in, just off the right edge. */
+  /** Where Nibble comes in, just off the right edge. */
   enterX: 28 * 8 + 8,
   y: ROWS.chase * 8 + 4,
   /** How close he gets to an enemy to eat it. */
@@ -77,8 +77,8 @@ const CHASE = {
   closing: 16 / 18,
 } as const;
 
-/** The player on one frame of the chase. */
-export interface ChasePlayer {
+/** Nibble on one frame of the chase. */
+export interface ChaseNibble {
   x: number;
   dir: Direction;
   visible: boolean;
@@ -100,13 +100,13 @@ export interface ChaseEnemy {
 
 /** One frame of the chase: null before it starts. */
 export interface ChaseFrame {
-  hero: ChasePlayer;
+  hero: ChaseNibble;
   enemies: ChaseEnemy[];
   energizerEaten: boolean;
 }
 
 /**
- * Works out the chase, frame by frame, from the measured clock. The player comes in from the right
+ * Works out the chase, frame by frame, from the measured clock. Nibble comes in from the right
  * at a steady speed and reaches the energizer at `energizerEaten`; the enemies follow, spaced so
  * that after he turns (faster, and they slower, blue) he catches each one exactly at its measured
  * time. Everything holds still through the pause after each catch, as in a game.
@@ -126,7 +126,7 @@ export function chaseScript(): Array<ChaseFrame | null> {
   const behind = catchMoving.map((m) => CHASE.contact + CHASE.closing * m);
 
   const frames: Array<ChaseFrame | null> = [];
-  let playerX = CHASE.enterX;
+  let nibbleX = CHASE.enterX;
   let moved = 0;
   let movingOut = 0; // moving frames since the turn
   let pauseLeft = 0;
@@ -146,11 +146,11 @@ export function chaseScript(): Array<ChaseFrame | null> {
         pausing = -1;
       }
     } else if (!out) {
-      playerX = CHASE.enterX - speedIn * (f - inAt);
+      nibbleX = CHASE.enterX - speedIn * (f - inAt);
       moved = speedIn * (f - inAt);
     } else {
       movingOut = f - turnAt - gone.filter(Boolean).length * pause;
-      playerX = CHASE.energizerX + speedOut * movingOut;
+      nibbleX = CHASE.energizerX + speedOut * movingOut;
       moved = CHASE.enterX - CHASE.energizerX + speedOut * movingOut;
       const next = eatAt.findIndex((e, i) => !gone[i] && f === e);
       if (next >= 0) {
@@ -160,7 +160,7 @@ export function chaseScript(): Array<ChaseFrame | null> {
     }
     const enemies = ROLL_CALL.map(({ enemy }, i): ChaseEnemy => {
       // Coming in they keep his speed, so the gaps hold; going out they are slower, blue
-      const x = out ? CHASE.energizerX + behind[i] + blueSpeed * movingOut : playerX + behind[i];
+      const x = out ? CHASE.energizerX + behind[i] + blueSpeed * movingOut : nibbleX + behind[i];
       return {
         enemy,
         x,
@@ -171,7 +171,7 @@ export function chaseScript(): Array<ChaseFrame | null> {
       };
     });
     frames.push({
-      hero: { x: playerX, dir: out ? "RIGHT" : "LEFT", visible: pausing < 0, moved },
+      hero: { x: nibbleX, dir: out ? "RIGHT" : "LEFT", visible: pausing < 0, moved },
       enemies,
       energizerEaten: out,
     });
@@ -182,7 +182,7 @@ export function chaseScript(): Array<ChaseFrame | null> {
 /**
  * The intro, as on the original, 20.0 s: the enemies'
  * roll-call (each one's picture, then its character name and nickname), the points of a dot and
- * an energizer, this project's name, then a short chase: the player comes in from the right with the
+ * an energizer, this project's name, then a short chase: Nibble comes in from the right with the
  * enemies after him, eats the energizer and eats them in turn. The original's copyright line is
  * left out; a blinking hint at the bottom says how to start.
  */
@@ -264,7 +264,7 @@ export class IntroScreen extends AttractScreen {
       }
       if (chase.hero.visible) {
         const { hero } = chase;
-        drawPlayerAt(ctx, hero.x * RENDER_SCALE, chaseY, hero.dir, mouthAfter(hero.moved));
+        drawNibbleAt(ctx, hero.x * RENDER_SCALE, chaseY, hero.dir, mouthAfter(hero.moved));
       }
     }
     ctx.restore();

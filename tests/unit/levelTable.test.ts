@@ -9,8 +9,8 @@ import {
 
 /**
  * The Dossier's Table A.1, typed in independently of LEVEL_TABLE (plan A3), one row per level:
- * bonus points, the player %, enemy %, enemy tunnel %, Elroy 1 dots, Elroy 1 %, Elroy 2 dots,
- * Elroy 2 %, frightened the player %, frightened enemy %, frightened seconds, flashes.
+ * bonus points, Nibble %, enemy %, enemy tunnel %, Elroy 1 dots, Elroy 1 %, Elroy 2 dots,
+ * Elroy 2 %, frightened Nibble %, frightened enemy %, frightened seconds, flashes.
  * Level 21 stands for 21 and beyond. Frightened speeds on levels with no frightened time are
  * unused, so the table gives "-" there; they are null here.
  */
@@ -48,7 +48,7 @@ describe("LEVEL_TABLE matches the Dossier's Table A.1 (A3)", () => {
       expect(row.level).toBe(level);
       expect(FRUIT_CATALOG[row.fruit].points).toBe(pts);
       expect(row.speeds).toMatchObject({
-        playerNormal: pac,
+        nibbleNormal: pac,
         enemyNormal: enemy,
         enemyTunnel: tunnel,
         elroy1: e1,
@@ -56,7 +56,7 @@ describe("LEVEL_TABLE matches the Dossier's Table A.1 (A3)", () => {
       });
       expect(row.elroy1Dots).toBe(e1dots);
       expect(row.elroy1Dots / 2).toBe(e2dots);
-      if (frPac !== null) expect(row.speeds.playerFright).toBe(frPac);
+      if (frPac !== null) expect(row.speeds.nibbleFright).toBe(frPac);
       if (frEnemy !== null) expect(row.speeds.enemyFrightened).toBe(frEnemy);
       expect(row.frightSeconds).toBe(frSec);
       expect(row.flashes).toBe(flashes);
@@ -71,10 +71,10 @@ describe("LEVEL_TABLE matches the Dossier's Table A.1 (A3)", () => {
 
 describe("LEVEL_TABLE: the house and the schedule (Dossier, Home Sweet Home; Scatter, Chase)", () => {
   it("personal dot limits: L1 0/30/60, L2 0/0/50, then 0/0/0", () => {
-    expect(levelRow(1).houseDotLimits).toEqual({ PINKY: 0, INKY: 30, CLYDE: 60 });
-    expect(levelRow(2).houseDotLimits).toEqual({ PINKY: 0, INKY: 0, CLYDE: 50 });
+    expect(levelRow(1).houseDotLimits).toEqual({ LOOM: 0, DRIFT: 30, MOPE: 60 });
+    expect(levelRow(2).houseDotLimits).toEqual({ LOOM: 0, DRIFT: 0, MOPE: 50 });
     for (let level = 3; level <= 21; level++) {
-      expect(levelRow(level).houseDotLimits).toEqual({ PINKY: 0, INKY: 0, CLYDE: 0 });
+      expect(levelRow(level).houseDotLimits).toEqual({ LOOM: 0, DRIFT: 0, MOPE: 0 });
     }
   });
 

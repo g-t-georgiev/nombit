@@ -22,14 +22,14 @@ const dirName = (dir: Direction): (typeof DIRS)[number] =>
 
 /**
  * The clip names the game draws. A skin provides them as sprites named by the art tools' frame
- * naming ("player.move.left/0", "/1", ...; a one-frame clip is a sprite with exactly its name),
+ * naming ("nibble.move.left/0", "/1", ...; a one-frame clip is a sprite with exactly its name),
  * or in an animation file. What picks each clip's frame is in CLIP_TIMING.
  */
 export const CLIP = {
-  playerMove: (dir: Direction) => `player.move.${dirName(dir)}`,
-  playerDeath: "player.death",
-  /** The first intermission's giant; drawn as `player.move` scaled up when a skin lacks it. */
-  playerGiant: (dir: Direction) => `player.giant.move.${dirName(dir)}`,
+  nibbleMove: (dir: Direction) => `nibble.move.${dirName(dir)}`,
+  nibbleDeath: "nibble.death",
+  /** The first intermission's giant; drawn as `nibble.move` scaled up when a skin lacks it. */
+  nibbleGiant: (dir: Direction) => `nibble.giant.move.${dirName(dir)}`,
   /** Variant "colorblind" for the safe palette. */
   enemyMove: (type: EnemyType, dir: Direction) => `enemy.${type}.move.${dirName(dir)}`,
   /** Blue. Variant "colorblind". */
@@ -55,7 +55,7 @@ export const CLIP = {
  * How the game picks a clip's frame: always from a whole number it counts, as the arcade games
  * did, never from clock time (durations in the art files are not used).
  *
- * - `mouth`: the player's mouth follows its position in the tile (Player.mouthFrame: closed,
+ * - `mouth`: Nibble's mouth follows its position in the tile (Nibble.mouthFrame: closed,
  *   half, wide), as on the original. A 3-drawing clip is closed, half, wide; any other number of
  *   drawings is spread over the 8 pixels of one chomp.
  * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames).
@@ -74,8 +74,8 @@ export type ClipTiming =
 
 /** The timing of a clip by its name (a variant has its clip's timing). */
 export function clipTiming(name: string): ClipTiming {
-  if (name.startsWith("player.death")) return { driver: "phase" };
-  if (name.startsWith("player.")) return { driver: "mouth" };
+  if (name.startsWith("nibble.death")) return { driver: "phase" };
+  if (name.startsWith("nibble.")) return { driver: "mouth" };
   if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
     return { driver: "frames", every: ENEMY_BODY_FRAMES };
   }
@@ -86,7 +86,7 @@ export function clipTiming(name: string): ClipTiming {
   return { driver: "still" };
 }
 
-const ENEMIES: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+const ENEMIES: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 const FRUIT: FruitName[] = [
   "Cherry",
   "Strawberry",
@@ -101,12 +101,12 @@ const DIRECTIONS: Direction[] = ["LEFT", "RIGHT", "UP", "DOWN"];
 
 /**
  * The clips a complete skin has (the Studio can check an export against this list). Optional
- * ones are left out: `player.giant.*`, `score.*`, the `.colorblind` variants and
+ * ones are left out: `nibble.giant.*`, `score.*`, the `.colorblind` variants and
  * `enemy.frightened.ending`, which fall back to something drawn already.
  */
 export const REQUIRED_CLIPS: readonly string[] = [
-  ...DIRECTIONS.map(CLIP.playerMove),
-  CLIP.playerDeath,
+  ...DIRECTIONS.map(CLIP.nibbleMove),
+  CLIP.nibbleDeath,
   ...ENEMIES.flatMap((t) => DIRECTIONS.map((d) => CLIP.enemyMove(t, d))),
   CLIP.enemyFrightened,
   CLIP.enemyFrightenedFlash,

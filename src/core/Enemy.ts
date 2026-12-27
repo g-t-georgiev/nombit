@@ -26,7 +26,7 @@ import { isTunnelSlowZone } from "../game/mazeAnalysis";
  *       ^                                                                                       |
  *       +---------------------------------------- in its slot ----------------------------------+
  *
- *   Blinky starts ACTIVE; the others start in the HOUSE and are released by HouseController.
+ *   Vex starts ACTIVE; the others start in the HOUSE and are released by HouseController.
  *   ENTERING goes through `enteringHousePhase`: APPROACH_SEAM (to the door's column),
  *   DESCENDING_DOOR, MOVING_TO_SLOT, then back to NONE in the HOUSE.
  *
@@ -36,7 +36,7 @@ import { isTunnelSlowZone } from "../game/mazeAnalysis";
  * - `frightened`: set on every non-eyes enemy by an energizer (in the house too: F8), cleared
  *   when the frightened time ends or the enemy is eaten.
  * - `mode` (derived, read-only): EATEN while eyes, else FRIGHTENED, else the wave.
- * - `elroyStage` (Blinky only): Cruise Elroy 0/1/2, set by the engine every frame.
+ * - `elroyStage` (Vex only): Cruise Elroy 0/1/2, set by the engine every frame.
  *
  * How it moves (Dossier "Looking Ahead"; F14):
  *
@@ -56,7 +56,7 @@ export class Enemy extends Actor {
   public location: EnemyLocation = "ACTIVE";
   public frightened: boolean = false;
   public wave: WaveMode = "SCATTER";
-  /** Cruise Elroy stage (Blinky only), set by the engine every frame. */
+  /** Cruise Elroy stage (Vex only), set by the engine every frame. */
   public elroyStage: ElroyStage = 0;
 
   /** Target tile; null while frightened (turns come from the PRNG). */
@@ -191,7 +191,7 @@ export class Enemy extends Actor {
       return speedConfig.enemyFrightened;
     }
 
-    // Cruise Elroy (Blinky only)
+    // Cruise Elroy (Vex only)
     if (this.elroyStage === 2) return speedConfig.elroy2;
     if (this.elroyStage === 1) return speedConfig.elroy1;
 

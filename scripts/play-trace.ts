@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Play trace of every golden replay: what a player could see, every second (60 ticks): phase,
-// score, lives, level, dots left, the player's and each enemy's position, direction, mode and place.
+// score, lives, level, dots left, Nibble's and each enemy's position, direction, mode and place.
 //
 // It proves a change plays identically even when the saved state's format changes (and with it
 // every checkpoint hash). Run it before and after, then compare:
@@ -30,7 +30,7 @@ for (const file of readdirSync("tests/golden").filter((n) => n.endsWith(".json")
       .join(" ");
     rows.push(
       `${e.tick} ${e.phase} s${e.score} l${e.lives} L${e.level} d${e.dotsRemaining} ` +
-        `p${e.player.x},${e.player.y},${e.player.dir} ${enemies}`
+        `p${e.nibble.x},${e.nibble.y},${e.nibble.dir} ${enemies}`
     );
   });
   traces[file] = rows;

@@ -16,11 +16,11 @@ function edit(engine: GameEngine, change: () => void): void {
   engine.replayLog.reset(engine);
 }
 
-/** The player can't be caught (a rule setting: recorded in replays). */
+/** Nibble can't be caught (a rule setting: recorded in replays). */
 export function setInvincible(engine: GameEngine, on: boolean): void {
   edit(engine, () => {
     engine.rules.invincible = on;
-    engine.player.invincible = on;
+    engine.nibble.invincible = on;
   });
 }
 
@@ -34,7 +34,7 @@ export function spawnFruitNow(engine: GameEngine): void {
   edit(engine, () => engine.spawnFruit());
 }
 
-/** Every enemy back on its spawn point (Blinky outside, the others in the house), not blue. */
+/** Every enemy back on its spawn point (Vex outside, the others in the house), not blue. */
 export function sendEnemiesHome(engine: GameEngine): void {
   edit(engine, () => {
     const spawns = engine.maze.enemySpawns;

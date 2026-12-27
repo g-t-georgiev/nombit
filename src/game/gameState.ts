@@ -1,5 +1,5 @@
 import type GameEngine from "./GameEngine";
-import type { FruitItem, EnemyState, EnemyType, PlayerState, TileType } from "../types";
+import type { FruitItem, EnemyState, EnemyType, NibbleState, TileType } from "../types";
 import type { SequenceState } from "./RoundSequencer";
 import type { HouseState } from "../controllers/HouseController";
 
@@ -38,7 +38,7 @@ export interface GameState {
   extraLifeAwarded: boolean;
   /** Row-major maze tiles, one character per tile (see TILE_CODES). */
   tiles: string;
-  player: PlayerState;
+  nibble: NibbleState;
   enemies: Record<EnemyType, EnemyState>;
   house: HouseState;
   fruit: FruitItem | null;
@@ -126,7 +126,7 @@ export function captureState(engine: GameEngine): GameState {
     simRandom: engine.simRandom.state,
     extraLifeAwarded: engine.extraLifeAwarded,
     tiles: encodeTiles(engine.maze.tiles),
-    player: engine.player.toState(),
+    nibble: engine.nibble.toState(),
     enemies,
     house: {
       ...engine.houseController.state,
@@ -157,7 +157,7 @@ export function applyState(engine: GameEngine, state: GameState): void {
   engine.simRandom.state = state.simRandom;
   engine.extraLifeAwarded = state.extraLifeAwarded;
   decodeTilesInto(state.tiles, engine.maze.tiles);
-  engine.player.restoreFromState({ ...state.player });
+  engine.nibble.restoreFromState({ ...state.nibble });
   (Object.keys(state.enemies) as EnemyType[]).forEach((type) => {
     engine.enemies[type].restoreFromState(copyEnemyState(state.enemies[type]));
   });

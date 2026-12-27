@@ -51,7 +51,7 @@ describe("Maze data", () => {
   });
 });
 
-describe("Maze data: PLAYER", () => {
+describe("Maze data: NIBBLE", () => {
   it("has the arcade's 240 dots", () => {
     expect(count(getMazeData().tiles, "DOT")).toBe(240);
   });

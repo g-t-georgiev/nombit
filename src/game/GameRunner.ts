@@ -91,7 +91,7 @@ export class GameRunner {
   public changeRules(change: Partial<RuleSettings>): void {
     Object.assign(this.playerRules, change);
     if (this.playerRules === this.engine.rules && change.invincible !== undefined) {
-      this.engine.player.invincible = change.invincible;
+      this.engine.nibble.invincible = change.invincible;
     }
   }
 
@@ -313,7 +313,7 @@ function dispatchSimEvent(event: SimEvent, events: EventBus, sound: SoundEngine)
         /* audio may be blocked until the first user gesture */
       });
       break;
-    case "PLAYER_DIED":
+    case "NIBBLE_DIED":
       sound.playDeath().catch(() => {
         /* audio may be blocked until the first user gesture */
       });

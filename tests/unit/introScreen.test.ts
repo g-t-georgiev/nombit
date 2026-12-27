@@ -67,7 +67,7 @@ describe("The intro (roll-call and chase, on the measured clock)", () => {
     expect(textsAt(0, null)).not.toContain(START_HINT);
   });
 
-  it("the chase: the player comes in from the right at 11.6 s and eats the energizer at 14.3 s", () => {
+  it("the chase: Nibble comes in from the right at 11.6 s and eats the energizer at 14.3 s", () => {
     expect(intro.chaseAt(at(11.6) - 1)).toBeNull();
     const first = intro.chaseAt(at(11.6))!;
     expect(first.hero.x).toBeGreaterThan(224); // just off the right edge

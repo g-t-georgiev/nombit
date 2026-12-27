@@ -28,7 +28,7 @@ export const CANVAS_WIDTH = MAZE_COLS * RENDER_TILE_SIZE; // 448px
 export const CANVAS_HEIGHT = MAZE_ROWS * RENDER_TILE_SIZE; // 576px
 
 /**
- * The player's turn window around a turn's center pixel (Dossier, "Cornering"). The player may start a
+ * Nibble's turn window around a turn's center pixel (Dossier, "Cornering"). Nibble may start a
  * turn while he is within CORNER_WINDOW_LOW pixels on the low-coordinate side of the center
  * (left / above) or CORNER_WINDOW_HIGH pixels on the high side (right / below). So entering from
  * the left or top gives 3 pre-turn and 4 post-turn pixels, and from the right or bottom 4 and 3.
@@ -41,7 +41,7 @@ export const CORNER_WINDOW_HIGH = TILE_SIZE - 1 - CORNER_WINDOW_LOW;
 /*
  * Per-level values (speeds, Elroy, frightened time, flashes, fruit, house limits) live in
  * LEVEL_TABLE (levelTable.ts). Speeds are percentages: 100% = 75.7576 arcade px/s = 1.25 px per
- * frame at 60.606 Hz (Dossier, Table A.1); the player's slower "eating" speeds come from the 1- and
+ * frame at 60.606 Hz (Dossier, Table A.1); Nibble's slower "eating" speeds come from the 1- and
  * 3-frame stalls, not from separate entries.
  */
 
@@ -178,37 +178,37 @@ export const FRUIT_CATALOG: Record<FruitName, FruitInfo> = {
 };
 
 export const DEFAULT_SCATTER_TARGETS: Record<EnemyType, TileCoord> = {
-  BLINKY: { col: 25, row: 0 },
-  PINKY: { col: 2, row: 0 },
-  INKY: { col: 27, row: 35 },
-  CLYDE: { col: 0, row: 35 },
+  VEX: { col: 25, row: 0 },
+  LOOM: { col: 2, row: 0 },
+  DRIFT: { col: 27, row: 35 },
+  MOPE: { col: 0, row: 35 },
 } as const;
 
 export const ENEMY_COLORS: Record<EnemyType, { body: string; name: string }> = {
-  BLINKY: { body: "#FF0000", name: "Blinky" },
-  PINKY: { body: "#FFB8FF", name: "Pinky" },
-  INKY: { body: "#00FFFF", name: "Inky" },
-  CLYDE: { body: "#FFB852", name: "Clyde" },
+  VEX: { body: "#DC143C", name: "Vex" },
+  LOOM: { body: "#F032E6", name: "Loom" },
+  DRIFT: { body: "#00FFFF", name: "Drift" },
+  MOPE: { body: "#FFA820", name: "Mope" },
 } as const;
 
-export const DEFAULT_SPAWN_CANDIDATES: Record<"PLAYER" | "FRUIT" | EnemyType, DualTileCoord> = {
-  PLAYER: [
+export const DEFAULT_SPAWN_CANDIDATES: Record<"NIBBLE" | "FRUIT" | EnemyType, DualTileCoord> = {
+  NIBBLE: [
     { col: 13, row: 26 },
     { col: 14, row: 26 },
   ] as const,
-  BLINKY: [
+  VEX: [
     { col: 13, row: 14 },
     { col: 14, row: 14 },
   ] as const,
-  PINKY: [
+  LOOM: [
     { col: 13, row: 17 },
     { col: 14, row: 17 },
   ] as const,
-  INKY: [
+  DRIFT: [
     { col: 11, row: 17 },
     { col: 12, row: 17 },
   ] as const,
-  CLYDE: [
+  MOPE: [
     { col: 15, row: 17 },
     { col: 16, row: 17 },
   ] as const,

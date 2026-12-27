@@ -56,9 +56,9 @@ function animation(id: string, sheetId: string, clips: Record<string, string[]>)
 describe("Clips from the art tools' frame names", () => {
   it("a numbered series is a clip, in the numbers' order, whatever the separator and padding", () => {
     const clips = clipsFromSpriteNames([
-      "player.move.left/2",
-      "player.move.left/0",
-      "player.move.left/1",
+      "nibble.move.left/2",
+      "nibble.move.left/0",
+      "nibble.move.left/1",
       "walk_0002",
       "walk_0001",
       "jump-1",
@@ -67,19 +67,19 @@ describe("Clips from the art tools' frame names", () => {
       "spin 1",
       "fly(1)",
       "fly(2)",
-      "enemy.BLINKY.move.up.0",
-      "enemy.BLINKY.move.up.1",
+      "enemy.VEX.move.up.0",
+      "enemy.VEX.move.up.1",
     ]);
-    expect(clips.get("player.move.left")!.sprites).toEqual([
-      "player.move.left/0",
-      "player.move.left/1",
-      "player.move.left/2",
+    expect(clips.get("nibble.move.left")!.sprites).toEqual([
+      "nibble.move.left/0",
+      "nibble.move.left/1",
+      "nibble.move.left/2",
     ]);
     expect(clips.get("walk")!.sprites).toEqual(["walk_0001", "walk_0002"]);
     expect(clips.get("jump")!.sprites).toEqual(["jump-1", "jump-3"]);
     expect(clips.get("spin")!.sprites).toEqual(["spin 0", "spin 1"]);
     expect(clips.get("fly")!.sprites).toEqual(["fly(1)", "fly(2)"]);
-    expect(clips.get("enemy.BLINKY.move.up")!.sprites).toHaveLength(2);
+    expect(clips.get("enemy.VEX.move.up")!.sprites).toHaveLength(2);
   });
 
   it("a sprite is its own one-frame clip; a series wins over a sprite named exactly the same", () => {
@@ -123,8 +123,8 @@ describe("Clips play on whole numbers the game counts", () => {
   });
 
   it("the game's timing: the mouth by position, the enemies' body every few frames, the death by phase", () => {
-    // 3 mouth drawings: closed, half, wide, as the player's mouth frame
-    expect(frameFor(CLIP.playerMove("LEFT"), 3, { mouth: { frame: 2, position: 2 } })).toEqual({
+    // 3 mouth drawings: closed, half, wide, as Nibble's mouth frame
+    expect(frameFor(CLIP.nibbleMove("LEFT"), 3, { mouth: { frame: 2, position: 2 } })).toEqual({
       step: 2,
     });
     // 4 drawings (closed, half, wide, half): spread over the chomp's 8 pixels
@@ -132,23 +132,23 @@ describe("Clips play on whole numbers the game counts", () => {
       [0, 1, 2, 3, 4, 5, 6, 7].map(
         (position) =>
           (
-            frameFor(CLIP.playerMove("LEFT"), 4, { mouth: { frame: 0, position } }) as {
+            frameFor(CLIP.nibbleMove("LEFT"), 4, { mouth: { frame: 0, position } }) as {
               step: number;
             }
           ).step
       )
     ).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
     // Before it first moves: the first drawing
-    expect(frameFor(CLIP.playerMove("UP"), 4, { mouth: { frame: 0, position: -1 } })).toEqual({
+    expect(frameFor(CLIP.nibbleMove("UP"), 4, { mouth: { frame: 0, position: -1 } })).toEqual({
       step: 0,
     });
     // The enemies' body: the next drawing every ENEMY_BODY_FRAMES game frames
     const body = (frame: number) =>
-      (frameFor(CLIP.enemyMove("BLINKY", "UP"), 2, { frame }) as { step: number }).step;
+      (frameFor(CLIP.enemyMove("VEX", "UP"), 2, { frame }) as { step: number }).step;
     expect([0, ENEMY_BODY_FRAMES - 1, ENEMY_BODY_FRAMES, 2 * ENEMY_BODY_FRAMES].map(body)).toEqual([
       0, 0, 1, 2,
     ]);
-    expect(frameFor(CLIP.playerDeath, 12, { phase: { done: 30, total: 110 } })).toEqual({
+    expect(frameFor(CLIP.nibbleDeath, 12, { phase: { done: 30, total: 110 } })).toEqual({
       done: 30,
       total: 110,
     });
@@ -159,14 +159,14 @@ describe("Clips play on whole numbers the game counts", () => {
 describe("TexturePacker JSON", () => {
   const hash = {
     frames: {
-      "player.move.left/0.png": {
+      "nibble.move.left/0.png": {
         frame: { x: 0, y: 0, w: 16, h: 16 },
         rotated: false,
         trimmed: false,
         spriteSourceSize: { x: 0, y: 0, w: 16, h: 16 },
         sourceSize: { w: 16, h: 16 },
       },
-      "player.move.left/1.png": {
+      "nibble.move.left/1.png": {
         frame: { x: 16, y: 0, w: 12, h: 14 },
         rotated: true,
         trimmed: true,
@@ -183,8 +183,8 @@ describe("TexturePacker JSON", () => {
     const s = sheetFromTexturePacker(hash);
     expect(validateSpriteSheet(s)).toEqual({ valid: true, errors: [] });
     expect(s).toMatchObject({ id: "hero", image: "hero.png", width: 32, height: 16, scale: 2 });
-    expect(s.frames["player.move.left/0"]).toEqual({ x: 0, y: 0, w: 16, h: 16 });
-    expect(s.frames["player.move.left/1"]).toEqual({
+    expect(s.frames["nibble.move.left/0"]).toEqual({ x: 0, y: 0, w: 16, h: 16 });
+    expect(s.frames["nibble.move.left/1"]).toEqual({
       x: 16,
       y: 0,
       w: 12,
@@ -204,9 +204,9 @@ describe("TexturePacker JSON", () => {
   it("is loaded like a sheet: its frame names make the clips", async () => {
     const r = new SkinRegistry();
     await r.replace(hash, IMAGE);
-    expect(r.clip("player.move.left")!.clip.sprites).toEqual([
-      "player.move.left/0",
-      "player.move.left/1",
+    expect(r.clip("nibble.move.left")!.clip.sprites).toEqual([
+      "nibble.move.left/0",
+      "nibble.move.left/1",
     ]);
   });
 });
@@ -231,15 +231,15 @@ describe("The skin registry", () => {
 
   it("later sheets win per clip; same id replaces in place", () => {
     const r = new SkinRegistry();
-    r.addSheet(sheet("base", ["player/0", "player/1", "enemy/0"]), IMAGE);
-    r.addSheet(sheet("mod", ["player/0"]), IMAGE);
-    expect(r.clip("player")!.sheet.id).toBe("mod");
+    r.addSheet(sheet("base", ["nibble/0", "nibble/1", "enemy/0"]), IMAGE);
+    r.addSheet(sheet("mod", ["nibble/0"]), IMAGE);
+    expect(r.clip("nibble")!.sheet.id).toBe("mod");
     expect(r.clip("enemy")!.sheet.id).toBe("base");
     // The Studio sends a new version of the mod: it replaces it, still on top
-    r.addSheet(sheet("mod", ["player/0", "player/1", "player/2"]), IMAGE);
-    expect(r.clip("player")!.clip.length).toBe(3);
+    r.addSheet(sheet("mod", ["nibble/0", "nibble/1", "nibble/2"]), IMAGE);
+    expect(r.clip("nibble")!.clip.length).toBe(3);
     r.remove("mod");
-    expect(r.clip("player")!.sheet.id).toBe("base");
+    expect(r.clip("nibble")!.sheet.id).toBe("base");
   });
 
   it("an animation file overrides the name-derived clips it names (its frames and playback)", () => {
@@ -358,10 +358,10 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
     expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
     expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
     // Closed, half and wide open; two body drawings; both palettes; reduced flashing's look
-    expect(clips.get(CLIP.playerMove("UP"))!.length).toBe(3);
-    expect(clips.get(CLIP.playerGiant("RIGHT"))!.length).toBe(3);
-    expect(clips.get(CLIP.enemyMove("BLINKY", "LEFT"))!.length).toBe(2);
-    expect(clips.has(`${CLIP.enemyMove("BLINKY", "LEFT")}.colorblind`)).toBe(true);
+    expect(clips.get(CLIP.nibbleMove("UP"))!.length).toBe(3);
+    expect(clips.get(CLIP.nibbleGiant("RIGHT"))!.length).toBe(3);
+    expect(clips.get(CLIP.enemyMove("VEX", "LEFT"))!.length).toBe(2);
+    expect(clips.has(`${CLIP.enemyMove("VEX", "LEFT")}.colorblind`)).toBe(true);
     expect(clips.has(`${CLIP.enemyFrightened}.colorblind`)).toBe(true);
     expect(clips.has(CLIP.enemyFrightenedEnding)).toBe(true);
   });

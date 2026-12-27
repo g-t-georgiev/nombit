@@ -39,7 +39,7 @@ describe("Maze analysis (A4)", () => {
     expect(validateMaze(getMazeData())).toEqual([]);
   });
 
-  it("corridors are only what the player can reach (no dead rows, no outside areas)", () => {
+  it("corridors are only what Nibble can reach (no dead rows, no outside areas)", () => {
     const corridors = corridorTiles(getMazeData());
     expect(corridors.has("13,0")).toBe(false); // blank row above the maze
     expect(corridors.has("1,14")).toBe(false); // outside the walls beside the tunnel
@@ -47,7 +47,7 @@ describe("Maze analysis (A4)", () => {
     expect(corridors.has("1,4")).toBe(true);
   });
 
-  it("The player's derived intersections are exactly the classic arcade ones", () => {
+  it("Nibble's derived intersections are exactly the classic arcade ones", () => {
     const derived = deriveIntersections(getMazeData()).map(key).sort();
     expect(derived).toEqual([...CLASSIC_INTERSECTIONS].sort());
   });

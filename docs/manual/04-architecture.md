@@ -47,7 +47,7 @@ engine.update()
  ├─ lifeFrame++, tick++
  ├─ phase PLAYING:
  │    ├─ timers: scatter/chase wave, frightened time  (reversals on a switch)
- │    ├─ movePlayer   (speed mask → 0, 1 or 2 pixels, each a full step; eating stalls)
+ │    ├─ moveNibble   (speed mask → 0, 1 or 2 pixels, each a full step; eating stalls)
  │    ├─ moveEnemies   (house releases, Elroy stage, each enemy: house move or target + step)
  │    ├─ checkCollisions (dots, energizers, enemies, fruit; level clear)
  │    └─ updateFruit
@@ -94,7 +94,7 @@ engine and scenarios change the phase with `enterPhase()`.
 ### Actors
 
 [Actor](../../src/core/Actor.ts) is a position, a direction and a speed.
-[Player](../../src/core/Player.ts) adds the buffered turn, eating stalls and the mouth.
+[Nibble](../../src/core/Nibble.ts) adds the buffered turn, eating stalls and the mouth.
 [Enemy](../../src/core/Enemy.ts) is a small state machine whose comment draws it in full:
 
 - **where it is**: HOUSE → LEAVING → ACTIVE → EYES → ENTERING → HOUSE;
@@ -121,7 +121,7 @@ too. In LDtk, the characters and the fruit are on a layer of their own moved rig
 so its grid lock lands them on the seam between two tiles. What a level holds:
 
 - 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up), read by
-  its values' names; entities `Dot` and `Energizer` (`points`), `Player` (`dir`), four `Enemy`
+  its values' names; entities `Dot` and `Energizer` (`points`), `Nibble` (`dir`), four `Enemy`
   (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by their pivot in
   pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
 - **Dots and energizers** stand in the middle of a free tile, all on one layer (`collectibles`).
@@ -138,7 +138,7 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
   are where the enemies waiting inside start. It must follow what the arcade's house logic needs:
   - the door: two gate cells side by side, with open maze in the two cells above (the doorstep,
     where enemies come out and where eaten eyes head);
-  - the seats: Pinky, Inky and Clyde wait inside, on one row below the door; Blinky starts
+  - the seats: Loom, Drift and Mope wait inside, on one row below the door; Vex starts
     outside, and his eyes come home to the seat under the door;
   - inside (`enemy_house` cells): the way down from the door to the seat row, each seat with the
     rows just above and below it (a 16 px enemy bobs 4 px), and the seat row from each seat to
@@ -147,7 +147,7 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
   The simulation's house paths and the eyes' targets follow from it. On the built-in maze it is
   the arcade's: door 13/14 on row 15, doorstep row 14, seats on row 17.
 
-- **The fruit** stands where the `Fruit` entity is: on the seam of two corridor tiles the player
+- **The fruit** stands where the `Fruit` entity is: on the seam of two corridor tiles Nibble
   can reach (13/14 on row 20 on the arcade), and is eaten from either tile.
 - **The screen's texts and HUD** are placed by the level too, one optional entity type per
   anchor ([hudAnchors.ts](../../src/game/hudAnchors.ts), agreed with the Studio, whose Levels tool
@@ -183,8 +183,8 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
   `drawOrder` (the Studio's contract: every grid, tile layer and entity layer once; the classic
   level's is collision, collectibles, entities, hud). The game draws in that order
   ([drawLayers.ts](../../src/game/drawLayers.ts)): the walls and gate with the `collision` grid,
-  the dots with the layer they are on, and the player, each enemy, the fruit and each HUD spot with the
-  layer its entity is on, so a level can, say, put Blinky on a layer of his own over the HUD. A
+  the dots with the layer they are on, and Nibble, each enemy, the fruit and each HUD spot with the
+  layer its entity is on, so a level can, say, put Vex on a layer of his own over the HUD. A
   part on a layer the order doesn't name is drawn last; a level without `drawOrder` gets the
   game's order (the grid, the dots, the actors' layers, then the HUD's). The practice and Learn overlays
   and the score popups go with the actors; the debug overlay stays on top.
@@ -284,7 +284,7 @@ when **nobody** holds it, so closing a panel doesn't resume a game you paused yo
 ### Events: two buses
 
 - **Sim events** ([simEvents.ts](../../src/game/simEvents.ts)) are what happened in a frame:
-  `DOT_EATEN`, `ENEMY_EATEN`, `PLAYER_DIED`, `LEVEL_CLEARED`, `EXTRA_LIFE`... The engine only
+  `DOT_EATEN`, `ENEMY_EATEN`, `NIBBLE_DIED`, `LEVEL_CLEARED`, `EXTRA_LIFE`... The engine only
   queues them; it never calls out. The runner drains the queue after each tick.
 - **The UI bus** ([EventBus.ts](../../src/core/EventBus.ts)) carries what the React UI needs
   (`SCORE_CHANGED`, `ROUND_STATE_CHANGED`, `GAME_OVER`, `UI_SYNC`...).
@@ -302,13 +302,13 @@ it and never changing it: the maze, dots, the HUD rows, actors
 
 ### Sprites, animations and skins
 
-Every actor on the canvas (the player, the enemies, their eyes, the fruit, the HUD's lives and
+Every actor on the canvas (Nibble, the enemies, their eyes, the fruit, the HUD's lives and
 fruit, the attract screens' and the intermission's actors) and the dots and energizers are drawn
 from **clips**: named animations over the sprites of a sprite sheet. The maze's walls and door are
 drawn from its tiles.
 
-- **The art is Aseprite drawings** in `art/`: `player`, `player-giant` (the intermission's),
-  `enemy-blinky` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
+- **The art is Aseprite drawings** in `art/`: `nibble`, `nibble-giant` (the intermission's),
+  `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
   `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
@@ -323,11 +323,11 @@ drawn from its tiles.
     ([AssetNotice.tsx](../../src/components/AssetNotice.tsx)), and a test checks they are all there.
 
 - **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
-  sprites `player.move.left/0`, `/1`, `/2` are the clip `player.move.left`, and a sprite named
+  sprites `nibble.move.left/0`, `/1`, `/2` are the clip `nibble.move.left`, and a sprite named
   exactly `fruit.Cherry` is that one-frame clip. Separators `/ _ - .`, a space or `(n)`; numbers
   may start at 0 or 1, be zero-padded and have gaps, and set the order. The Studio's Packer gives
-  these names from a folder per clip (`player.move.left/0.png`), its Pixel from numbered frame
-  exports (`player.move.left_0`). See `clipsFromSpriteNames` in
+  these names from a folder per clip (`nibble.move.left/0.png`), its Pixel from numbered frame
+  exports (`nibble.move.left_0`). See `clipsFromSpriteNames` in
   [Clip.ts](../../src/assets/Clip.ts).
 - **Sheets:** the Studio's `spritesheet` contract ([contracts.ts](../../src/assets/contracts.ts),
   copied from its `@gs2d/contracts`) or TexturePacker JSON, Hash or Array
@@ -339,7 +339,7 @@ drawn from its tiles.
   whole number the game counts, never from clock time, so it shows for an exact number of game
   frames; durations in the art files are not used. The game's table (`clipTiming` in
   [skin.ts](../../src/assets/skin.ts)):
-  - the player's mouth follows its position in the tile (closed, half, wide, as the player's
+  - Nibble's mouth follows its position in the tile (closed, half, wide, as Nibble's
     mouth frame; a skin with other than 3 mouth drawings has them spread over the 8 pixels of a
     chomp);
   - the death is spread over the death phase's 110 frames;
@@ -354,10 +354,10 @@ drawn from its tiles.
   - everything else is one drawing.
 - **The skin** (`skin` in skin.ts, a [SkinRegistry](../../src/assets/SkinRegistry.ts)) holds the
   loaded sheets and animation files and finds a clip by name. Assets stack: a later one wins for
-  the clips it has, so a skin may replace only some (the player, say) and keep the rest.
-- **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `player.move.left`,
-  `player.death`, `enemy.BLINKY.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
-  `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and optional ones (`player.giant.move.right`,
+  the clips it has, so a skin may replace only some (Nibble, say) and keep the rest.
+- **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `nibble.move.left`,
+  `nibble.death`, `enemy.VEX.move.up`, `enemy.frightened`, `enemy.frightened.flash`,
+  `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and optional ones (`nibble.giant.move.right`,
   `score.200`, `enemy.frightened.ending`), each with a fallback.
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
   (the enemies' drawings have them), then the plain clip. The pellets have the color they are drawn

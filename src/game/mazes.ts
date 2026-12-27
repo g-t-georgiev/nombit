@@ -12,7 +12,7 @@ import type { DualTileCoord } from "../types";
 
 /**
  * Where an actor stands for a pair of tiles: on the seam between them, on the row centerline
- * (F9). The arcade starts the player, Blinky and Pinky on the 13/14 seam, and seats Inky and Clyde
+ * (F9). The arcade starts Nibble, Vex and Loom on the 13/14 seam, and seats Drift and Mope
  * two tiles to either side, so spawning and reviving share these points.
  */
 export function seamPx(pair: DualTileCoord): { x: number; y: number } {
@@ -103,52 +103,52 @@ function buildMaze(): MazeData {
     width: 28,
     height: 36,
     tiles: parseMapString(CLASSIC_MAP),
-    playerSpawn: {
+    nibbleSpawn: {
       x: 13,
       y: 26,
       dir: "LEFT",
-      candidates: DEFAULT_SPAWN_CANDIDATES.PLAYER,
+      candidates: DEFAULT_SPAWN_CANDIDATES.NIBBLE,
     },
     enemySpawns: {
-      BLINKY: {
+      VEX: {
         x: 13,
         y: 14,
         inHouse: false,
         initialDir: "LEFT",
-        candidates: DEFAULT_SPAWN_CANDIDATES.BLINKY,
+        candidates: DEFAULT_SPAWN_CANDIDATES.VEX,
       },
-      PINKY: {
+      LOOM: {
         x: 13,
         y: 17,
         inHouse: true,
-        // Waiting enemies: Pinky faces down, Inky and Clyde face up and bob up first, in step
+        // Waiting enemies: Loom faces down, Drift and Mope face up and bob up first, in step
         // (seen on footage of the original.
         initialDir: "DOWN",
-        candidates: DEFAULT_SPAWN_CANDIDATES.PINKY,
+        candidates: DEFAULT_SPAWN_CANDIDATES.LOOM,
       },
-      INKY: {
+      DRIFT: {
         x: 11,
         y: 17,
         inHouse: true,
         initialDir: "UP",
-        candidates: DEFAULT_SPAWN_CANDIDATES.INKY,
+        candidates: DEFAULT_SPAWN_CANDIDATES.DRIFT,
       },
-      CLYDE: {
+      MOPE: {
         x: 15,
         y: 17,
         inHouse: true,
         initialDir: "UP",
-        candidates: DEFAULT_SPAWN_CANDIDATES.CLYDE,
+        candidates: DEFAULT_SPAWN_CANDIDATES.MOPE,
       },
     },
     fruitSpawn: {
       candidates: DEFAULT_SPAWN_CANDIDATES.FRUIT,
     },
     scatterTargets: {
-      BLINKY: scatterTargets.BLINKY,
-      PINKY: scatterTargets.PINKY,
-      INKY: scatterTargets.INKY,
-      CLYDE: scatterTargets.CLYDE,
+      VEX: scatterTargets.VEX,
+      LOOM: scatterTargets.LOOM,
+      DRIFT: scatterTargets.DRIFT,
+      MOPE: scatterTargets.MOPE,
     },
     tunnels: [{ y: 17, leftExit: 0, rightExit: 27 }],
     hud: structuredClone(ARCADE_HUD),

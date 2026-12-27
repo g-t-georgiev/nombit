@@ -19,7 +19,7 @@ describe("Bonus fruit in long play", () => {
     const agent = new AgentDriver(engine);
     engine.rules.invincible = invincible;
     agent.scenario({ level: 1, phase: "PLAYING" });
-    engine.player.invincible = invincible;
+    engine.nibble.invincible = invincible;
     const rng = new SimRandom();
     rng.reset(seed);
     const dirs: Direction[] = ["UP", "DOWN", "LEFT", "RIGHT"];

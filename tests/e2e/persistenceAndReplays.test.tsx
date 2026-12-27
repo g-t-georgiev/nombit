@@ -13,7 +13,7 @@ afterEach(unmountApp);
 const goldens = import.meta.glob<Replay>("../golden/*.json", { eager: true, import: "default" });
 
 describe("e2e: options, presets and remapped keys", () => {
-  it("a remapped key steers the player, and the mapping survives a reload", async () => {
+  it("a remapped key steers Nibble, and the mapping survives a reload", async () => {
     let agent = await playingApp();
     await page.getByRole("button", { name: /Options/ }).click();
     // Left: remove the arrow, add J by pressing it
@@ -27,21 +27,21 @@ describe("e2e: options, presets and remapped keys", () => {
     await expect.poll(() => agent.view().pausedBy).toEqual([]);
 
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => agent.view().player.dir).toBe("RIGHT");
+    await expect.poll(() => agent.view().nibble.dir).toBe("RIGHT");
     await userEvent.keyboard("j");
-    await expect.poll(() => agent.view().player.dir).toBe("LEFT");
+    await expect.poll(() => agent.view().nibble.dir).toBe("LEFT");
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.keyboard("{ArrowLeft}"); // no longer bound: Left has A and J now
     await wait(200);
-    expect(agent.view().player.dir).toBe("RIGHT");
+    expect(agent.view().nibble.dir).toBe("RIGHT");
 
     // Reload: the binding is read back from storage
     unmountApp();
     agent = await playingApp();
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => agent.view().player.dir).toBe("RIGHT");
+    await expect.poll(() => agent.view().nibble.dir).toBe("RIGHT");
     await userEvent.keyboard("j");
-    await expect.poll(() => agent.view().player.dir).toBe("LEFT");
+    await expect.poll(() => agent.view().nibble.dir).toBe("LEFT");
   });
 
   it("display options and the rules preset survive a reload", async () => {

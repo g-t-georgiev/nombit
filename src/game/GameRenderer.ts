@@ -1,4 +1,4 @@
-import { renderFruit, renderEnemies, renderPlayer } from "./render/actors";
+import { renderFruit, renderEnemies, renderNibble } from "./render/actors";
 import { drawDotAt, drawEnergizerAt } from "./render/sprites";
 import { renderPlayerOverlay } from "./render/playerOverlay";
 import type { ScorePopups } from "./scorePopups";
@@ -98,7 +98,7 @@ export default class GameRenderer {
       if (pass.has("walls")) this.renderWalls(engine);
       if (pass.has("dots")) this.renderDots(engine);
       const enemies = new Set(enemyTypes.filter((t) => pass.has(t)));
-      const actors = pass.has("fruit") || pass.has("player") || enemies.size > 0;
+      const actors = pass.has("fruit") || pass.has("nibble") || enemies.size > 0;
       if (actors && !actorsBegun) {
         // Practice overlays (the saved pattern, the first-death heatmap; Phase 5) under the actors
         this.practice?.render(ctx, engine, px);
@@ -111,8 +111,8 @@ export default class GameRenderer {
         learnDrawn = true;
       }
       if (enemies.size > 0) renderEnemies(ctx, engine, enemies);
-      if (pass.has("player")) {
-        renderPlayer(ctx, engine);
+      if (pass.has("nibble")) {
+        renderNibble(ctx, engine);
         // The points an eaten enemy or fruit is worth, over the actors
         this.popups?.render(ctx, px);
       }
@@ -240,7 +240,7 @@ export default class GameRenderer {
     ctx.textBaseline = "middle";
 
     // Where the level puts them (its HudAnchor entities; the arcade's places by default:
-    // "READY!" and "GAME OVER" under the house, "PLAYER ONE" where Blinky starts)
+    // "READY!" and "GAME OVER" under the house, "PLAYER ONE" where Vex starts)
     const hud = hudOf(engine.maze);
     const say = (text: string, name: HudAnchorName) => {
       if (only && !only.has(name)) return;

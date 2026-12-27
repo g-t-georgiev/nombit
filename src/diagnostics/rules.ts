@@ -25,15 +25,15 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
       id: "RULE_INTEGER_TILE_COLLISION",
       name: "Single-Point Anchor Integer Tile Collision",
       description:
-        "The player and enemies only collide when sharing the exact same integer tile coordinate",
+        "Nibble and enemies only collide when sharing the exact same integer tile coordinate",
       enabled: true,
       passes: 0,
       failures: 0,
       evaluate: (engine: GameEngine) => {
-        if (engine.player.isDying) return { pass: true };
-        const playerTile = {
-          col: Math.floor(engine.player.x / TILE_SIZE),
-          row: Math.floor(engine.player.y / TILE_SIZE),
+        if (engine.nibble.isDying) return { pass: true };
+        const nibbleTile = {
+          col: Math.floor(engine.nibble.x / TILE_SIZE),
+          row: Math.floor(engine.nibble.y / TILE_SIZE),
         };
         for (const type of Object.keys(engine.enemies) as Array<keyof typeof engine.enemies>) {
           const g = engine.enemies[type];
@@ -45,13 +45,13 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
           if (
             (g.mode === "CHASE" || g.mode === "SCATTER") &&
             !engine.rules.invincible &&
-            !engine.player.invincible
+            !engine.nibble.invincible
           ) {
-            if (playerTile.col === gTile.col && playerTile.row === gTile.row) {
-              if (!engine.player.isDying && engine.playState === "PLAYING") {
+            if (nibbleTile.col === gTile.col && nibbleTile.row === gTile.row) {
+              if (!engine.nibble.isDying && engine.playState === "PLAYING") {
                 return {
                   pass: false,
-                  message: `The player and ${type} share integer tile (${playerTile.col}, ${playerTile.row}) without collision triggered!`,
+                  message: `Nibble and ${type} share integer tile (${nibbleTile.col}, ${nibbleTile.row}) without collision triggered!`,
                 };
               }
             }
@@ -85,34 +85,33 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
       },
     },
     {
-      id: "RULE_PLAYER_EATING_FREEZE",
-      name: "The player Eating Freeze Frames",
+      id: "RULE_NIBBLE_EATING_FREEZE",
+      name: "Nibble Eating Freeze Frames",
       description:
-        "The player eating freeze counter must never exceed authentic arcade limit (3 frames)",
+        "Nibble eating freeze counter must never exceed authentic arcade limit (3 frames)",
       enabled: true,
       passes: 0,
       failures: 0,
       evaluate: (engine: GameEngine) => {
-        const freeze = engine.player?.eatingFreezeFrames ?? 0;
+        const freeze = engine.nibble?.eatingFreezeFrames ?? 0;
         if (freeze > 3 || freeze < 0) {
           return {
             pass: false,
-            message: `The player eatingFreezeFrames (${freeze}) is outside valid arcade range [0, 3]!`,
+            message: `Nibble eatingFreezeFrames (${freeze}) is outside valid arcade range [0, 3]!`,
           };
         }
         return { pass: true };
       },
     },
     {
-      id: "RULE_PLAYER_COORDINATE_BOUNDS",
-      name: "The player Stays Within Maze Boundaries",
-      description:
-        "The player's coordinates must always stay within valid maze bounds or warp tunnels",
+      id: "RULE_NIBBLE_COORDINATE_BOUNDS",
+      name: "Nibble Stays Within Maze Boundaries",
+      description: "Nibble's coordinates must always stay within valid maze bounds or warp tunnels",
       enabled: true,
       passes: 0,
       failures: 0,
       evaluate: (engine: GameEngine) => {
-        const p = engine.player;
+        const p = engine.nibble;
         const curRow = Math.floor(p.y / TILE_SIZE);
         const inTunnel = engine.maze.tunnels.some((t) => t.y === curRow);
         if (!inTunnel) {
@@ -124,7 +123,7 @@ export function createDefaultDiagnosticRules(): DiagnosticRule[] {
           ) {
             return {
               pass: false,
-              message: `The player coordinates (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) out of maze bounds!`,
+              message: `Nibble coordinates (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) out of maze bounds!`,
             };
           }
         }

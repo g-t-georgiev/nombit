@@ -30,7 +30,7 @@ export type EnemyDiagnosticData = {
 };
 
 export type ActorsDiagnosticData = {
-  player: ActorDiagnosticDataBase & {
+  nibble: ActorDiagnosticDataBase & {
     eatingFreezeFrames: number;
   };
 } & EnemyDiagnosticData;

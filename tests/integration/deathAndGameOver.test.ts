@@ -22,13 +22,13 @@ describe("Layer 2 Integration Tests: Death, Game Over & Free Enemy Movement", ()
       }
     };
 
-    const blinky = engine.enemies.BLINKY;
-    blinky.location = "ACTIVE";
-    blinky.wave = "CHASE";
+    const vex = engine.enemies.VEX;
+    vex.location = "ACTIVE";
+    vex.wave = "CHASE";
 
-    // Collide with the player
-    engine.player.x = blinky.x;
-    engine.player.y = blinky.y;
+    // Collide with Nibble
+    engine.nibble.x = vex.x;
+    engine.nibble.y = vex.y;
 
     // Frame 1: Collision initiates death
     engine.update();
@@ -53,23 +53,23 @@ describe("Layer 2 Integration Tests: Death, Game Over & Free Enemy Movement", ()
     engine.initGame(1);
     engine.enterPhase("PLAYING");
 
-    // Pinky emerges
-    const pinky = engine.enemies.PINKY;
-    pinky.x = 13 * TILE_SIZE + TILE_SIZE / 2;
-    pinky.y = 14 * TILE_SIZE + TILE_SIZE / 2;
-    pinky.location = "ACTIVE";
-    pinky.dir = "LEFT";
-    pinky.nextDir = "LEFT";
+    // Loom emerges
+    const loom = engine.enemies.LOOM;
+    loom.x = 13 * TILE_SIZE + TILE_SIZE / 2;
+    loom.y = 14 * TILE_SIZE + TILE_SIZE / 2;
+    loom.location = "ACTIVE";
+    loom.dir = "LEFT";
+    loom.nextDir = "LEFT";
 
-    const initialX = pinky.x;
+    const initialX = loom.x;
 
     // Run 30 logic frames
     for (let f = 0; f < 30; f++) {
       engine.update();
     }
 
-    // Pinky must have moved LEFT away from (13, 14) and NOT be stuck at initialX!
-    expect(pinky.x).toBeLessThan(initialX);
-    expect(pinky.dir).toBeDefined();
+    // Loom must have moved LEFT away from (13, 14) and NOT be stuck at initialX!
+    expect(loom.x).toBeLessThan(initialX);
+    expect(loom.dir).toBeDefined();
   });
 });

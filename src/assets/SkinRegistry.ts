@@ -39,8 +39,8 @@ type Layer =
  * by clip name.
  *
  * **Clips come from sprite names**, as the art tools name frames (Packer: a folder per clip,
- * Pixel: numbered frame exports): sprites "player.move.left/0", "/1", "/2" are clip
- * "player.move.left", and a sprite named exactly "fruit.Cherry" is that one-frame clip (see
+ * Pixel: numbered frame exports): sprites "nibble.move.left/0", "/1", "/2" are clip
+ * "nibble.move.left", and a sprite named exactly "fruit.Cherry" is that one-frame clip (see
  * `clipsFromSpriteNames`). An animation file (the Studio's "animation" contract) is optional: its
  * clips replace the name-derived ones with the same names (their frames and playback). How fast
  * a clip plays is the game's business, in whole game frames (assets/skin.ts, CLIP_TABLE).
@@ -50,8 +50,8 @@ type Layer =
  * game runs (`replace`). Everything is checked with the Studio's own validators first; a refused
  * asset changes nothing.
  *
- * **Variants:** asked for `enemy.BLINKY.move.left` with the variant "colorblind", it finds
- * `enemy.BLINKY.move.left.colorblind` when a skin has it, else the plain clip.
+ * **Variants:** asked for `enemy.VEX.move.left` with the variant "colorblind", it finds
+ * `enemy.VEX.move.left.colorblind` when a skin has it, else the plain clip.
  */
 export class SkinRegistry {
   /** The oldest (lowest) first: a later layer wins per clip. */

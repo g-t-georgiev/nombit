@@ -1,22 +1,22 @@
 import { Actor } from "./Actor";
 import { tileAt } from "../game/mazeAnalysis";
-import type { Direction, LevelSpeedConfig, MazeData, PlayerState } from "../types";
+import type { Direction, LevelSpeedConfig, MazeData, NibbleState } from "../types";
 import { CORNER_WINDOW_LOW, TILE_SIZE } from "../game/constants";
 import { getDirectionVector, getOppositeDirection } from "../game/enemyAiUtils";
 import { getSpeedConfigForLevel } from "../game/levelTable";
 
 /**
  * Mouth frame per pixel inside the tile (0 = the tile's left/top edge, 4 = its center). A blocked
- * The player stops on pixel 3 moving right or down (wide open) and on pixel 4 moving left or up
+ * Nibble stops on pixel 3 moving right or down (wide open) and on pixel 4 moving left or up
  * (half open), as on footage of the original.
  */
 const MOUTH_FRAMES: ReadonlyArray<0 | 1 | 2> = [1, 1, 2, 2, 1, 1, 0, 0];
 
 /**
- * The player Actor specialized with player input buffering, responsive cornering,
+ * The hero: an Actor with buffered input, responsive cornering,
  * immediate 180-degree directional reversal, and chomp animation properties.
  */
-export class Player extends Actor {
+export class Nibble extends Actor {
   /** He has moved since this life began: until then he is drawn as a closed circle. */
   public hasMoved: boolean = false;
   public isDying: boolean = false;
@@ -25,7 +25,7 @@ export class Player extends Actor {
   public eatingFreezeFrames: number = 0;
   /**
    * During a pre- or post-turn, the coordinate on the old axis (x for a vertical turn, y for a
-   * horizontal one) that the player is easing onto, 1 px per px traveled. Null when on-axis.
+   * horizontal one) that Nibble is easing onto, 1 px per px traveled. Null when on-axis.
    */
   public cornerTarget: number | null = null;
 
@@ -34,8 +34,8 @@ export class Player extends Actor {
   }
 
   /**
-   * Sets player input direction.
-   * If input is exactly 180° opposite to current movement, the player reverses immediately mid-tile!
+   * Sets the direction asked for (the joystick).
+   * If input is exactly 180° opposite to current movement, Nibble reverses immediately mid-tile!
    */
   public setRequestedDirection(dir: Direction): void {
     this.nextDir = dir;
@@ -48,8 +48,8 @@ export class Player extends Actor {
    * Tries to turn into the buffered direction (arcade cornering, Dossier "Cornering").
    *
    * The turn is allowed anywhere inside the turn window around the center of the tile
-   * The player is passing (see CORNER_WINDOW_LOW / CORNER_WINDOW_HIGH), as long as that tile is open
-   * in the new direction. The player does not snap: it keeps its position and eases onto the new
+   * Nibble is passing (see CORNER_WINDOW_LOW / CORNER_WINDOW_HIGH), as long as that tile is open
+   * in the new direction. Nibble does not snap: it keeps its position and eases onto the new
    * lane diagonally while moving (see stepOnePixel).
    */
   public tryTurn(maze: MazeData): boolean {
@@ -58,14 +58,14 @@ export class Player extends Actor {
     const vertical = this.nextDir === "UP" || this.nextDir === "DOWN";
     // Coordinate on the axis being left, and the turn center whose window contains it.
     const along = vertical ? this.x : this.y;
-    const center = Player.turnCenter(along);
-    // Lane the player currently travels on (its target lane if it is still finishing a turn).
+    const center = Nibble.turnCenter(along);
+    // Lane Nibble currently travels on (its target lane if it is still finishing a turn).
     const across = this.cornerTarget ?? (vertical ? this.y : this.x);
 
     const turnCol = Math.floor((vertical ? center : across) / TILE_SIZE);
     const turnRow = Math.floor((vertical ? across : center) / TILE_SIZE);
     const { dx, dy } = getDirectionVector(this.nextDir);
-    if (!Player.isOpen(turnCol + dx, turnRow + dy, maze)) return false;
+    if (!Nibble.isOpen(turnCol + dx, turnRow + dy, maze)) return false;
 
     // Finish any turn in progress on the other axis first, then start this one.
     if (this.cornerTarget !== null) {
@@ -84,7 +84,7 @@ export class Player extends Actor {
     return col * TILE_SIZE + half;
   }
 
-  /** Whether the player may occupy a tile. Off-grid columns are open only on tunnel rows. */
+  /** Whether Nibble may occupy a tile. Off-grid columns are open only on tunnel rows. */
   public static isOpen(col: number, row: number, maze: MazeData): boolean {
     const tile = tileAt(maze, col, row);
     return tile !== "WALL" && tile !== "GATE" && tile !== "ENEMY_HOUSE";
@@ -98,14 +98,14 @@ export class Player extends Actor {
   public stepOnePixel(maze: MazeData): boolean {
     const { dx, dy } = getDirectionVector(this.dir);
     const vertical = dy !== 0;
-    // Probe from the lane the player is heading onto, half a tile + 1 px ahead.
+    // Probe from the lane Nibble is heading onto, half a tile + 1 px ahead.
     const laneX = vertical ? (this.cornerTarget ?? this.x) : this.x;
     const laneY = vertical ? this.y : (this.cornerTarget ?? this.y);
     const reach = TILE_SIZE / 2 + 1;
     const probeCol = Math.floor((laneX + dx * reach) / TILE_SIZE);
     const probeRow = Math.floor((laneY + dy * reach) / TILE_SIZE);
 
-    if (!Player.isOpen(probeCol, probeRow, maze)) {
+    if (!Nibble.isOpen(probeCol, probeRow, maze)) {
       // Blocked: settle onto the lane center and stop.
       if (this.cornerTarget !== null) {
         if (vertical) this.x = this.cornerTarget;
@@ -155,7 +155,7 @@ export class Player extends Actor {
   /**
    * Exports plain state representation for snapshots and renderers.
    */
-  public toState(): PlayerState {
+  public toState(): NibbleState {
     return {
       x: this.x,
       y: this.y,
@@ -174,7 +174,7 @@ export class Player extends Actor {
   /**
    * Restores state from a snapshot.
    */
-  public restoreFromState(state: PlayerState): void {
+  public restoreFromState(state: NibbleState): void {
     this.x = state.x;
     this.y = state.y;
     this.dir = state.dir;
@@ -189,7 +189,7 @@ export class Player extends Actor {
   }
 
   /**
-   * Computes the authentic speed percentage for the player based on state and level.
+   * Computes the authentic speed percentage for Nibble based on state and level.
    */
   public getSpeedPercentage(
     level: number,
@@ -199,6 +199,6 @@ export class Player extends Actor {
     const config =
       typeof levelOrConfig === "number" ? getSpeedConfigForLevel(level) : levelOrConfig;
 
-    return isFrightened ? config.playerFright : config.playerNormal;
+    return isFrightened ? config.nibbleFright : config.nibbleNormal;
   }
 }

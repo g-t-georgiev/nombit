@@ -1,13 +1,15 @@
 # Introduction
 
-Arcade Maze Lab is the player that plays like the 1980 arcade machine, and a workbench for
-studying how it does that. This manual is for three kinds of readers:
+Nombit is a maze chase that plays like the 1980 arcade machine, and a workbench for studying how
+it does that. You steer Nibble, chased by Vex, Loom, Drift and Mope.
+
+This manual is for three kinds of readers:
 
 - **Players**: how to play, the controls and the options. Start with
   [Playing](./02-playing.md).
 - **The curious**: how the arcade game really works, rule by rule, with the source of each rule
   and where this game implements it. That is [The arcade rules](./03-arcade-rules.md), our own
-  "The player Dossier".
+  dossier.
 - **Developers and tools**: how the game is built, tested and debugged, and how to drive it from
   scripts, tests or another program: [Architecture](./04-architecture.md) and the chapters after
   it.
@@ -30,7 +32,7 @@ The same files are in the repository under `docs/manual/`, so the manual reads o
 
 ## Quick start
 
-Play: open the game ([online](https://g-t-georgiev.github.io/pacman/), or your own dev server), press **1** or **Enter**, wait for **READY!**, and steer with the arrow keys (or W A S D). Eat every
+Play: open the game ([online](https://g-t-georgiev.github.io/nombit/), or your own dev server), press **1** or **Enter**, wait for **READY!**, and steer with the arrow keys (or W A S D). Eat every
 dot to clear the level. Eat an energizer (the big flashing dot) and the enemies turn blue: eat them
 for 200, 400, 800 and 1,600 points.
 

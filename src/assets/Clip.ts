@@ -47,8 +47,8 @@ export class Clip {
 
 /**
  * The art tools' frame naming, which makes a clip out of sprites: the frames of clip X are the
- * sprites named X, a separator, and a number ("player.move.left/0", "player.move.left_1",
- * "player.move.left-0002", "player.move.left 3", "player.move.left(4)"), ordered by the number
+ * sprites named X, a separator, and a number ("nibble.move.left/0", "nibble.move.left_1",
+ * "nibble.move.left-0002", "nibble.move.left 3", "nibble.move.left(4)"), ordered by the number
  * (it may start at 0 or 1, be zero-padded, and have gaps). Separators: / _ - . and space.
  */
 const NUMBERED = /^(.+?)(?:[/_\-. ]|\s?\()(\d+)\)?$/;

@@ -291,7 +291,7 @@ export const PracticePanel: React.FC<PracticePanelProps> = ({
         <ToggleCard
           icon="🛡️"
           label="Invincibility"
-          hint="Enemies can't catch the player (starts a new recording)"
+          hint="Enemies can't catch Nibble (starts a new recording)"
           on={invincible}
           onClick={handleToggleInvincible}
           tone="amber"

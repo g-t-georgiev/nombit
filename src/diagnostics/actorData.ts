@@ -24,21 +24,21 @@ function enemyData(engine: GameEngine, type: EnemyType) {
 
 /** Every actor and the round, for the diagnostics console and its telemetry. */
 export function actorsDiagnostics(engine: GameEngine): DiagnosticData {
-  const px = engine.player ? engine.player.x : 0;
-  const py = engine.player ? engine.player.y : 0;
+  const px = engine.nibble ? engine.nibble.x : 0;
+  const py = engine.nibble ? engine.nibble.y : 0;
   return {
-    blinky: enemyData(engine, "BLINKY"),
-    pinky: enemyData(engine, "PINKY"),
-    inky: enemyData(engine, "INKY"),
-    clyde: enemyData(engine, "CLYDE"),
-    player: {
+    vex: enemyData(engine, "VEX"),
+    loom: enemyData(engine, "LOOM"),
+    drift: enemyData(engine, "DRIFT"),
+    mope: enemyData(engine, "MOPE"),
+    nibble: {
       x: px,
       y: py,
       tileCol: Math.floor(px / TILE_SIZE),
       tileRow: Math.floor(py / TILE_SIZE),
-      dir: engine.player ? engine.player.dir : "NONE",
-      speed: engine.player ? engine.player.speed : 0,
-      eatingFreezeFrames: engine.player ? engine.player.eatingFreezeFrames : 0,
+      dir: engine.nibble ? engine.nibble.dir : "NONE",
+      speed: engine.nibble ? engine.nibble.speed : 0,
+      eatingFreezeFrames: engine.nibble ? engine.nibble.eatingFreezeFrames : 0,
     },
     level: engine.level,
     frame: engine.lifeFrame,

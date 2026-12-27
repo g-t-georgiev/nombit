@@ -3,7 +3,7 @@
 ## Starting a game
 
 The game opens on its **attract loop**, as the arcade machine does when nobody plays: an intro
-(the enemies' roll-call, then a short chase: the player eats an energizer and the four enemies, as on
+(the enemies' roll-call, then a short chase: Nibble eats an energizer and the four enemies, as on
 the original's, on its clock), then a **demo game** that plays itself ("DEMO PLAY" where READY!
 was, the score held at 00, silent), round and round, with "FREE PLAY" at the bottom. The bottom of the intro says what to press. Press **1** or **Enter** (or click
 or tap the game, or press Start or A on a gamepad) to start a game, or **2** for two players. A
@@ -73,7 +73,7 @@ speak them, and each can be bound on the keyboard and on any controller.
 The dev builds add **F1** (the debug overlay) and **`.`** / **`>`** while paused (one frame, or on
 to the next mode); with Escape and Tab, these keys can't be bound.
 
-A direction is **buffered**: press it a little before a turn and the player takes the turn when it
+A direction is **buffered**: press it a little before a turn and Nibble takes the turn when it
 gets there. You don't need to hold the key.
 
 **In a panel** the directions move between its rows (a ring shows where), left and right change a
@@ -128,12 +128,12 @@ don't show in the game.
 **⚙️ Options → Rules** picks the rules, and **⚙️ Options → Controls** has the joystick feel:
 
 - **Rules: Arcade** (default) or **Modern.**
-  - **Arcade** keeps the original's targeting overflow (when the player faces up, Pinky and Inky
+  - **Arcade** keeps the original's targeting overflow (when Nibble faces up, Loom and Drift
     aim further left as well, a bug in the 1980 code) and runs at the arcade's 60.606 Hz.
   - **Modern** aims where the rules say, without the overflow, and runs at an even 60 Hz to
     match most displays.
 - **Joystick feel.** With it on, letting go of a direction cancels a turn you queued and haven't
-  reached yet, like centering an arcade stick. The player keeps going straight. This is how the
+  reached yet, like centering an arcade stick. Nibble keeps going straight. This is how the
   original plays: it has no turn buffer, so you hold the stick in the new direction until the
   turn (seen when playing it). Off (default), a queued turn stays queued, the way keyboard
   players expect.

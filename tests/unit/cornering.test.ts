@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { Player } from "../../src/core/Player";
+import { Nibble } from "../../src/core/Nibble";
 import { MovementController } from "../../src/controllers/MovementController";
 import { getMazeData } from "../../src/game/mazes";
 import { TILE_SIZE } from "../../src/game/constants";
@@ -17,20 +17,20 @@ const cx = COL * TILE_SIZE + TILE_SIZE / 2; // turn center x
 const cy = ROW * TILE_SIZE + TILE_SIZE / 2; // corridor centerline y
 
 /** One frame at 80%, which is exactly 1 px per frame. */
-const frame = (p: Player) => movement.updatePlayerMovement(p, 0, 80, 1.0, maze);
+const frame = (p: Nibble) => movement.updateNibbleMovement(p, 0, 80, 1.0, maze);
 
 /** Starts on row 8 at x, moving horizontally, with `turn` already buffered. */
-function approach(x: number, dir: Direction, turn: Direction): Player {
-  const p = new Player(x, cy, dir);
+function approach(x: number, dir: Direction, turn: Direction): Nibble {
+  const p = new Nibble(x, cy, dir);
   p.setRequestedDirection(turn);
   return p;
 }
 
-describe("The player cornering", () => {
+describe("Nibble cornering", () => {
   it("the turn window spans 8 px: 3 below and 4 above the center pixel", () => {
-    for (let v = cx - 3; v <= cx + 4; v++) expect(Player.turnCenter(v)).toBe(cx);
-    expect(Player.turnCenter(cx - 4)).toBe(cx - TILE_SIZE);
-    expect(Player.turnCenter(cx + 5)).toBe(cx + TILE_SIZE);
+    for (let v = cx - 3; v <= cx + 4; v++) expect(Nibble.turnCenter(v)).toBe(cx);
+    expect(Nibble.turnCenter(cx - 4)).toBe(cx - TILE_SIZE);
+    expect(Nibble.turnCenter(cx + 5)).toBe(cx + TILE_SIZE);
   });
 
   it("entering from the left, the earliest pre-turn is 3 px before center", () => {
@@ -84,9 +84,9 @@ describe("The player cornering", () => {
   });
 
   it("each pixel of lateness costs one frame", () => {
-    /** Frames from cx-6 until the player is 6 px up the column, pressing UP when x reaches turnAt. */
+    /** Frames from cx-6 until Nibble is 6 px up the column, pressing UP when x reaches turnAt. */
     const framesToClimb = (turnAt: number) => {
-      const p = new Player(cx - 6, cy, "RIGHT");
+      const p = new Nibble(cx - 6, cy, "RIGHT");
       let n = 0;
       while (p.y > cy - 6 || p.x !== cx) {
         if (p.x === turnAt && p.dir === "RIGHT") p.setRequestedDirection("UP");
@@ -110,10 +110,10 @@ describe("The player cornering", () => {
 
   it("does not skip the earliest pre-turn pixel on 2-pixel frames", () => {
     // 100%: frames 3, 7, 11, 15 of the cycle move 2 px. Start so a 2-px frame crosses cx-4 -> cx-2.
-    const p = new Player(cx - 5, cy, "RIGHT");
+    const p = new Nibble(cx - 5, cy, "RIGHT");
     p.setRequestedDirection("UP");
-    movement.updatePlayerMovement(p, 2, 100, 1.0, maze); // 1 px: cx-4
-    movement.updatePlayerMovement(p, 3, 100, 1.0, maze); // 2 px: turn checked at cx-4, then cx-3
+    movement.updateNibbleMovement(p, 2, 100, 1.0, maze); // 1 px: cx-4
+    movement.updateNibbleMovement(p, 3, 100, 1.0, maze); // 2 px: turn checked at cx-4, then cx-3
     expect(p.dir).toBe("UP");
     expect(p.x).toBe(cx - 2);
     expect(p.y).toBe(cy - 1);

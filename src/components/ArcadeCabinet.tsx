@@ -557,7 +557,7 @@ export const ArcadeCabinet: React.FC<{
               onDirection={(dir: Direction) =>
                 dir !== "NONE" && input.dpad.press(dir, performance.now())
               }
-              currentDir={engineRef.current.player.dir}
+              currentDir={engineRef.current.nibble.dir}
             />
           </div>
         )}

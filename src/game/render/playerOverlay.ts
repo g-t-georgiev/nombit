@@ -3,9 +3,9 @@
  * switched in the Lab's Learn tab, and both show only the enemies picked there.
  *
  * - **Targets:** each enemy's target tile (a reticle with its coordinates), the vector from the
- *   enemy to it, Inky's pivot (the vector from Blinky through it), Clyde's 8-tile circle, a badge
+ *   enemy to it, Drift's pivot (the vector from Vex through it), Mope's 8-tile circle, a badge
  *   over the enemy (name, mode, target), and a proximity alert when a dangerous enemy is within
- *   5 tiles of the player.
+ *   5 tiles of Nibble.
  * - **Paths:** the next 7 tiles each enemy will take, decided as the enemy AI decides them.
  */
 import type GameEngine from "../GameEngine";
@@ -20,14 +20,14 @@ import {
   TILE_SIZE as SIM_TILE_SIZE,
 } from "../constants";
 import { chooseNextEnemyDirection, getDirectionVector } from "../enemyAiUtils";
-import { clydeFlees, inkyPivot } from "../../controllers/EnemyAiController";
+import { mopeFlees, driftPivot } from "../../controllers/EnemyAiController";
 import { enemyBodyColor } from "../accessibility";
 import type { Enemy } from "../../core/Enemy";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
 const px = (simPx: number) => simPx * RENDER_SCALE;
 
-/** A dangerous enemy this close to the player (in tiles) gets the proximity alert. */
+/** A dangerous enemy this close to Nibble (in tiles) gets the proximity alert. */
 export const PROXIMITY_ALERT_TILES = 5;
 
 /** The enemies the Learn overlays show: picked in the Learn tab, out of the house, with a target. */
@@ -39,10 +39,10 @@ function shownEnemies(engine: GameEngine): Enemy[] {
     .filter((g) => !g.inHouse && g.target !== null); // frightened enemies have no target
 }
 
-/** Whether an enemy can catch the player now and is within the alert distance (in tiles), or null. */
+/** Whether an enemy can catch Nibble now and is within the alert distance (in tiles), or null. */
 export function proximityAlert(engine: GameEngine, g: Enemy): number | null {
   if (g.mode === "FRIGHTENED" || g.mode === "EATEN") return null;
-  const tiles = Math.hypot(g.x - engine.player.x, g.y - engine.player.y) / SIM_TILE_SIZE;
+  const tiles = Math.hypot(g.x - engine.nibble.x, g.y - engine.nibble.y) / SIM_TILE_SIZE;
   return tiles <= PROXIMITY_ALERT_TILES ? tiles : null;
 }
 
@@ -63,7 +63,7 @@ function pill(
 function modeLabel(engine: GameEngine, g: Enemy): string {
   switch (g.mode) {
     case "CHASE":
-      return g.type === "CLYDE" && clydeFlees(g, engine.player) ? "FLEE" : "CHASE";
+      return g.type === "MOPE" && mopeFlees(g, engine.nibble) ? "FLEE" : "CHASE";
     case "FRIGHTENED":
       return "FRIGHT";
     case "EATEN":
@@ -120,20 +120,20 @@ export function renderTargets(ctx: CanvasRenderingContext2D, engine: GameEngine)
       above ? target.row * TILE_SIZE : Math.min(CANVAS_HEIGHT - 10, (target.row + 1) * TILE_SIZE)
     );
 
-    // Inky: the pivot 2 tiles ahead of the player, and Blinky's vector through it (while chasing)
+    // Drift: the pivot 2 tiles ahead of Nibble, and Vex's vector through it (while chasing)
     const pivot =
-      g.type === "INKY" && g.mode === "CHASE"
-        ? inkyPivot(engine.player, engine.rules.emulateRomQuirks)
+      g.type === "DRIFT" && g.mode === "CHASE"
+        ? driftPivot(engine.nibble, engine.rules.emulateRomQuirks)
         : null;
     if (pivot) {
       const pivotX = pivot.col * TILE_SIZE + TILE_SIZE / 2;
       const pivotY = pivot.row * TILE_SIZE + TILE_SIZE / 2;
-      const blinky = engine.enemies.BLINKY;
+      const vex = engine.enemies.VEX;
       ctx.strokeStyle = "rgba(0, 255, 255, 0.5)";
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 4]);
       ctx.beginPath();
-      ctx.moveTo(px(blinky.x), px(blinky.y));
+      ctx.moveTo(px(vex.x), px(vex.y));
       ctx.lineTo(pivotX, pivotY);
       ctx.lineTo(targetX, targetY);
       ctx.stroke();
@@ -144,8 +144,8 @@ export function renderTargets(ctx: CanvasRenderingContext2D, engine: GameEngine)
       ctx.fill();
     }
 
-    // Clyde: the 8-tile circle inside which he turns for his corner
-    if (g.type === "CLYDE") {
+    // Mope: the 8-tile circle inside which he turns for his corner
+    if (g.type === "MOPE") {
       ctx.strokeStyle = "rgba(255, 184, 82, 0.45)";
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 5]);

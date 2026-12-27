@@ -3,7 +3,7 @@ import { TILE_SIZE } from "../game/constants";
 import { getDirectionVector } from "../game/enemyAiUtils";
 
 /**
- * Base Actor class for all moving entities in the game (the player & Enemies).
+ * Base Actor class for all moving entities in the game (Nibble & Enemies).
  * Positions are sim pixels of the actor's center; its tile is the one that pixel is in.
  */
 export class Actor {

@@ -40,7 +40,7 @@ and the build.
 | `tests/e2e/`         | The app in Chromium: loading, keys and remapped keys, pausing, panels, the game-over rewind, the siren, options surviving a reload, replay links, goldens in the browser, the manual                                 |
 
 Shared set-up is in `tests/helpers.ts`: `playing(level)` (a game in play, READY skipped),
-`playingInvincible`, `live` (with the real-time shell), `faceBlinky`, `randomInput(seed, every)`
+`playingInvincible`, `live` (with the real-time shell), `faceVex`, `randomInput(seed, every)`
 and `playHashes`.
 
 ## Golden replays
@@ -51,18 +51,18 @@ changes, the first checkpoint that differs fails the test, with its tick.
 There are 8, each started from a set-up moment and then played with seeded random input so it
 reliably reaches its subject:
 
-| Golden                  | Covers                                             |
-| :---------------------- | :------------------------------------------------- |
-| `l1-random-play`        | A level 1 game with deaths                         |
-| `l5-invincible`         | Level 5 speeds and timers, a long run              |
-| `l2-eat-enemies`        | Energizers and eating enemies                      |
-| `l17-energizer-no-blue` | Level 17: energizers that only reverse             |
-| `l21-random-play`       | Level 21+ values                                   |
-| `l3-fruit-eaten`        | Fruit, and a game over                             |
-| `l1-clear-to-l2`        | A level clear and the next level                   |
-| `l5-elroy-collisions`   | Elroy 2, deaths, Elroy resuming after Clyde leaves |
+| Golden                  | Covers                                            |
+| :---------------------- | :------------------------------------------------ |
+| `l1-random-play`        | A level 1 game with deaths                        |
+| `l5-invincible`         | Level 5 speeds and timers, a long run             |
+| `l2-eat-enemies`        | Energizers and eating enemies                     |
+| `l17-energizer-no-blue` | Level 17: energizers that only reverse            |
+| `l21-random-play`       | Level 21+ values                                  |
+| `l3-fruit-eaten`        | Fruit, and a game over                            |
+| `l1-clear-to-l2`        | A level clear and the next level                  |
+| `l5-elroy-collisions`   | Elroy 2, deaths, Elroy resuming after Mope leaves |
 
-Each scenario lists what it **covers** (`PLAYER_DIED`, `ENEMY_EATEN`, `LEVEL_CLEARED`, `ELROY_2`,
+Each scenario lists what it **covers** (`NIBBLE_DIED`, `ENEMY_EATEN`, `LEVEL_CLEARED`, `ELROY_2`,
 ...); the golden test plays it and checks the list ([coverage.ts](../../tests/golden/coverage.ts)),
 so a golden can't quietly stop covering its subject.
 
@@ -85,7 +85,7 @@ never get stuck, only reverse at tile boundaries, that eaten eyes head for the d
 chases during scatter, and that no runtime invariant fails.
 
 **Runtime invariants** ([rules.ts](../../src/diagnostics/rules.ts)) are states that must never
-happen: actors sharing a tile without a collision, the player outside the maze, eyes off the door's
+happen: actors sharing a tile without a collision, Nibble outside the maze, eyes off the door's
 line, an eating stall out of range. They run in the soak tests, and live in dev builds (see
 [Debugging and tools](./07-debugging-tools.md)). Behavior is tested by tests, not by these.
 
@@ -103,16 +103,16 @@ Most tests drive the engine through the [agent driver](./08-agent-api.md) and a 
 import { describe, expect, it } from "vite-plus/test";
 import { playing } from "../helpers";
 
-describe("Pinky", () => {
-  it("aims 4 tiles ahead of the player", () => {
+describe("Loom", () => {
+  it("aims 4 tiles ahead of Nibble", () => {
     const agent = playing(1);
     agent.scenario({
       waveIndex: 1, // a chase wave
-      player: { col: 6, row: 26, dir: "LEFT" },
-      enemies: { PINKY: { col: 21, row: 26, location: "ACTIVE" } },
+      nibble: { col: 6, row: 26, dir: "LEFT" },
+      enemies: { LOOM: { col: 21, row: 26, location: "ACTIVE" } },
     });
     agent.step(1);
-    expect(agent.engine.enemies.PINKY.target).toEqual({ col: 2, row: 26 });
+    expect(agent.engine.enemies.LOOM.target).toEqual({ col: 2, row: 26 });
   });
 });
 ```
@@ -316,24 +316,24 @@ Every branch is built and published on GitHub Pages, each at its own address, on
 
 | Address                                                                 | What                                                      |
 | :---------------------------------------------------------------------- | :-------------------------------------------------------- |
-| [g-t-georgiev.github.io/pacman](https://g-t-georgiev.github.io/pacman/) | the list of builds: every branch, with its last commit    |
-| `g-t-georgiev.github.io/pacman/<branch>/`                               | that branch's build: `/pacman/main/`, `/pacman/dev/`, ... |
+| [g-t-georgiev.github.io/nombit](https://g-t-georgiev.github.io/nombit/) | the list of builds: every branch, with its last commit    |
+| `g-t-georgiev.github.io/nombit/<branch>/`                               | that branch's build: `/nombit/main/`, `/nombit/dev/`, ... |
 
 - The front page lists `main` first, then the other branches, the most recently built first.
   Each entry shows the branch's last commit (its message, and a link to it on GitHub), when it
   was built, and a link to the branch's source. Click a branch to load its build.
 - A branch's name becomes its folder: lowercase, with anything but letters, digits, dots and
-  dashes turned into a dash (`refactor/pass-2` → `/pacman/refactor-pass-2/`).
+  dashes turned into a dash (`refactor/pass-2` → `/nombit/refactor-pass-2/`).
 - Every build shows its branch in the footer ("build: dev").
 - Deleting a branch takes its build off the site.
-- The old address of the list, `/pacman/branches/`, sends the browser on to the front page.
+- The old address of the list, `/nombit/branches/`, sends the browser on to the front page.
 - The whole site is kept in the `gh-pages` branch, as one commit that each run replaces, and
   published with GitHub's Pages actions. Don't push to it by hand.
 - If a run fails at its deploy step (GitHub sometimes can't find the upload it just made), re-run
   it: each attempt uploads under its own name, so a re-run doesn't trip over the failed one's.
   Or let it be: `gh-pages` was already updated, and the next Pages run deploys the whole site.
 
-The site's address follows the repository's name (`/pacman/`); renaming the repository moves it.
+The site's address follows the repository's name (`/nombit/`); renaming the repository moves it.
 The workflow is [pages.yml](../../.github/workflows/pages.yml); the site's layout and its front
 page come from [pagesSite.ts](../../scripts/pagesSite.ts). It needs Settings → Pages → Source
 "GitHub Actions", and Settings → Environments → github-pages → Deployment branches "No

@@ -4,7 +4,7 @@ import type GameEngine from "../game/GameEngine";
 import type { EnemyType } from "../types";
 import { getElroyDotThresholds, getScatterChaseSchedule } from "../game/levelTable";
 import { setSetting, useEngineSettings } from "../hooks/useEngineSettings";
-import { clydeFlees } from "../controllers/EnemyAiController";
+import { mopeFlees } from "../controllers/EnemyAiController";
 import { EnemyCard } from "./learn/EnemyCard";
 import { ToggleCard } from "./ui/ToggleCard";
 import { PROXIMITY_ALERT_TILES } from "../game/render/playerOverlay";
@@ -67,8 +67,8 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
   const wave = getScatterChaseSchedule(engine.level)[engine.waveIndex];
   const isFrightened = engine.frightenedGlobalTimer > 0;
   const elroyDots = getElroyDotThresholds(engine.level);
-  const isElroy1 = engine.enemies.BLINKY.elroyStage === 1;
-  const isElroy2 = engine.enemies.BLINKY.elroyStage === 2;
+  const isElroy1 = engine.enemies.VEX.elroyStage === 1;
+  const isElroy2 = engine.enemies.VEX.elroyStage === 2;
 
   const toggle = (key: "showTargets" | "showEnemyPaths") => {
     setSetting(engine, key, !settings[key]);
@@ -82,16 +82,16 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
 
   const handleSetAllEnemies = (enabled: boolean) => {
     const nextFilters: Record<EnemyType, boolean> = {
-      BLINKY: enabled,
-      PINKY: enabled,
-      INKY: enabled,
-      CLYDE: enabled,
+      VEX: enabled,
+      LOOM: enabled,
+      DRIFT: enabled,
+      MOPE: enabled,
     };
     setSetting(engine, "overlayEnemies", nextFilters);
     if (onVisualSettingsChange) onVisualSettingsChange();
   };
 
-  const enemyList: EnemyType[] = ["BLINKY", "PINKY", "INKY", "CLYDE"];
+  const enemyList: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
   const allActive = enemyList.every((g) => enemyFilters[g]);
   const noneActive = enemyList.every((g) => !enemyFilters[g]);
 
@@ -120,8 +120,8 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
         </div>
         <p className="text-[10px] text-neutral-400 leading-tight">
           They stay on while you play, for the enemies picked below. The proximity alert turns a
-          enemy&apos;s vector red when it is within {PROXIMITY_ALERT_TILES} tiles of the player and
-          can catch him.
+          enemy&apos;s vector red when it is within {PROXIMITY_ALERT_TILES} tiles of Nibble and can
+          catch him.
         </p>
 
         {/* Enemy Avatar Selection Row */}
@@ -213,10 +213,10 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
       {/* 4 Enemy Personalities Breakdown */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[190px] overflow-y-auto pr-1">
         <EnemyCard
-          enemy="BLINKY"
-          title="BLINKY (Red / Shadow)"
-          active={enemyFilters.BLINKY}
-          target={formatTarget(engine.enemies.BLINKY.target)}
+          enemy="VEX"
+          title="VEX (Crimson / Hunter)"
+          active={enemyFilters.VEX}
+          target={formatTarget(engine.enemies.VEX.target)}
           badge={
             isElroy2 ? (
               <span className="text-[9px] bg-red-600 text-white font-bold px-1 rounded animate-pulse">
@@ -231,48 +231,48 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
             )
           }
         >
-          Direct pursuer. Targets the player's own tile. Speeds up when dots &le; {elroyDots.elroy1}{" "}
+          Direct pursuer. Targets Nibble's own tile. Speeds up when dots &le; {elroyDots.elroy1}{" "}
           (Cruise Elroy) and keeps chasing during scatter!
         </EnemyCard>
         <EnemyCard
-          enemy="PINKY"
-          title="PINKY (Pink / Speedy)"
-          active={enemyFilters.PINKY}
-          target={formatTarget(engine.enemies.PINKY.target)}
-          badge={<span className="text-[9px] text-pink-300">Ambush</span>}
+          enemy="LOOM"
+          title="LOOM (Magenta / Weaver)"
+          active={enemyFilters.LOOM}
+          target={formatTarget(engine.enemies.LOOM.target)}
+          badge={<span className="text-[9px] text-fuchsia-300">Ambush</span>}
         >
-          Flanker. Targets 4 tiles ahead of the player. When the player faces UP, targets 4 up + 4
-          left (arcade overflow bug)!
+          Cuts off the way ahead. Targets 4 tiles ahead of Nibble. When Nibble faces UP, targets 4
+          up + 4 left (arcade overflow bug)!
         </EnemyCard>
         <EnemyCard
-          enemy="INKY"
-          title="INKY (Cyan / Bashful)"
-          active={enemyFilters.INKY}
-          target={formatTarget(engine.enemies.INKY.target)}
+          enemy="DRIFT"
+          title="DRIFT (Cyan / Rover)"
+          active={enemyFilters.DRIFT}
+          target={formatTarget(engine.enemies.DRIFT.target)}
           badge={<span className="text-[9px] text-cyan-300">Pincer Vector</span>}
         >
-          Takes 2 tiles ahead of the player, draws vector from Blinky to that point, and doubles it
-          to trap player!
+          Takes 2 tiles ahead of Nibble, draws vector from Vex to that point, and doubles it to trap
+          nibble!
         </EnemyCard>
         <EnemyCard
-          enemy="CLYDE"
-          title="CLYDE (Orange / Pokey)"
-          active={enemyFilters.CLYDE}
-          target={formatTarget(engine.enemies.CLYDE.target)}
+          enemy="MOPE"
+          title="MOPE (Amber / Sulker)"
+          active={enemyFilters.MOPE}
+          target={formatTarget(engine.enemies.MOPE.target)}
           badge={
             <span
               className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                !clydeFlees(engine.enemies.CLYDE, engine.player)
+                !mopeFlees(engine.enemies.MOPE, engine.nibble)
                   ? "bg-emerald-900 text-emerald-300"
                   : "bg-amber-900 text-amber-300"
               }`}
             >
-              {clydeFlees(engine.enemies.CLYDE, engine.player) ? "FLEEING" : "CHASING"}
+              {mopeFlees(engine.enemies.MOPE, engine.nibble) ? "FLEEING" : "CHASING"}
             </span>
           }
         >
-          Chases the player's tile while 8 or more tiles away; closer than that, it heads for its
-          corner at the bottom left instead.
+          Chases Nibble's tile while 8 or more tiles away; closer than that, it heads for its corner
+          at the bottom left instead.
         </EnemyCard>
       </div>
 
@@ -293,8 +293,8 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
           </span>
         </div>
         <p className="text-[10px] text-neutral-400 leading-tight">
-          When the player faces up, the original code also shifts Pinky's target 4 tiles left and
-          Inky's pivot 2 tiles left. The Arcade rules keep it, the Modern rules don't: pick them in
+          When Nibble faces up, the original code also shifts Loom's target 4 tiles left and Drift's
+          pivot 2 tiles left. The Arcade rules keep it, the Modern rules don't: pick them in
           Options.
         </p>
       </div>

@@ -4,7 +4,7 @@ import { AgentDriver } from "../../src/agent/AgentDriver";
 import { EnemyAiController } from "../../src/controllers/EnemyAiController";
 import { HouseController, getHouseIdleLimit } from "../../src/controllers/HouseController";
 import { Enemy } from "../../src/core/Enemy";
-import { Player } from "../../src/core/Player";
+import { Nibble } from "../../src/core/Nibble";
 import { getMazeData } from "../../src/game/mazes";
 import { applyRulesPreset } from "../../src/game/presets";
 import { levelRow } from "../../src/game/levelTable";
@@ -86,13 +86,13 @@ describe("Regression: speeds (16-frame step masks)", () => {
     }
   });
 
-  it("The player is faster than the enemies until level 21, slower from it", () => {
+  it("Nibble is faster than the enemies until level 21, slower from it", () => {
     for (const level of [1, 2, 5, 20]) {
       const s = levelRow(level).speeds;
-      expect(s.playerNormal, `level ${level}`).toBeGreaterThan(s.enemyNormal);
+      expect(s.nibbleNormal, `level ${level}`).toBeGreaterThan(s.enemyNormal);
     }
     const s21 = levelRow(21).speeds;
-    expect(s21.playerNormal).toBeLessThan(s21.enemyNormal);
+    expect(s21.nibbleNormal).toBeLessThan(s21.enemyNormal);
   });
 });
 
@@ -104,30 +104,30 @@ describe("Regression: enemy targeting", () => {
     g.wave = "CHASE";
     return g;
   };
-  const player = (col: number, row: number, dir: Direction) => {
+  const nibble = (col: number, row: number, dir: Direction) => {
     const p = at(col, row);
-    return new Player(p.x, p.y, dir);
+    return new Nibble(p.x, p.y, dir);
   };
-  const target = (quirks: boolean, g: Enemy, p: Player, blinky: Enemy) =>
-    new EnemyAiController(quirks).calculateTarget(g, p, blinky, maze);
+  const target = (quirks: boolean, g: Enemy, p: Nibble, vex: Enemy) =>
+    new EnemyAiController(quirks).calculateTarget(g, p, vex, maze);
 
-  it("Blinky targets the player's tile", () => {
-    const blinky = enemy("BLINKY", 5, 5);
-    expect(target(true, blinky, player(14, 20, "LEFT"), blinky)).toEqual({ col: 14, row: 20 });
+  it("Vex targets Nibble's tile", () => {
+    const vex = enemy("VEX", 5, 5);
+    expect(target(true, vex, nibble(14, 20, "LEFT"), vex)).toEqual({ col: 14, row: 20 });
   });
 
-  it("Pinky targets 4 tiles ahead; facing up, also 4 left with the arcade overflow", () => {
-    const blinky = enemy("BLINKY", 5, 5);
-    const pinky = enemy("PINKY", 5, 6);
-    expect(target(true, pinky, player(14, 20, "LEFT"), blinky)).toEqual({ col: 10, row: 20 });
-    expect(target(true, pinky, player(14, 20, "UP"), blinky)).toEqual({ col: 10, row: 16 });
-    expect(target(false, pinky, player(14, 20, "UP"), blinky)).toEqual({ col: 14, row: 16 });
+  it("Loom targets 4 tiles ahead; facing up, also 4 left with the arcade overflow", () => {
+    const vex = enemy("VEX", 5, 5);
+    const loom = enemy("LOOM", 5, 6);
+    expect(target(true, loom, nibble(14, 20, "LEFT"), vex)).toEqual({ col: 10, row: 20 });
+    expect(target(true, loom, nibble(14, 20, "UP"), vex)).toEqual({ col: 10, row: 16 });
+    expect(target(false, loom, nibble(14, 20, "UP"), vex)).toEqual({ col: 14, row: 16 });
   });
 
-  it("Inky doubles the vector from Blinky to 2 tiles ahead of the player", () => {
-    // 2 ahead of (14, 20) facing left = (12, 20); Blinky (10, 18) to (12, 20), doubled = (14, 22)
-    const blinky = enemy("BLINKY", 10, 18);
-    expect(target(true, enemy("INKY", 5, 6), player(14, 20, "LEFT"), blinky)).toEqual({
+  it("Drift doubles the vector from Vex to 2 tiles ahead of Nibble", () => {
+    // 2 ahead of (14, 20) facing left = (12, 20); Vex (10, 18) to (12, 20), doubled = (14, 22)
+    const vex = enemy("VEX", 10, 18);
+    expect(target(true, enemy("DRIFT", 5, 6), nibble(14, 20, "LEFT"), vex)).toEqual({
       col: 14,
       row: 22,
     });
@@ -141,27 +141,27 @@ describe("Regression: enemy targeting", () => {
     expect(e.enemyAiController.emulateRomQuirks).toBe(true);
   });
 
-  it("Clyde chases from 8 tiles or more, and heads for his corner when closer", () => {
-    const blinky = enemy("BLINKY", 5, 5);
-    expect(target(true, enemy("CLYDE", 1, 20), player(14, 20, "LEFT"), blinky)).toEqual({
+  it("Mope chases from 8 tiles or more, and heads for his corner when closer", () => {
+    const vex = enemy("VEX", 5, 5);
+    expect(target(true, enemy("MOPE", 1, 20), nibble(14, 20, "LEFT"), vex)).toEqual({
       col: 14,
       row: 20,
     });
-    expect(target(true, enemy("CLYDE", 12, 20), player(14, 20, "LEFT"), blinky)).toEqual(
-      maze.scatterTargets.CLYDE
+    expect(target(true, enemy("MOPE", 12, 20), nibble(14, 20, "LEFT"), vex)).toEqual(
+      maze.scatterTargets.MOPE
     );
   });
 });
 
 describe("Regression: enemy house", () => {
   const houseEnemies = (): Record<EnemyType, Enemy> => ({
-    BLINKY: new Enemy("BLINKY", 0, 0, "LEFT", false),
-    PINKY: new Enemy("PINKY", 112, 140, "UP", true),
-    INKY: new Enemy("INKY", 96, 140, "UP", true),
-    CLYDE: new Enemy("CLYDE", 128, 140, "UP", true),
+    VEX: new Enemy("VEX", 0, 0, "LEFT", false),
+    LOOM: new Enemy("LOOM", 112, 140, "UP", true),
+    DRIFT: new Enemy("DRIFT", 96, 140, "UP", true),
+    MOPE: new Enemy("MOPE", 128, 140, "UP", true),
   });
   const inside = (g: Record<EnemyType, Enemy>) =>
-    (["PINKY", "INKY", "CLYDE"] as const).filter((t) => g[t].location === "HOUSE");
+    (["LOOM", "DRIFT", "MOPE"] as const).filter((t) => g[t].location === "HOUSE");
   const eat = (house: HouseController, g: Record<EnemyType, Enemy>, dots: number, level = 1) => {
     for (let i = 0; i < dots; i++) {
       house.onDotEaten(g);
@@ -169,25 +169,25 @@ describe("Regression: enemy house", () => {
     }
   };
 
-  it("level 1: Pinky at once, Inky after 30 dots, Clyde after 60 more, in that order", () => {
+  it("level 1: Loom at once, Drift after 30 dots, Mope after 60 more, in that order", () => {
     const house = new HouseController();
     const g = houseEnemies();
     house.update(g, 1);
-    expect(inside(g)).toEqual(["INKY", "CLYDE"]);
+    expect(inside(g)).toEqual(["DRIFT", "MOPE"]);
     eat(house, g, 30);
-    expect(inside(g)).toEqual(["CLYDE"]);
+    expect(inside(g)).toEqual(["MOPE"]);
     eat(house, g, 60);
     expect(inside(g)).toEqual([]);
   });
 
-  it("after a death the global counter releases Pinky at 7 and Inky at 17", () => {
+  it("after a death the global counter releases Loom at 7 and Drift at 17", () => {
     const house = new HouseController();
     const g = houseEnemies();
     house.onLifeLost();
     eat(house, g, 7);
-    expect(inside(g)).toEqual(["INKY", "CLYDE"]);
+    expect(inside(g)).toEqual(["DRIFT", "MOPE"]);
     eat(house, g, 10);
-    expect(inside(g)).toEqual(["CLYDE"]);
+    expect(inside(g)).toEqual(["MOPE"]);
   });
 
   it("the no-dot timer is 4 s, 3 s from level 5", () => {
@@ -224,14 +224,14 @@ describe("Regression: scoring and round flow", () => {
   it("a dot is 10, an energizer 50", () => {
     const agent = playing(1);
     const e = agent.engine;
-    agent.scenario({ player: { col: 1, row: 8, dir: "RIGHT" } });
+    agent.scenario({ nibble: { col: 1, row: 8, dir: "RIGHT" } });
     e.maze.tiles[8][1] = "EMPTY"; // his own tile
     e.maze.tiles[8][2] = "DOT";
     e.maze.tiles[8][3] = "ENERGIZER";
     const score = e.score;
-    agent.runUntil((v) => v.player.col === 2, 30);
+    agent.runUntil((v) => v.nibble.col === 2, 30);
     expect(e.score - score).toBe(10);
-    agent.runUntil((v) => v.player.col === 3, 30);
+    agent.runUntil((v) => v.nibble.col === 3, 30);
     expect(e.score - score).toBe(60);
   });
 

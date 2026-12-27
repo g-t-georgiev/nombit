@@ -1,12 +1,12 @@
 import type { HudAnchor, HudAnchorName } from "../game/hudAnchors";
 import type { DrawLayers } from "../game/drawLayers";
-export type EnemyType = "BLINKY" | "PINKY" | "INKY" | "CLYDE";
+export type EnemyType = "VEX" | "LOOM" | "DRIFT" | "MOPE";
 
 /** What an enemy is doing, as shown to players and tools. Derived from EnemyLocation, frightened and the wave. */
 export type EnemyBehavior = "CHASE" | "SCATTER" | "FRIGHTENED" | "EATEN";
 /** The global scatter/chase wave (owned by TimerController). */
 export type WaveMode = "SCATTER" | "CHASE";
-/** Blinky's Cruise Elroy stage: 0 normal, 1 and 2 faster (and chasing during scatter). */
+/** Vex's Cruise Elroy stage: 0 normal, 1 and 2 faster (and chasing during scatter). */
 export type ElroyStage = 0 | 1 | 2;
 /**
  * Where an enemy is in its life cycle:
@@ -23,8 +23,8 @@ export interface ScatterChaseSchedule {
 }
 
 export interface LevelSpeedConfig {
-  playerNormal: number;
-  playerFright: number;
+  nibbleNormal: number;
+  nibbleFright: number;
   enemyNormal: number;
   enemyTunnel: number;
   enemyFrightened: number;
@@ -60,11 +60,11 @@ export interface MazeData {
   width: number; // usually 28 tiles
   height: number; // usually 31 tiles for active maze
   tiles: TileType[][];
-  playerSpawn: {
+  nibbleSpawn: {
     x: number;
     y: number;
     dir: Direction;
-    /** The two tiles the player starts between (it stands on their seam). */
+    /** The two tiles Nibble starts between (it stands on their seam). */
     candidates: DualTileCoord;
   };
   enemySpawns: Record<
@@ -97,7 +97,7 @@ export interface MazeData {
   drawLayers?: DrawLayers;
 }
 
-export interface PlayerState {
+export interface NibbleState {
   x: number; // in pixel / sub-tile coordinates
   y: number;
   dir: Direction;
@@ -109,7 +109,7 @@ export interface PlayerState {
   deathProgress: number; // 0 to 1
   invincible: boolean;
   eatingFreezeFrames?: number;
-  /** Perpendicular coordinate the player is easing onto during a pre/post-turn, or null. */
+  /** Perpendicular coordinate Nibble is easing onto during a pre/post-turn, or null. */
   cornerTarget?: number | null;
 }
 
@@ -126,7 +126,7 @@ export interface EnemyState {
   frightened: boolean;
   /** This enemy's copy of the global wave, set by the engine at round start and on every switch. */
   wave: WaveMode;
-  /** Cruise Elroy stage (Blinky only; always 0 for the others). Set by the engine every frame. */
+  /** Cruise Elroy stage (Vex only; always 0 for the others). Set by the engine every frame. */
   elroyStage: ElroyStage;
   /** Derived from location, frightened and wave (read-only; ignored by restore). */
   mode: EnemyBehavior;
@@ -157,9 +157,9 @@ export interface FruitItem {
  * replays record these (and only these). Kept in `engine.rules`.
  */
 export interface RuleSettings {
-  /** The arcade's targeting overflow for Pinky and Inky when the player faces up (F15). */
+  /** The arcade's targeting overflow for Loom and Drift when Nibble faces up (F15). */
   emulateRomQuirks: boolean;
-  /** The player can't be caught (practice). */
+  /** Nibble can't be caught (practice). */
   invincible: boolean;
   /** Turbo (practice): actors move faster. */
   turbo: boolean;
@@ -210,7 +210,7 @@ export interface DebugLayers {
   zones: boolean;
   /** Intersections derived from the tiles, compared with the maze's hand-made list. */
   intersections: boolean;
-  /** The player's turn window on its lane and whether its buffered turn is open. */
+  /** Nibble's turn window on its lane and whether its buffered turn is open. */
   cornerWindow: boolean;
   /** Per actor: speed %, its source, and pixels moved this frame. */
   readout: boolean;

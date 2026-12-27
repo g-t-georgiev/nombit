@@ -55,7 +55,7 @@ describe("Speed mask stepping", () => {
     expect(arcadeStepsOnFrame(mask, 16)).toBe(1); // cycle wraps
   });
 
-  it("level 1 the player (80%) moves exactly 1 arcade px every frame", () => {
+  it("level 1 Nibble (80%) moves exactly 1 arcade px every frame", () => {
     for (let frame = 0; frame < 64; frame++) {
       expect(getPixelStepsThisFrame(frame, 80)).toBe(1);
     }
@@ -73,11 +73,11 @@ describe("Speed mask stepping", () => {
     expect(twoPxFrames).toBe(4);
   });
 
-  it("Elroy 2 is faster than Elroy 1, and L1 the player is faster than L1 enemies", () => {
+  it("Elroy 2 is faster than Elroy 1, and L1 Nibble is faster than L1 enemies", () => {
     expect(arcadePxPerCycle(levelRow(1).speeds.elroy2)).toBeGreaterThan(
       arcadePxPerCycle(levelRow(1).speeds.elroy1)
     );
-    expect(arcadePxPerCycle(levelRow(1).speeds.playerNormal)).toBeGreaterThan(
+    expect(arcadePxPerCycle(levelRow(1).speeds.nibbleNormal)).toBeGreaterThan(
       arcadePxPerCycle(levelRow(1).speeds.enemyNormal)
     );
   });

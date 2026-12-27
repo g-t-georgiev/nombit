@@ -5,18 +5,18 @@ import { MovementController } from "../../src/controllers/MovementController";
 import { GameLoopController } from "../../src/controllers/GameLoopController";
 import { chooseNextEnemyDirection, isTileNoUpZone } from "../../src/game/enemyAiUtils";
 import { Enemy } from "../../src/core/Enemy";
-import { Player } from "../../src/core/Player";
+import { Nibble } from "../../src/core/Nibble";
 
 describe("Authentic Special No-Up Intersection Tiles and Practice GameSpeed", () => {
   const maze = getMazeData();
   const movement = new MovementController();
 
-  it("identifies the 4 authentic No-Up zones in classic arcade the player", () => {
+  it("identifies the 4 authentic No-Up zones of the arcade's maze", () => {
     // Upper two: above enemy house
     expect(isTileNoUpZone(12, 14, maze)).toBe(true);
     expect(isTileNoUpZone(15, 14, maze)).toBe(true);
 
-    // Lower two: to the left and right of the player spawn
+    // Lower two: to the left and right of Nibble spawn
     expect(isTileNoUpZone(12, 26, maze)).toBe(true);
     expect(isTileNoUpZone(15, 26, maze)).toBe(true);
 
@@ -27,7 +27,7 @@ describe("Authentic Special No-Up Intersection Tiles and Practice GameSpeed", ()
 
   it("forbids enemies from turning UP at No-Up zones in CHASE mode even when target is directly above", () => {
     const enemy = new Enemy(
-      "BLINKY",
+      "VEX",
       12 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT",
@@ -46,12 +46,12 @@ describe("Authentic Special No-Up Intersection Tiles and Practice GameSpeed", ()
   });
 
   it("forbids enemies from turning UP at lower No-Up zones (12, 26) and (15, 26) which contain dots", () => {
-    // Check that (12, 26) and (15, 26) have normal dots for the player to eat
+    // Check that (12, 26) and (15, 26) have normal dots for Nibble to eat
     expect(maze.tiles[26][12]).toBe("DOT");
     expect(maze.tiles[26][15]).toBe("DOT");
 
     const enemy = new Enemy(
-      "PINKY",
+      "LOOM",
       12 * TILE_SIZE + TILE_SIZE / 2,
       26 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT",
@@ -68,7 +68,7 @@ describe("Authentic Special No-Up Intersection Tiles and Practice GameSpeed", ()
 
   it("allows EATEN enemies (eyes) to travel UP through No-Up zones toward house", () => {
     const enemy = new Enemy(
-      "BLINKY",
+      "VEX",
       12 * TILE_SIZE + TILE_SIZE / 2,
       14 * TILE_SIZE + TILE_SIZE / 2,
       "LEFT",
@@ -103,14 +103,14 @@ describe("Authentic Special No-Up Intersection Tiles and Practice GameSpeed", ()
     expect(run(2.0)).toBe(120);
   });
 
-  it("moves the player the same distance per tick at any game speed", () => {
-    const player = new Player(
+  it("moves Nibble the same distance per tick at any game speed", () => {
+    const nibble = new Nibble(
       10 * TILE_SIZE + TILE_SIZE / 2,
       26 * TILE_SIZE + TILE_SIZE / 2,
       "RIGHT"
     );
     // 16 ticks at 100% = 20 px
-    for (let f = 0; f < 16; f++) movement.updatePlayerMovement(player, f, 100, 1.0, maze);
-    expect(player.x - (10 * TILE_SIZE + TILE_SIZE / 2)).toBe(20);
+    for (let f = 0; f < 16; f++) movement.updateNibbleMovement(nibble, f, 100, 1.0, maze);
+    expect(nibble.x - (10 * TILE_SIZE + TILE_SIZE / 2)).toBe(20);
   });
 });

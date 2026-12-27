@@ -7,7 +7,7 @@ export type SheetImage = CanvasImageSource;
 export interface DrawOptions {
   /** Drawing units per pixel of the art (before the sheet's own `scale`). Default 1. */
   unitsPerArtPixel?: number;
-  /** An extra scale on top (the first intermission's giant player). Default 1. */
+  /** An extra scale on top (the first intermission's giant nibble). Default 1. */
   scale?: number;
   /** Mirrored left to right, around the pivot. */
   flipX?: boolean;

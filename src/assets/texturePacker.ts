@@ -10,7 +10,7 @@ import type { SpriteFrame, SpriteSheetAsset } from "./contracts";
  * - Trimmed frames: `spriteSourceSize` (where the stored part sits) and `sourceSize` (the
  *   untrimmed size) become the contract's `source`.
  * - `pivot` (TexturePacker) or `anchor` (PixiJS) becomes `pivot`.
- * - Frame names lose an image extension ("player.move.left/0.png" → "player.move.left/0").
+ * - Frame names lose an image extension ("nibble.move.left/0.png" → "nibble.move.left/0").
  * - `meta.scale` is the sheet's scale; the image's name, without its extension, is the id.
  */
 interface TpRect {

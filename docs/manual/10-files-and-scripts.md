@@ -23,7 +23,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                                                         |
 | `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                                                                    |
 | `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                                                            |
-| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /pacman/<branch>/, the list of builds at /pacman/)                                         |
+| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /nombit/<branch>/, the list of builds at /nombit/)                                         |
 | `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                                                                |
 | `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                    |
 | `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                   |
@@ -158,7 +158,7 @@ The files in `scripts/`:
 | File                | Owns                                                                   |
 | :------------------ | :--------------------------------------------------------------------- |
 | `core/Actor.ts`     | Position, direction, speed; the tile from the center point             |
-| `core/Player.ts`    | Buffered turns, eating stalls, the mouth, death                        |
+| `core/Nibble.ts`    | Buffered turns, eating stalls, the mouth, death                        |
 | `core/Enemy.ts`     | The enemy's state machine (documented in full in its comment)          |
 | `core/PRNG.ts`      | The frightened enemies' random numbers                                 |
 | `core/SimRandom.ts` | The simulation's other random stream (xorshift32), saved with the game |
@@ -185,14 +185,14 @@ The files in `scripts/`:
 | File                                           | Owns                                                                                                           |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
 | `game/GameEngine.ts`                           | The simulation: one frame per `update()`, the round flow ([Architecture](./04-architecture.md))                |
-| `game/sim/movement.ts`                         | Moving the player and the enemies in a frame                                                                   |
+| `game/sim/movement.ts`                         | Moving Nibble and the enemies in a frame                                                                       |
 | `game/sim/collisions.ts`                       | Eating dots, energizers, enemies and fruit; deaths; level clear                                                |
 | `game/sim/fruit.ts`                            | When fruit appears and goes                                                                                    |
 | `game/sim/spawn.ts`                            | New actors on their spawn points                                                                               |
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
-| `game/render/actors.ts`                        | Draws the player, enemies, eyes, fruit and eaten points, from the skin's clips                                 |
+| `game/render/actors.ts`                        | Draws Nibble, enemies, eyes, fruit and eaten points, from the skin's clips                                     |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                      |
 | `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                         |

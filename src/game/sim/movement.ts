@@ -8,29 +8,29 @@ function turboOf(engine: GameEngine): number {
   return engine.rules.turbo ? engine.rules.turboSpeedMultiplier : 1.0;
 }
 
-/** One frame of the player's movement (plan M1: this lived in GameEngine). */
-export function movePlayer(engine: GameEngine, speeds: LevelSpeedConfig): void {
-  const player = engine.player;
+/** One frame of Nibble's movement (plan M1: this lived in GameEngine). */
+export function moveNibble(engine: GameEngine, speeds: LevelSpeedConfig): void {
+  const nibble = engine.nibble;
   const frightened = engine.frightenedGlobalTimer > 0;
-  const pct = player.getSpeedPercentage(engine.level, frightened, speeds);
-  const { x, y } = player;
-  engine.movementController.updatePlayerMovement(
-    player,
+  const pct = nibble.getSpeedPercentage(engine.level, frightened, speeds);
+  const { x, y } = nibble;
+  engine.movementController.updateNibbleMovement(
+    nibble,
     engine.lifeFrame,
     pct,
     turboOf(engine),
     engine.maze
   );
-  if (player.x !== x || player.y !== y) player.hasMoved = true;
+  if (nibble.x !== x || nibble.y !== y) nibble.hasMoved = true;
 }
 
 /**
- * One frame of the enemies: releases from the house, Blinky's Elroy stage, then every enemy
+ * One frame of the enemies: releases from the house, Vex's Elroy stage, then every enemy
  * moves (in the house, or targeting and moving outside it).
  */
 export function moveEnemies(engine: GameEngine, speeds: LevelSpeedConfig): void {
   engine.houseController.update(engine.enemies, engine.level);
-  engine.enemies.BLINKY.elroyStage = getElroyStage(
+  engine.enemies.VEX.elroyStage = getElroyStage(
     engine.level,
     engine.dotsRemaining,
     engine.houseController.state.elroySuspended
@@ -54,11 +54,11 @@ export function moveEnemies(engine: GameEngine, speeds: LevelSpeedConfig): void 
 
 /** Targeting and movement for an enemy outside the house (eyes included). */
 export function moveActiveEnemy(engine: GameEngine, g: Enemy, speeds: LevelSpeedConfig): void {
-  const blinky = engine.enemies.BLINKY;
-  g.target = engine.enemyAiController.calculateTarget(g, engine.player, blinky, engine.maze);
+  const vex = engine.enemies.VEX;
+  g.target = engine.enemyAiController.calculateTarget(g, engine.nibble, vex, engine.maze);
   engine.movementController.updateEnemyMovement(g, {
-    blinky,
-    player: engine.player,
+    vex,
+    nibble: engine.nibble,
     lifeFrame: engine.lifeFrame,
     speedPct: g.getSpeedPercentage(engine.maze, speeds),
     turboMultiplier: turboOf(engine),

@@ -6,39 +6,39 @@ import { getFrightenedDuration } from "../levelTable";
 import { checkFruitSpawn } from "./fruit";
 
 /**
- * What the player runs into each play frame (plan M1: this lived in GameEngine): dots and
+ * What Nibble runs into each play frame (plan M1: this lived in GameEngine): dots and
  * energizers, the enemies (eat or be caught), and the fruit; and the level clear.
  */
 export function checkCollisions(engine: GameEngine): void {
   const halfTile = TILE_SIZE / 2;
-  const playerCol = Math.floor(engine.player.x / TILE_SIZE);
-  const playerRow = Math.floor(engine.player.y / TILE_SIZE);
+  const nibbleCol = Math.floor(engine.nibble.x / TILE_SIZE);
+  const nibbleRow = Math.floor(engine.nibble.y / TILE_SIZE);
 
   // 1. Dots and energizers
   if (
-    playerRow >= 0 &&
-    playerRow < engine.maze.height &&
-    playerCol >= 0 &&
-    playerCol < engine.maze.width
+    nibbleRow >= 0 &&
+    nibbleRow < engine.maze.height &&
+    nibbleCol >= 0 &&
+    nibbleCol < engine.maze.width
   ) {
-    const tile = engine.maze.tiles[playerRow][playerCol];
+    const tile = engine.maze.tiles[nibbleRow][nibbleCol];
 
     if (tile === "DOT") {
-      engine.maze.tiles[playerRow][playerCol] = "EMPTY";
-      engine.addScore(dotPointsAt(engine.maze, tile, playerCol, playerRow));
+      engine.maze.tiles[nibbleRow][nibbleCol] = "EMPTY";
+      engine.addScore(dotPointsAt(engine.maze, tile, nibbleCol, nibbleRow));
       engine.dotsRemaining--;
       engine.dotsEatenThisLevel++;
-      engine.player.eatingFreezeFrames = 1; // the player stops 1 frame per dot
+      engine.nibble.eatingFreezeFrames = 1; // Nibble stops 1 frame per dot
       engine.houseController.onDotEaten(engine.enemies);
       engine.emit({ type: "DOT_EATEN" });
       checkFruitSpawn(engine);
       checkLevelClear(engine);
     } else if (tile === "ENERGIZER") {
-      engine.maze.tiles[playerRow][playerCol] = "EMPTY";
-      engine.addScore(dotPointsAt(engine.maze, tile, playerCol, playerRow));
+      engine.maze.tiles[nibbleRow][nibbleCol] = "EMPTY";
+      engine.addScore(dotPointsAt(engine.maze, tile, nibbleCol, nibbleRow));
       engine.dotsRemaining--;
       engine.dotsEatenThisLevel++;
-      engine.player.eatingFreezeFrames = 3; // and 3 per energizer
+      engine.nibble.eatingFreezeFrames = 3; // and 3 per energizer
       engine.houseController.onDotEaten(engine.enemies);
       engine.eatenEnemiesInEnergizer = 0;
       triggerFrightenedMode(engine);
@@ -50,14 +50,14 @@ export function checkCollisions(engine: GameEngine): void {
 
   // 2. Enemies (same tile). A cleared level ends the frame first. Only one enemy is eaten per
   // frame: the pause starts, and a second enemy on the tile is caught after it.
-  const playerTile = engine.player.tileCoord;
+  const nibbleTile = engine.nibble.tileCoord;
 
   for (const g of Object.values(engine.enemies)) {
     if (engine.sequencer.phase !== "PLAYING") break;
     if (g.location !== "ACTIVE") continue;
 
     const enemyTile = g.tileCoord;
-    if (playerTile.col !== enemyTile.col || playerTile.row !== enemyTile.row) continue;
+    if (nibbleTile.col !== enemyTile.col || nibbleTile.row !== enemyTile.row) continue;
 
     if (g.frightened) {
       g.location = "EYES";
@@ -66,8 +66,8 @@ export function checkCollisions(engine: GameEngine): void {
       g.lastDecisionTile = undefined; // re-plan towards the house at once
       g.target = engine.enemyAiController.calculateTarget(
         g,
-        engine.player,
-        engine.enemies.BLINKY,
+        engine.nibble,
+        engine.enemies.VEX,
         engine.maze
       );
       engine.eatenEnemiesInEnergizer++;
@@ -78,21 +78,21 @@ export function checkCollisions(engine: GameEngine): void {
       engine.sequencer.state.eatenEnemy = g.type;
       engine.sequencer.state.eatenPoints = points;
       engine.emit({ type: "ENEMY_EATEN", enemy: g.type, points });
-    } else if (!engine.rules.invincible && !engine.player.invincible) {
+    } else if (!engine.rules.invincible && !engine.nibble.invincible) {
       // Everything freezes with the enemies visible, then the death animation starts (F21). A
       // fruit on the board stays, its time running, until the death is over (GameEngine).
       engine.enterPhase("DEATH_FREEZE");
     }
   }
 
-  // 3. The fruit (the player's center on one of its tiles)
+  // 3. The fruit (Nibble's center on one of its tiles)
   if (engine.fruit && engine.fruit.active) {
     const fruitRow = engine.fruit.row;
     const fruitCol = engine.fruit.col;
     // The fruit stands on the seam of its two tiles (13 and 14 on the arcade)
     const isFruitTile =
-      playerTile.row === fruitRow &&
-      (playerTile.col === fruitCol || playerTile.col === fruitCol + 1);
+      nibbleTile.row === fruitRow &&
+      (nibbleTile.col === fruitCol || nibbleTile.col === fruitCol + 1);
 
     if (isFruitTile) {
       engine.addScore(engine.fruit.points);

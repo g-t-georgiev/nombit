@@ -34,48 +34,48 @@ function newGame(level: number, invincible: boolean): GameEngine {
   const engine = new GameEngine(0);
   engine.initGame(level);
   engine.rules.invincible = invincible;
-  engine.player.invincible = invincible;
+  engine.nibble.invincible = invincible;
   return engine;
 }
 
 /**
- * Level 2, energizer just eaten, four blue enemies coming down the player's corridor: he eats two
+ * Level 2, energizer just eaten, four blue enemies coming down Nibble's corridor: he eats two
  * (the eat pause, score chain and eyes going home), then random play to game over.
  */
 function eatEnemies(): Replay {
   const agent = playing(2);
   agent.scenario({
     frightened: true,
-    player: { col: 12, row: 8, dir: "LEFT" },
+    nibble: { col: 12, row: 8, dir: "LEFT" },
     enemies: {
-      BLINKY: { col: 9, row: 8, dir: "RIGHT" },
-      PINKY: { col: 7, row: 8, dir: "RIGHT" },
-      INKY: { col: 5, row: 8, dir: "RIGHT", location: "ACTIVE" },
-      CLYDE: { col: 3, row: 8, dir: "RIGHT", location: "ACTIVE" },
+      VEX: { col: 9, row: 8, dir: "RIGHT" },
+      LOOM: { col: 7, row: 8, dir: "RIGHT" },
+      DRIFT: { col: 5, row: 8, dir: "RIGHT", location: "ACTIVE" },
+      MOPE: { col: 3, row: 8, dir: "RIGHT", location: "ACTIVE" },
     },
   });
   const later = randomInput(9, 20);
   return recordReplay(agent.engine, 4800, (tick) => (tick <= 60 ? null : later(tick)));
 }
 
-/** Level 17: the player walks up into the top-left energizer; it only reverses the enemies. */
+/** Level 17: Nibble walks up into the top-left energizer; it only reverses the enemies. */
 function energizerNoBlue(): Replay {
   const agent = playing(17);
-  agent.scenario({ player: { col: 1, row: 7, dir: "UP" } }); // the energizer is at (1, 6)
+  agent.scenario({ nibble: { col: 1, row: 7, dir: "UP" } }); // the energizer is at (1, 6)
   const later = randomInput(17, 22);
   return recordReplay(agent.engine, 3600, (tick) => (tick < 30 ? "UP" : later(tick)));
 }
 
-/** Level 3: a fruit on screen and the player on its row, heading for it. */
+/** Level 3: a fruit on screen and Nibble on its row, heading for it. */
 function fruitEaten(): Replay {
   const agent = playing(3);
-  agent.scenario({ player: { col: 10, row: 20, dir: "RIGHT" } });
+  agent.scenario({ nibble: { col: 10, row: 20, dir: "RIGHT" } });
   agent.engine.spawnFruit();
   const later = randomInput(3, 24);
   return recordReplay(agent.engine, 3600, (tick) => (tick < 60 ? null : later(tick)));
 }
 
-/** Level 1 with one dot left, the player on it: the clear, the maze flash, then level 2. */
+/** Level 1 with one dot left, Nibble on it: the clear, the maze flash, then level 2. */
 function levelClear(): Replay {
   const agent = playing(1);
   agent.scenario({ dotsRemaining: 1 });
@@ -86,15 +86,15 @@ function levelClear(): Replay {
       if (t === "DOT" || t === "ENERGIZER") last = { col: c, row: r };
     })
   );
-  agent.scenario({ player: last });
+  agent.scenario({ nibble: last });
   return recordReplay(e, 3600, randomInput(2, 28));
 }
 
-/** Level 5 with Elroy 2 already on and collisions on: deaths suspend him, Clyde frees him. */
+/** Level 5 with Elroy 2 already on and collisions on: deaths suspend him, Mope frees him. */
 function elroyChase(): Replay {
   const agent = playing(5);
   agent.scenario({ dotsRemaining: getElroyDotThresholds(5).elroy2 + 3 });
-  // The seed is one whose play reaches Elroy resuming (Clyde out after a death); a change to the
+  // The seed is one whose play reaches Elroy resuming (Mope out after a death); a change to the
   // round's timing can take that away, and the golden test then says so (seed 5 until rules 4)
   return recordReplay(agent.engine, 4800, randomInput(3, 18));
 }
@@ -103,7 +103,7 @@ export const GOLDEN_SCENARIOS: GoldenScenario[] = [
   {
     name: "l1-random-play",
     description: "Level 1 from READY, random input: dots, deaths, game over.",
-    covers: ["PLAYER_DIED", "GAME_OVER"],
+    covers: ["NIBBLE_DIED", "GAME_OVER"],
     record: () => recordReplay(newGame(1, false), 4800, randomInput(1, 30)),
   },
   {
@@ -116,37 +116,37 @@ export const GOLDEN_SCENARIOS: GoldenScenario[] = [
     name: "l2-eat-enemies",
     description:
       "Level 2: two blue enemies eaten (eat pause, score chain, eyes home), deaths, game over.",
-    covers: ["ENEMY_EATEN", "FRIGHTENED", "PLAYER_DIED", "GAME_OVER"],
+    covers: ["ENEMY_EATEN", "FRIGHTENED", "NIBBLE_DIED", "GAME_OVER"],
     record: eatEnemies,
   },
   {
     name: "l17-energizer-no-blue",
     description: "Level 17: energizers only reverse the enemies (no frightened time), game over.",
-    covers: ["ENERGIZER_NO_BLUE", "PLAYER_DIED", "GAME_OVER"],
+    covers: ["ENERGIZER_NO_BLUE", "NIBBLE_DIED", "GAME_OVER"],
     record: energizerNoBlue,
   },
   {
     name: "l21-random-play",
-    description: "Level 21: the player 90%, enemies 95% (they gain on him), deaths, game over.",
-    covers: ["PLAYER_DIED", "GAME_OVER"],
+    description: "Level 21: Nibble 90%, enemies 95% (they gain on him), deaths, game over.",
+    covers: ["NIBBLE_DIED", "GAME_OVER"],
     record: () => recordReplay(newGame(21, false), 4800, randomInput(21, 26)),
   },
   {
     name: "l3-fruit-eaten",
     description: "Level 3: the bonus fruit eaten (points, popup), then random play to game over.",
-    covers: ["FRUIT_EATEN", "PLAYER_DIED", "GAME_OVER"],
+    covers: ["FRUIT_EATEN", "NIBBLE_DIED", "GAME_OVER"],
     record: fruitEaten,
   },
   {
     name: "l1-clear-to-l2",
     description: "Level 1's last dot: the clear and maze flash, then level 2 from READY.",
-    covers: ["LEVEL_CLEARED", "PLAYER_DIED", "GAME_OVER"],
+    covers: ["LEVEL_CLEARED", "NIBBLE_DIED", "GAME_OVER"],
     record: levelClear,
   },
   {
     name: "l5-elroy-collisions",
-    description: "Level 5, Elroy 2 with collisions on: deaths suspend him until Clyde leaves.",
-    covers: ["ELROY_2", "ELROY_RESUMED", "PLAYER_DIED", "GAME_OVER"],
+    description: "Level 5, Elroy 2 with collisions on: deaths suspend him until Mope leaves.",
+    covers: ["ELROY_2", "ELROY_RESUMED", "NIBBLE_DIED", "GAME_OVER"],
     record: elroyChase,
   },
 ];

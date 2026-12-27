@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "death",
-  "name": "The player Death",
+  "name": "Nibble Death",
   "kind": "sequence",
   "durationSec": 1.5,
   "tracks": [

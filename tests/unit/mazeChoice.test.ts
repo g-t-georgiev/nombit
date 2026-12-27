@@ -91,7 +91,7 @@ describe("Choosing the maze", () => {
     ]);
     expect(library.get("classic")!.errors!.join(" ")).toMatch(/missing/);
     expect(library.get("file:other")!.maze!.tiles[4][1]).toBe("ENERGIZER");
-    expect(library.get("file:broken")!.errors!.join(" ")).toMatch(/exactly one Player/);
+    expect(library.get("file:broken")!.errors!.join(" ")).toMatch(/exactly one Nibble/);
   });
 });
 
@@ -108,12 +108,12 @@ describe("LDtk projects", () => {
     expect(entry.errors).toBeUndefined();
     const { drawLayers, ...maze } = entry.maze!;
     const { drawLayers: _, ...classic } = getMazeData();
-    expect(maze).toMatchObject({ tiles: classic.tiles, playerSpawn: classic.playerSpawn });
+    expect(maze).toMatchObject({ tiles: classic.tiles, nibbleSpawn: classic.nibbleSpawn });
     expect(maze.dotPoints).toBeUndefined(); // its Points enum gives the arcade's 10 and 50
     expect(maze.enemySpawns).toEqual(classic.enemySpawns);
     expect(maze.scatterTargets).toEqual(classic.scatterTargets);
     // The characters have a layer of their own there, under the HUD's
-    expect(drawLayers!.parts.player).toBe("actors");
+    expect(drawLayers!.parts.nibble).toBe("actors");
     expect(drawLayers!.order.at(-1)).toBe("hud");
   });
 
@@ -212,7 +212,7 @@ describe("A level the Studio asks for (its Play button)", () => {
         layer.entityInstances = [];
       }
     });
-    expect(why(empty)).toThrow(/^The level needs .*exactly one Player/);
+    expect(why(empty)).toThrow(/^The level needs .*exactly one Nibble/);
   });
 
   it("a file read again replaces what was loaded, and keeps the others", () => {

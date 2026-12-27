@@ -3,11 +3,11 @@ import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { sirenStage } from "../../src/game/siren";
 import { playing } from "../helpers";
-import { faceBlinky } from "../helpers";
+import { faceVex } from "../helpers";
 
 describe("Siren (S1)", () => {
   it("steps through five stages as the maze empties, where the original does", () => {
-    // The player's 244 dots: the steps at 41%, 71%, 82% and 92% eaten (footage 2026-11-19)
+    // Nibble's 244 dots: the steps at 41%, 71%, 82% and 92% eaten (footage 2026-11-19)
     const eaten = [0, 100, 101, 173, 174, 200, 201, 224, 225, 244];
     expect(eaten.map((n) => sirenStage(n, 244))).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
@@ -38,11 +38,11 @@ describe("Siren (S1)", () => {
 
     agent.scenario({
       frightened: true,
-      player: { col: 6, row: 8, dir: "LEFT" },
-      enemies: { BLINKY: { col: 6, row: 8 } },
+      nibble: { col: 6, row: 8, dir: "LEFT" },
+      enemies: { VEX: { col: 6, row: 8 } },
     });
     expect(e.getSirenState()).toEqual({ kind: "FRIGHTENED" });
-    e.update(); // Blinky eaten: the pause starts, with the eat sound alone
+    e.update(); // Vex eaten: the pause starts, with the eat sound alone
     expect(e.phase).toBe("ENEMY_EATEN_PAUSE");
     expect(e.getSirenState()).toEqual({ kind: "OFF" });
     agent.runUntil((v) => v.phase === "PLAYING", 120);
@@ -69,7 +69,7 @@ describe("Start tune (S2)", () => {
 
     const agent = new AgentDriver(e);
     agent.scenario({ phase: "PLAYING" });
-    faceBlinky(agent);
+    faceVex(agent);
     const { events } = agent.runUntil((v) => v.phase === "READY", 600);
     expect(events.map((ev) => ev.type)).not.toContain("INTRO");
   });

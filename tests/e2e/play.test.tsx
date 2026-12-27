@@ -5,15 +5,15 @@ import type { Scenario } from "../../src/agent/AgentDriver";
 import { framesOver, freshBrowser, mountApp, playingApp, unmountApp, wait } from "./app";
 
 /**
- * The player waits against the wall above his start; Blinky, chasing, comes along the row and catches
+ * Nibble waits against the wall above his start; Vex, chasing, comes along the row and catches
  * him in about 40 frames. (Two actors heading at each other can swap tiles in one frame and pass
  * through each other, as in the arcade, so the collision needs one of them standing still.)
  */
-const blinkyCatchesPlayer: Scenario = {
+const vexCatchesNibble: Scenario = {
   phase: "PLAYING",
   waveIndex: 1,
-  player: { col: 14, row: 26, dir: "UP" },
-  enemies: { BLINKY: { col: 9, row: 26, dir: "RIGHT" } },
+  nibble: { col: 14, row: 26, dir: "UP" },
+  enemies: { VEX: { col: 9, row: 26, dir: "RIGHT" } },
 };
 
 beforeEach(freshBrowser);
@@ -37,16 +37,16 @@ describe("e2e: the game loads and plays", () => {
     expect(agent.view().pausedBy).toEqual([]);
   });
 
-  it("arrow keys and WASD steer the player", async () => {
+  it("arrow keys and WASD steer Nibble", async () => {
     const agent = await playingApp();
-    expect(agent.view().player.dir).toBe("LEFT"); // it starts moving left
+    expect(agent.view().nibble.dir).toBe("LEFT"); // it starts moving left
     await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => agent.view().player.dir).toBe("RIGHT");
+    await expect.poll(() => agent.view().nibble.dir).toBe("RIGHT");
     await userEvent.keyboard("a");
-    await expect.poll(() => agent.view().player.dir).toBe("LEFT");
-    const x = agent.view().player.x;
+    await expect.poll(() => agent.view().nibble.dir).toBe("LEFT");
+    const x = agent.view().nibble.x;
     await wait(300);
-    expect(agent.view().player.x).toBeLessThan(x); // and it really moves
+    expect(agent.view().nibble.x).toBeLessThan(x); // and it really moves
   });
 
   it("Space pauses and resumes; Escape does too with nothing open", async () => {
@@ -92,13 +92,13 @@ describe("e2e: the game loads and plays", () => {
     await expect.poll(() => agent.view().pausedBy).toEqual([]);
   });
 
-  it("an open panel closes when the player dies", async () => {
+  it("an open panel closes when Nibble dies", async () => {
     const agent = await playingApp();
     await userEvent.keyboard("l");
     await expect.poll(() => agent.view().pausedBy).toContain("panel");
     // Step the held game into the collision
     agent.pause();
-    agent.scenario(blinkyCatchesPlayer);
+    agent.scenario(vexCatchesNibble);
     const result = agent.step(60);
     expect(result.view.phase.startsWith("DEATH")).toBe(true);
     await expect.poll(() => agent.view().pausedBy).not.toContain("panel");
@@ -107,7 +107,7 @@ describe("e2e: the game loads and plays", () => {
   it("R after a game over goes back to just before the fatal collision", async () => {
     const agent = await playingApp();
     agent.engine.lives = 1;
-    agent.scenario(blinkyCatchesPlayer);
+    agent.scenario(vexCatchesNibble);
     // Death, then GAME OVER, then the Restart panel (all in real time)
     await expect.poll(() => agent.view().phase, { timeout: 8000, interval: 100 }).toBe("GAME_OVER");
     await expect
@@ -118,8 +118,8 @@ describe("e2e: the game loads and plays", () => {
     expect(v.phase).toBe("PLAYING");
     expect(v.lives).toBe(1);
     expect(v.pausedBy).toContain("user"); // held there until Space
-    // Blinky is still a few tiles away: about 2 s before he caught the player
-    expect(Math.abs(v.enemies.BLINKY.col - v.player.col)).toBeGreaterThan(1);
+    // Vex is still a few tiles away: about 2 s before he caught Nibble
+    expect(Math.abs(v.enemies.VEX.col - v.nibble.col)).toBeGreaterThan(1);
   });
 
   it("the siren follows the game", async () => {
