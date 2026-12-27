@@ -10,7 +10,6 @@ import type GameEngine from "./GameEngine";
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  arcadeFont,
   RENDER_SCALE,
   RENDER_TILE_SIZE as TILE_SIZE,
 } from "./constants";
@@ -19,6 +18,8 @@ import { HUD_ANCHORS, type HudAnchorName, hudOf } from "./hudAnchors";
 import { type DrawPart, drawLayersOf, drawPasses } from "./drawLayers";
 import type { EnemyType } from "../types";
 import { renderArcadeHud } from "./arcadeHud";
+import type { TextSize } from "../assets/font";
+import { drawText } from "./render/text";
 import type { Cabinet } from "./cabinet/Cabinet";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
@@ -235,63 +236,42 @@ export default class GameRenderer {
 
   /** The board's messages; `only`: just the anchors on the layer being drawn. */
   private renderStateBanners(engine: GameEngine, only?: ReadonlySet<HudAnchorName>) {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.textBaseline = "middle";
-
     // Where the level puts them (its HudAnchor entities; the arcade's places by default:
     // "READY!" and "GAME OVER" under the house, "PLAYER ONE" where Vex starts)
     const hud = hudOf(engine.maze);
-    const say = (text: string, name: HudAnchorName) => {
+    const say = (text: string, name: HudAnchorName, color: string, size?: TextSize) => {
       if (only && !only.has(name)) return;
       const at = hud[name];
-      ctx.textAlign = at.align;
-      ctx.fillText(text, px(at.x), px(at.y));
+      drawText(this.ctx, text, px(at.x), px(at.y), color, { align: at.align, size });
     };
 
     // The attract loop's demo: READY! as a game starts, then "DEMO PLAY" in its place to the end
     // (the original shows "GAME OVER" there all along; this one says what it is)
     if (this.cabinet?.inDemo) {
-      ctx.font = arcadeFont(16);
       const ready = engine.playState === "READY";
-      ctx.fillStyle = ready ? "#ffff00" : "#ff0000";
-      say(ready ? "READY!" : "DEMO PLAY", "message");
-      ctx.restore();
+      if (ready) say("READY!", "message", "#ffff00");
+      else say("DEMO PLAY", "message", "#ff0000");
       return;
     }
 
     // Watching a replay (T12): a marker between the lives and the fruit in the bottom rows
     if (engine.watchingReplay) {
-      ctx.font = arcadeFont(12);
-      ctx.fillStyle = "#ff3b3b";
-      say("● REPLAY", "replay");
+      say("● REPLAY", "replay", "#ff3b3b", "small");
     }
 
     if (engine.playState === "READY") {
-      ctx.font = arcadeFont(16);
       // A new game (or turn) first shows "PLAYER ONE" (or TWO), before the actors appear
       if (engine.phase === "PLAYER_ONE") {
-        ctx.fillStyle = "#00ffff";
-        say(this.cabinet?.playerLabel ?? "PLAYER ONE", "playerLabel");
+        say(this.cabinet?.playerLabel ?? "PLAYER ONE", "playerLabel", "#00ffff");
       }
-      ctx.fillStyle = "#ffff00";
-      say("READY!", "message");
+      say("READY!", "message", "#ffff00");
     } else if (engine.playState === "GAME_OVER") {
-      ctx.font = arcadeFont(16);
       // Two players: whose game is over
-      if (this.cabinet?.players === 2) {
-        ctx.fillStyle = "#00ffff";
-        say(this.cabinet.playerLabel, "playerLabel");
-      }
-      ctx.fillStyle = "#ff0000";
-      say("GAME OVER", "message");
+      if (this.cabinet?.players === 2) say(this.cabinet.playerLabel, "playerLabel", "#00ffff");
+      say("GAME OVER", "message", "#ff0000");
     } else if (engine.playState === "LEVEL_CLEAR") {
-      ctx.font = arcadeFont(16);
-      ctx.fillStyle = "#00ff88";
-      say("LEVEL CLEARED!", "message");
+      say("LEVEL CLEARED!", "message", "#00ff88");
     }
-
-    ctx.restore();
   }
 
   private renderCRTFilter() {

@@ -8,7 +8,6 @@ import type { EnemyType } from "../../types";
 import {
   FRUIT_CYCLE_FRAMES,
   type FruitName,
-  arcadeFont,
   RENDER_SCALE,
   RENDER_TILE_SIZE as TILE_SIZE,
 } from "../constants";
@@ -16,6 +15,7 @@ import { frightenedFlashWhite } from "../enemyLooks";
 import { frightenedEnding } from "../accessibility";
 import { CLIP } from "../../assets/skin";
 import { type Mouth, drawClip, paletteVariant } from "./skinDraw";
+import { drawText } from "./text";
 
 /** Sim pixels to canvas pixels. All tile drawing below already uses canvas-sized tiles. */
 const px = (simPx: number) => simPx * RENDER_SCALE;
@@ -112,13 +112,7 @@ export function drawPoints(
   y: number
 ): void {
   if (drawClip(ctx, CLIP.score(points), {}, x, y)) return;
-  ctx.save();
-  ctx.font = arcadeFont(12);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#00ffff";
-  ctx.fillText(`${points}`, x, y);
-  ctx.restore();
+  drawText(ctx, `${points}`, x, y, "#00ffff", { align: "center", size: "small" });
 }
 
 /**

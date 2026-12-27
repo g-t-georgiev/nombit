@@ -1,13 +1,7 @@
 import { GAME_TITLE_CAPS } from "../../brand";
 import type GameEngine from "../GameEngine";
 import type { Direction, EnemyType } from "../../types";
-import {
-  ARCADE_REFRESH_HZ,
-  CANVAS_WIDTH,
-  RENDER_SCALE,
-  RENDER_TILE_SIZE as T,
-  arcadeFont,
-} from "../constants";
+import { ARCADE_REFRESH_HZ, CANVAS_WIDTH, RENDER_SCALE, RENDER_TILE_SIZE as T } from "../constants";
 import { enemyBodyColor } from "../accessibility";
 import { drawPoints } from "../render/actors";
 import {
@@ -17,6 +11,7 @@ import {
   drawNibbleAt,
   mouthAfter,
 } from "../render/sprites";
+import { drawText } from "../render/text";
 import { AttractScreen } from "./AttractScreen";
 
 /** The keys that start a game, as the attract screens tell the player. */
@@ -205,14 +200,10 @@ export class IntroScreen extends AttractScreen {
     const reached = (seconds: number) => frame >= at(seconds);
     const energizerFrame = engine.settings.reducedFlash ? 0 : frame;
     const text = (s: string, col: number, row: number, color: string) => {
-      ctx.fillStyle = color;
-      ctx.fillText(s, col * T, (row + 0.5) * T);
+      drawText(ctx, s, col * T, (row + 0.5) * T, color);
     };
 
     ctx.save();
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.font = arcadeFont(16);
 
     // The roll-call
     text("CHARACTER / NICKNAME", 7, ROWS.header, "#ffffff");
@@ -234,15 +225,14 @@ export class IntroScreen extends AttractScreen {
       text("50 PTS", 12, ROWS.energizerPoints, "#ffffff");
     }
 
-    ctx.textAlign = "center";
     if (reached(INTRO_CLOCK.bottomLine)) {
-      ctx.fillStyle = "#ffb8ff";
-      ctx.fillText(GAME_TITLE_CAPS, CANVAS_WIDTH / 2, (BOTTOM_ROW + 0.5) * T);
+      const y = (BOTTOM_ROW + 0.5) * T;
+      drawText(ctx, GAME_TITLE_CAPS, CANVAS_WIDTH / 2, y, "#ffb8ff", { align: "center" });
     }
     // The hint blinks: about half a second on, half off
     if (hint && Math.floor(frame / 30) % 2 === 0) {
-      ctx.fillStyle = "#ffb852";
-      ctx.fillText(hint, CANVAS_WIDTH / 2, (HINT_ROW + 0.5) * T);
+      const y = (HINT_ROW + 0.5) * T;
+      drawText(ctx, hint, CANVAS_WIDTH / 2, y, "#ffb852", { align: "center" });
     }
 
     // The chase

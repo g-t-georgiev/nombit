@@ -6,6 +6,7 @@ import {
   FRUIT_DRAWING_FRAMES,
   type FruitName,
 } from "../game/constants";
+import { FONT_CLIPS } from "./font";
 import { SkinRegistry } from "./SkinRegistry";
 
 /**
@@ -115,6 +116,7 @@ export const REQUIRED_CLIPS: readonly string[] = [
   CLIP.dot,
   CLIP.energizer,
   CLIP.life,
+  ...FONT_CLIPS,
 ];
 
 declare global {

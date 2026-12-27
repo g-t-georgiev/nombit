@@ -1,7 +1,8 @@
 import type GameEngine from "./GameEngine";
-import { type FruitName, RENDER_TILE_SIZE as T, arcadeFont } from "./constants";
+import { type FruitName, RENDER_TILE_SIZE as T } from "./constants";
 import { CLIP } from "../assets/skin";
 import { drawClip } from "./render/skinDraw";
+import { drawText as drawLetters } from "./render/text";
 import { levelRow } from "./levelTable";
 import { type HudAnchor, type HudAnchorName, hudOf, rowStart } from "./hudAnchors";
 
@@ -29,19 +30,19 @@ const S = T / TILE_PX; // level pixels to canvas pixels
 
 const TEXT = "#ffffff";
 const PAUSED_COLOR = "#00ffff";
-/** The arcade font at one tile (16 px): the arcade's one character per tile. */
-const FONT = arcadeFont(T);
 
 /** An anchor's place, or null when it isn't drawn in this pass (another layer's). */
 type Hud = (name: HudAnchorName) => HudAnchor | null;
 
 /** Draws `text` one character per tile, lined up on `at` as its align says (null: not now). */
-function drawText(ctx: CanvasRenderingContext2D, text: string, at: HudAnchor | null): void {
+function drawText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  at: HudAnchor | null,
+  color: string = TEXT
+): void {
   if (!at) return;
-  const left = rowStart(at, text.length, TILE_PX);
-  for (let i = 0; i < text.length; i++) {
-    ctx.fillText(text[i], (left + i * TILE_PX + TILE_PX / 2) * S, at.y * S);
-  }
+  drawLetters(ctx, text, rowStart(at, text.length, TILE_PX) * S, at.y * S, color);
 }
 
 /** A score as the arcade shows it: at least "00". */
@@ -94,18 +95,12 @@ export function renderArcadeHud(
     only?: ReadonlySet<HudAnchorName>;
   } = {}
 ): void {
-  ctx.save();
-  ctx.font = FONT;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = TEXT;
   const anchors = hudOf(engine.maze);
   /** Where an anchor's text or icons go, or null when it isn't drawn in this pass. */
   const hud: Hud = (name) => (only && !only.has(name) ? null : anchors[name]);
   if (scoreRows) renderScoreRows(ctx, engine, hud, demo, twoUp, players);
   if (credits === undefined) renderBottomRows(ctx, engine, hud);
   else drawText(ctx, credits, hud("credits"));
-  ctx.restore();
 }
 
 function renderScoreRows(
@@ -133,9 +128,7 @@ function renderScoreRows(
   }
   // PAUSED (not an arcade text): where 2UP is in a two-player game, it moves to its own place
   if (engine.playState === "PAUSED") {
-    ctx.fillStyle = PAUSED_COLOR;
-    drawText(ctx, "PAUSED", hud(players ? "pausedTwoPlayers" : "paused"));
-    ctx.fillStyle = TEXT;
+    drawText(ctx, "PAUSED", hud(players ? "pausedTwoPlayers" : "paused"), PAUSED_COLOR);
   }
   drawText(ctx, "HIGH SCORE", hud("highScoreLabel"));
   drawText(ctx, formatScore(demo ? 0 : (players?.scores[0] ?? engine.score)), hud("oneUpScore"));
