@@ -26,7 +26,8 @@ vp run golden:update          # re-record them after an intended change
 files, runs the golden check and the regression suite; the `commit-msg` hook checks the message
 starts with its type (`feat`, `fix`, `docs(manual)`, ...: Conventional Commits). **On every push**
 CI (`.github/workflows/ci.yml`) runs the Vite+ pins check, `vp check`, all tests, the golden check
-and the build.
+and the build. A newer push to a branch replaces its older run, but on `dev` and `main` every commit
+keeps its own.
 
 ## The suites
 
@@ -327,6 +328,8 @@ Every branch is built and published on GitHub Pages, each at its own address, on
 - Every build shows its branch in the footer ("build: dev").
 - Every run builds every branch and publishes the whole site, so nothing is stored between runs.
   Deleting a branch starts a run too, and its build is gone from the site.
+- Runs go one at a time, and the others wait their turn (`queue: max`, up to 100): none is
+  cancelled when several pushes come close together.
 - A branch that doesn't build is listed as "build failed"; the others are published as usual.
 - The old address of the list, `/nombit/branches/`, sends the browser on to the front page.
 - GitHub names a deployment after a commit, and a second one of the same commit can report success

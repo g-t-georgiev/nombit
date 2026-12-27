@@ -17,10 +17,12 @@ on:
 permissions:
   contents: read
 
-# One site update at a time. A newer run may replace one that waits: it builds every branch anyway
+# One site update at a time; the others wait their turn. Without `queue: max` only the newest waits,
+# and GitHub cancels the one it replaces
 concurrency:
   group: pages
   cancel-in-progress: false
+  queue: max
 
 jobs:
   build:
