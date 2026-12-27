@@ -1,9 +1,9 @@
 /// <reference types="node" />
-// Writes the built-in classic maze as a level in Game Studio 2D's contract, as Levels writes one:
+// Writes the built-in classic maze as a level in Game Studio 2D's contract (`.level.json`):
 //   vp run level:export [-- <out dir>]          (default: exports/levels/)
 //
-// A real level to test the Studio's Levels tool against, or to start a new maze from: put an
-// edited copy in assets/levels/ and choose it in Options. Checked with the Studio's validator,
+// A reference for the contract; new mazes are drawn in LDtk. The game still reads these files: put
+// one in assets/levels/ and choose it in Options. Checked with the Studio's validator,
 // and read back into exactly the built-in maze, before it is written.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -263,8 +263,8 @@ export default class GameEngine {
   }
 
   /**
-   * The maze new games, restarts and next levels play (a level from the Studio's Levels tool, read by
-   * game/levels.ts), or null for the built-in classic maze. Not part of the saved state, like the
+   * The maze new games, restarts and next levels play (a level from an LDtk file or an older
+   * `.level.json`, read by game/levels.ts), or null for the built-in classic maze. Not part of the saved state, like the
    * maze's walls: replays made on another maze carry it (see replay.ts).
    */
   public mazeTemplate: MazeData | null = null;
