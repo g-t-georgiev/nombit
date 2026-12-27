@@ -12,6 +12,7 @@ import { CLIP, skin } from "../../src/assets/skin";
 import { ARCADE_HUD, HUD_ANCHORS, HUD_ENTITIES } from "../../src/game/hudAnchors";
 import { levelFromMaze, mazeFromLevel } from "../../src/game/levels";
 import { getMazeData } from "../../src/game/mazes";
+import { lettersDrawn } from "../letters";
 
 /** A skin where each icon is its own 1-pixel sprite, so a draw names what it drew. */
 const ICONS = [CLIP.life, ...(Object.keys(FRUIT_CATALOG) as FruitName[]).map(CLIP.fruit)];
@@ -65,17 +66,15 @@ function recordingContext() {
     fill() {
       fills++;
     },
-    fillText(text: string, x: number, y: number) {
-      texts.push({ text, col: Math.floor(x / T), row: Math.floor(y / T) });
-    },
-    font: "",
-    textAlign: "",
-    textBaseline: "",
-    fillStyle: "",
   };
   return {
-    ctx: ctx as unknown as CanvasRenderingContext2D,
-    texts,
+    /** Draws the HUD, taking down its letters. */
+    render(engine: GameEngine, options?: Parameters<typeof renderArcadeHud>[2]) {
+      const context = ctx as unknown as CanvasRenderingContext2D;
+      for (const l of lettersDrawn(() => renderArcadeHud(context, engine, options))) {
+        texts.push({ text: l.char, col: Math.floor(l.x / T), row: Math.floor(l.y / T) });
+      }
+    },
     sprites,
     fills: () => fills,
     /** Spare-life icons drawn. */
@@ -96,8 +95,8 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const engine = new GameEngine(10000);
     engine.score = 1230;
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine);
-    expect(r.row(0)).toBe("...1UP...HIGH SCORE.........");
+    r.render(engine);
+    expect(r.row(0)).toBe("...1UP...HIGH.SCORE.........");
     expect(r.row(1)).toBe("...1230.....10000...........");
   });
 
@@ -106,7 +105,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     expect(formatScore(70)).toBe("70");
     const engine = new GameEngine(0);
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine);
+    r.render(engine);
     expect(r.row(1)).toBe(".....00........00..........."); // both end at their column (6, 16)
   });
 
@@ -116,7 +115,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
       [0, HUD_LAYOUT.oneUpBlinkFrames].map((tick) => {
         engine.tick = tick;
         const r = recordingContext();
-        renderArcadeHud(r.ctx, engine);
+        r.render(engine);
         return r.row(0).startsWith("...1UP");
       });
     for (const phase of ["PLAYER_ONE", "READY", "PLAYING", "DEATH_ANIM", "MAZE_FLASH"] as const) {
@@ -136,7 +135,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const engine = new GameEngine(0);
     const icons = () => {
       const r = recordingContext();
-      renderArcadeHud(r.ctx, engine);
+      r.render(engine);
       return r.lives();
     };
     // A new game: all 3 lives during PLAYER ONE, then 2 once Nibble appears
@@ -157,7 +156,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const engine = new GameEngine(0);
     engine.level = 3;
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine);
+    r.render(engine);
     const fruit = r.fruit().filter((t) => t.row === 35 || t.row === 34);
     const cols = fruit.map((t) => t.col);
     expect(Math.max(...cols)).toBe(25); // centered on the 2-tile icon left of the anchor (x 208)
@@ -173,7 +172,7 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
     const engine = new GameEngine(0);
     engine.level = 2;
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine, { scoreRows: false });
+    r.render(engine, { scoreRows: false });
     expect(r.row(0)).toBe(".".repeat(28));
     expect(r.row(1)).toBe(".".repeat(28));
     expect(r.fruit().filter((t) => t.row >= 34)).toHaveLength(fruitShown(2).length);
@@ -182,11 +181,11 @@ describe("Arcade HUD in the maze's blank rows (T13)", () => {
   it("with a credits text (the attract loop): that text at the bottom, no lives or fruit", () => {
     const engine = new GameEngine(0);
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine, { credits: "FREE PLAY" });
-    expect(r.row(35)).toBe("..FREE PLAY.................");
+    r.render(engine, { credits: "FREE PLAY" });
+    expect(r.row(35)).toBe("..FREE.PLAY.................");
     expect(r.lives()).toBe(0); // no life icons
     expect(r.fruit()).toHaveLength(0);
-    expect(r.row(0)).toBe("...1UP...HIGH SCORE.........");
+    expect(r.row(0)).toBe("...1UP...HIGH.SCORE.........");
   });
 });
 
@@ -205,8 +204,8 @@ describe("The level lays out the HUD (its anchor entities)", () => {
     engine.maze = maze!;
     engine.score = 1230;
     const r = recordingContext();
-    renderArcadeHud(r.ctx, engine);
-    expect(r.row(0)).toBe("...1UP......HIGH SCORE......");
+    r.render(engine);
+    expect(r.row(0)).toBe("...1UP......HIGH.SCORE......");
     expect(r.row(1)).toBe("...............00..........."); // the high score stays
     expect(r.row(35)).toBe("...1230....................."); // player one's score, moved
   });

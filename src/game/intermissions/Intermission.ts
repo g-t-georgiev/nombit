@@ -1,5 +1,6 @@
 import type GameEngine from "../GameEngine";
-import { CANVAS_WIDTH, RENDER_TILE_SIZE as T, SIM_FPS, arcadeFont } from "../constants";
+import { CANVAS_WIDTH, RENDER_TILE_SIZE as T, SIM_FPS } from "../constants";
+import { drawText } from "../render/text";
 
 /**
  * An intermission: a short scene between two levels, played in the INTERMISSION round phase
@@ -40,15 +41,9 @@ export abstract class Intermission {
    * this by the renderer (see `showsScoreRows`).
    */
   public render(ctx: CanvasRenderingContext2D, _engine: GameEngine, frame: number): void {
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = arcadeFont(16);
-    ctx.fillStyle = "#00ffff";
-    ctx.fillText(this.title, CANVAS_WIDTH / 2, 16 * T);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = arcadeFont(32);
-    ctx.fillText(String(this.secondsLeft(frame)), CANVAS_WIDTH / 2, 20 * T);
-    ctx.restore();
+    const x = CANVAS_WIDTH / 2;
+    drawText(ctx, this.title, x, 16 * T, "#00ffff", { align: "center" });
+    const left = String(this.secondsLeft(frame));
+    drawText(ctx, left, x, 20 * T, "#ffffff", { align: "center", scale: 2 });
   }
 }

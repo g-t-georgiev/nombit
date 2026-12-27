@@ -1,12 +1,5 @@
 @import "tailwindcss";
 
-/* The game's pixel font for canvas texts (Press Start 2P, SIL Open Font License: public/fonts/PressStart2P-OFL.txt) */
-@font-face {
-  font-family: "Press Start 2P";
-  src: url("/fonts/PressStart2P-Regular.ttf") format("truetype");
-  font-display: block;
-}
-
 /* A panel's control in focus after a gamepad or the arrow keys moved there (src/input/menuFocus.ts) */
 [data-pad-focus]:focus {
   outline: 2px solid #22d3ee;

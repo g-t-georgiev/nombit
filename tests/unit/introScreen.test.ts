@@ -1,7 +1,7 @@
 import { GAME_TITLE_CAPS } from "../../src/brand";
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
-import { ARCADE_REFRESH_HZ, RENDER_TILE_SIZE as T } from "../../src/game/constants";
+import { ARCADE_REFRESH_HZ } from "../../src/game/constants";
 import {
   INTRO_CLOCK,
   IntroScreen,
@@ -9,34 +9,22 @@ import {
   START_HINT,
 } from "../../src/game/cabinet/IntroScreen";
 import { COIN_HINT, Cabinet, TWO_PLAYER_HINT } from "../../src/game/cabinet/Cabinet";
+import { lettersDrawn, textsOf } from "../letters";
 
 const at = (s: number) => Math.round(s * ARCADE_REFRESH_HZ);
 
-/** A canvas context that records the text drawn (by tile) and ignores the rest. */
-function recordingContext() {
-  const texts: Array<{ text: string; col: number; row: number }> = [];
-  const fillText = (text: string, x: number, y: number) => {
-    texts.push({ text, col: Math.floor(x / T), row: Math.floor(y / T) });
-  };
-  const noop = () => {};
-  // Every other method does nothing; every property set is kept
-  const ctx = new Proxy<Record<string | symbol, unknown>>(
-    {},
-    {
-      get: (target, key) => (key === "fillText" ? fillText : key in target ? target[key] : noop),
-    }
-  );
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
-}
+/** A canvas context that ignores everything drawn on it (its properties are kept). */
+const ctx = new Proxy<Record<string | symbol, unknown>>(
+  {},
+  { get: (target, key) => (key in target ? target[key] : () => {}) }
+) as unknown as CanvasRenderingContext2D;
 
 describe("The intro (roll-call and chase, on the measured clock)", () => {
   const intro = new IntroScreen();
   const engine = new GameEngine(0);
 
   function textsAt(frame: number, hint: string | null = null): string[] {
-    const { ctx, texts } = recordingContext();
-    intro.render(ctx, engine, frame, hint);
-    return texts.map((t) => t.text);
+    return textsOf(lettersDrawn(() => intro.render(ctx, engine, frame, hint)));
   }
 
   it("lasts 20.0 s", () => {

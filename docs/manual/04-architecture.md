@@ -366,6 +366,12 @@ drawn from its tiles.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
+- **The texts are drawings too:** `art/font/` has a white drawing for each character, a tag each:
+  `font.aseprite` (8 × 8, a tile per character: `font.A`, `font.7`, `font.slash`) and
+  `font-small.aseprite` (5 × 7, for the points and the replay marker: `font.small.A`). The list is
+  in [font.ts](../../src/assets/font.ts), and `drawText`
+  ([render/text.ts](../../src/game/render/text.ts)) puts them on whole level pixels in any color.
+  The Learn and debug overlays keep the browser's own font: they are notes over the game.
 - **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
   [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the

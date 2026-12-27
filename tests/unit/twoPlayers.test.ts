@@ -8,6 +8,7 @@ import {
 } from "../../src/game/cabinet/Cabinet";
 import { START_HINT } from "../../src/game/cabinet/IntroScreen";
 import { StartScreen } from "../../src/game/cabinet/StartScreen";
+import { lettersDrawn, textsOf } from "../letters";
 
 /** A frame as the runner runs it: the cabinet first, then the engine. */
 function frame(cabinet: Cabinet, engine: GameEngine, held = false): void {
@@ -164,23 +165,10 @@ describe("Two players in coin mode", () => {
   it("the start screen says 1 PLAYER ONLY with one credit, 1 OR 2 PLAYERS with two", () => {
     let credits = 1;
     const screen = new StartScreen(() => credits);
-    const texts: string[] = [];
-    const ctx = new Proxy<Record<string | symbol, unknown>>(
-      {},
-      {
-        get: (target, key) =>
-          key === "fillText"
-            ? (t: string) => texts.push(t)
-            : key in target
-              ? target[key]
-              : () => {},
-      }
-    ) as unknown as CanvasRenderingContext2D;
-    screen.render(ctx, new GameEngine(0), 0, null);
-    expect(texts).toContain("1 PLAYER ONLY");
+    const ctx = {} as CanvasRenderingContext2D; // only letters are drawn, and they stop at the skin
+    const texts = () => textsOf(lettersDrawn(() => screen.render(ctx, new GameEngine(0), 0, null)));
+    expect(texts()).toContain("1 PLAYER ONLY");
     credits = 2;
-    texts.length = 0;
-    screen.render(ctx, new GameEngine(0), 0, null);
-    expect(texts).toContain("1 OR 2 PLAYERS");
+    expect(texts()).toContain("1 OR 2 PLAYERS");
   });
 });

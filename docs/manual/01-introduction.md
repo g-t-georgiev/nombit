@@ -60,6 +60,5 @@ See [Testing](./06-testing.md) for the rest of the commands.
 
 The mechanics studied here are those of Namco's 1980 arcade game Pac-Man (a trademark of Bandai
 Namco), as published in _The Pac-Man Dossier_ by Jamey Pittman and other analyses. This is a
-fan-made study of the game's published mechanics with its own name and look; it contains no code or data from the original ROMs. The canvas font is
-**Press Start 2P** by CodeMan38 (SIL Open Font License), in `public/fonts/`. The project itself is
+fan-made study of the game's published mechanics with its own name and look; it contains no code or data from the original ROMs. The project is
 under the MIT License: free to reuse, with credit to Georgi Toni Georgiev (see the README).

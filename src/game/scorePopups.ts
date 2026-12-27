@@ -1,6 +1,6 @@
 import type GameEngine from "./GameEngine";
 import type { SimEvent } from "./simEvents";
-import { arcadeFont } from "./constants";
+import { drawText } from "./render/text";
 
 /**
  * The floating points shown when the fruit is eaten (plan P2: they used to live in the game state,
@@ -58,15 +58,11 @@ export class ScorePopups {
   }
 
   public render(ctx: CanvasRenderingContext2D, px: (v: number) => number): void {
-    if (this.popups.length === 0) return;
-    ctx.save();
-    ctx.font = arcadeFont(12);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
     for (const popup of this.popups) {
-      ctx.fillStyle = popup.color;
-      ctx.fillText(popup.text, px(popup.x), px(popup.y));
+      drawText(ctx, popup.text, px(popup.x), px(popup.y), popup.color, {
+        align: "center",
+        size: "small",
+      });
     }
-    ctx.restore();
   }
 }

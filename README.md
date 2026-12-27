@@ -99,7 +99,7 @@ tests/          unit, integration, fidelity, regression, golden replay and e2e (
 scripts/        golden replays (update, check, trace), the attract demo, the Vite+ pins,
                 the commit message check, the branch builds' site
 docs/
-public/         the canvas font and the icon
+public/         the icon
 .github/        CI, the branch builds (GitHub Pages), keeping dev in step with main, Dependabot
 ```
 
@@ -112,9 +112,6 @@ Every file is described in [Files and scripts](docs/manual/10-files-and-scripts.
   and look; it contains no code or data from the original ROMs.
 - The main source is _The Pac-Man Dossier_ by Jamey Pittman; frightened-enemy randomness after
   _Retro Game Mechanics Explained_.
-- **[Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P)** font (canvas texts) by
-  CodeMan38, © 2012 The Press Start 2P Project Authors, under the
-  [SIL Open Font License](public/fonts/PressStart2P-OFL.txt).
 
 ## License
 
@@ -125,6 +122,6 @@ this in your own credits does it:
 
 > Based on [Nombit](https://github.com/g-t-georgiev/nombit) by Georgi Toni Georgiev, MIT License.
 
-The license covers this project's own work. It doesn't cover the font, which has its own license
-(above), or the start tune, whose notes follow the 1980 original's, and it gives no rights to
-Bandai Namco's names and trademarks.
+The license covers this project's own work, the game's letters too. It doesn't cover the start
+tune, whose notes follow the 1980 original's, and it gives no rights to Bandai Namco's names and
+trademarks.

@@ -18,6 +18,7 @@ import doubleEat from "../fixtures/double-eat.json";
 import { renderEnemies } from "../../src/game/render/actors";
 import { CLIP, skin } from "../../src/assets/skin";
 import type { Direction } from "../../src/types";
+import { lettersDrawn } from "../letters";
 
 /**
  * Regression suite (plan T6), part 2: one test per bug fixed so far, named after what went
@@ -472,14 +473,12 @@ describe("The eaten enemy's score in the attract demo (2026-11-29)", () => {
           scale() {},
           rotate() {},
           drawImage: () => drawn.push("enemy"),
-          fillText: (text: string) => drawn.push(text),
-          font: "",
-          textAlign: "",
-          textBaseline: "",
-          fillStyle: "",
         } as unknown as CanvasRenderingContext2D;
-        renderEnemies(ctx, engine);
-        expect(drawn.at(-1)).toBe("800");
+        lettersDrawn(
+          () => renderEnemies(ctx, engine),
+          (char) => drawn.push(char)
+        );
+        expect(drawn.slice(-3)).toEqual(["8", "0", "0"]);
         expect(drawn).toContain("enemy");
       }
     }
