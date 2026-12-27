@@ -32,24 +32,24 @@ function referenceLabel(font: string, scale: number): number {
 }
 
 /**
- * Whether the game's "HIGH SCORE" is drawn in Emulogic: its lit pixels are closer to the label
- * drawn in Emulogic than to the label in the fallback font, at the canvas's own scale (it has as
+ * Whether the game's "HIGH SCORE" is drawn in the arcade font: its lit pixels are closer to the label
+ * drawn in that font than to the label in the fallback font, at the canvas's own scale (it has as
  * many pixels as it shows, so it grows with the window).
  */
-function labelInEmulogic(): boolean {
+function labelInArcadeFont(): boolean {
   const canvas = document.querySelector("canvas")!;
   const scale = canvas.width / CANVAS_WIDTH;
   const game = litPixels(canvas.getContext("2d")!, scale);
-  const emulogic = referenceLabel(arcadeFont(16), scale);
+  const arcade = referenceLabel(arcadeFont(16), scale);
   const fallback = referenceLabel('16px "Courier New", monospace', scale);
-  return Math.abs(game - emulogic) < Math.abs(game - fallback) && game > 0;
+  return Math.abs(game - arcade) < Math.abs(game - fallback) && game > 0;
 }
 
 describe("e2e: the canvas pixel font", () => {
-  it("the game draws its texts in Emulogic", async () => {
+  it("the game draws its texts in Press Start 2P", async () => {
     await mountApp();
-    await expect.poll(() => fontLoaded("Emulogic")).toBe(true);
-    await expect.poll(labelInEmulogic).toBe(true);
+    await expect.poll(() => fontLoaded("Press Start 2P")).toBe(true);
+    await expect.poll(labelInArcadeFont).toBe(true);
   });
 
   it("a font that failed to load is loaded again once its file is reachable", async () => {
@@ -57,7 +57,7 @@ describe("e2e: the canvas pixel font", () => {
     // browser never retried it, so every canvas text stayed in a thin fallback font
     expect(await ensureFont("GameTestFont", "fonts/missing.ttf", [])).toBe(false);
     expect(fontLoaded("GameTestFont")).toBe(false);
-    expect(await ensureFont("GameTestFont", "fonts/Emulogic.ttf", [])).toBe(true);
+    expect(await ensureFont("GameTestFont", "fonts/PressStart2P-Regular.ttf", [])).toBe(true);
     expect(fontLoaded("GameTestFont")).toBe(true);
   });
 });

@@ -1,5 +1,7 @@
 {
   "name": "nombit",
+  "license": "MIT",
+  "author": "Georgi Toni Georgiev",
   "private": true,
   "type": "module",
   "scripts": {

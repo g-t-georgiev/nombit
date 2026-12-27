@@ -1,5 +1,5 @@
 /**
- * The canvas pixel font (Emulogic, declared in `index.css`), made reliable.
+ * The canvas pixel font (Press Start 2P, declared in `index.css`), made reliable.
  *
  * Canvas text doesn't load fonts by itself, so the game asks for it. And a font request that
  * failed once (the page loaded while the dev server was restarting, a flaky connection) is never
@@ -8,8 +8,8 @@
  * whenever the tab comes back into view or the connection comes back. The canvas is redrawn
  * every frame, so its texts switch to the font as soon as it arrives.
  */
-const ARCADE_FAMILY = "Emulogic";
-const ARCADE_FILE = "fonts/Emulogic.ttf";
+const ARCADE_FAMILY = "Press Start 2P";
+const ARCADE_FILE = "fonts/PressStart2P-Regular.ttf";
 
 /** Whether a working face of `family` is in the document (one that loaded, not one that failed). */
 export function fontLoaded(family: string = ARCADE_FAMILY): boolean {
