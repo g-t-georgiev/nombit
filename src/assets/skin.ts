@@ -38,7 +38,16 @@ export const CLIP = {
   /** The white half of the end-of-fright warning (all of it with reduced flashing). Variant "colorblind". */
   enemyFrightenedFlash: "enemy.frightened.flash",
   /** Any enemy's eyes: over its body, and alone when an eaten one goes home. */
-  enemyEyes: (dir: Direction) => `enemy.eyes.${dirName(dir)}`,
+  enemyEyes: (look: Direction | "DOWN_RIGHT") =>
+    `enemy.eyes.${look === "DOWN_RIGHT" ? "downright" : dirName(look)}`,
+  /** The second intermission: Vex's torn body, and what its flame does on the thorn. */
+  vexTorn: "enemy.VEX.torn",
+  thorn: "scene.thorn",
+  snag: "scene.snag",
+  scrap: "scene.scrap",
+  /** The third: Vex's sewn body; and Vex, eyes and all, dragging its flame. */
+  vexPatched: "enemy.VEX.patched",
+  vexBare: "enemy.VEX.bare",
   /** The bonus fruit, in the maze and in the HUD's fruit row. */
   fruit: (name: FruitName) => `fruit.${name}`,
   /** What there is to eat in the maze (and in the attract screen's points table). */
@@ -67,7 +76,8 @@ export const CLIP = {
  * - `mouth`: Nibble's mouth follows its position in the tile (Nibble.mouthFrame: closed,
  *   half, wide), as on the original. A 3-drawing clip is closed, half, wide; any other number of
  *   drawings is spread over the 8 pixels of one chomp.
- * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames).
+ * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames),
+ *   or over the steps of a scene (the second intermission's stretching flame).
  * - `frames`: the next drawing every `every` game frames (the enemies' body: ENEMY_BODY_FRAMES;
  *   the energizers' blink: ENERGIZER_BLINK_FRAMES).
  * - `burst`: once every `cycle` game frames, the drawings after the first one, `every` frames
@@ -83,7 +93,7 @@ export type ClipTiming =
 
 /** The timing of a clip by its name (a variant has its clip's timing). */
 export function clipTiming(name: string): ClipTiming {
-  if (name.startsWith("nibble.death")) return { driver: "phase" };
+  if (name.startsWith("nibble.death") || name.startsWith(CLIP.snag)) return { driver: "phase" };
   if (name.startsWith("nibble.")) return { driver: "mouth" };
   if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
     return { driver: "frames", every: ENEMY_BODY_FRAMES };
@@ -119,6 +129,13 @@ export const REQUIRED_CLIPS: readonly string[] = [
   CLIP.enemyFrightened,
   CLIP.enemyFrightenedFlash,
   ...DIRECTIONS.map(CLIP.enemyEyes),
+  CLIP.enemyEyes("DOWN_RIGHT"),
+  CLIP.vexTorn,
+  CLIP.thorn,
+  CLIP.snag,
+  CLIP.scrap,
+  CLIP.vexPatched,
+  CLIP.vexBare,
   ...FRUIT.map(CLIP.fruit),
   ...Object.values(CLIP.wall),
   CLIP.gate,

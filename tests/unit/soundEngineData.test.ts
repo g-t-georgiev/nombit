@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
 import { onSoundSaved, reloadSounds } from "../../src/audio/gameSounds";
+import { IntermissionController } from "../../src/game/intermissions/IntermissionController";
+import { SECOND_INTERMISSION_SCRIPT } from "../../src/game/intermissions/SecondIntermission";
 import { FirstIntermission } from "../../src/game/intermissions/FirstIntermission";
 import {
   BUILTIN_WAVES,
@@ -521,11 +523,25 @@ describe("The intermission's tune", () => {
 
   const tune = GAME_SOUNDS.intermissions[1]!;
   const scene = new FirstIntermission();
-  const notes = tune.tracks.flatMap((t) =>
-    t.events.map((e) => ({ voice: t.id, from: e.delaySec!, to: e.delaySec! + e.sweep.at(-1)![0] }))
-  );
+  const notesOf = (sound: SoundSequenceAsset) =>
+    sound.tracks.flatMap((t) =>
+      t.events.map((e) => ({
+        voice: t.id,
+        from: e.delaySec!,
+        to: e.delaySec! + e.sweep.at(-1)![0],
+      }))
+    );
+  const notes = notesOf(tune);
 
-  it("is as long as the scene, on the arcade chip's three voices", () => {
+  it.each([
+    [1, 2],
+    [2, 5],
+    [3, 9],
+  ])("#%i is as long as its scene, on the arcade chip's three voices", (number, level) => {
+    const tune = GAME_SOUNDS.intermissions[number]!;
+    const scene = new IntermissionController().after(level)!;
+    const notes = notesOf(tune);
+    expect(scene.number).toBe(number);
     expect(tune.durationSec).toBeCloseTo(scene.frames / ARCADE_REFRESH_HZ, 2);
     expect(Math.max(...notes.map((n) => n.to))).toBeLessThan(tune.durationSec);
     expect(tune.tracks).toHaveLength(3);
@@ -548,6 +564,18 @@ describe("The intermission's tune", () => {
     // The bass's first long note of the second half
     const stomp = notes.find((n) => n.voice === "bass" && n.from > half && n.to - n.from > 0.25)!;
     expect(Math.abs(stomp.from - enters("GIANT_NIBBLE"))).toBeLessThan(0.2);
+  });
+
+  it("#2 and #3 are the same tune, with their own endings", () => {
+    const opening = (n: number) =>
+      GAME_SOUNDS.intermissions[n]!.tracks.map((t) => t.events.filter((e) => e.delaySec! < 5.2));
+    expect(opening(2)).toEqual(opening(1));
+    expect(opening(3)).toEqual(opening(1));
+    // The second one falls as the flame tears, and moves with Vex's looks
+    for (const { at } of SECOND_INTERMISSION_SCRIPT.looks) {
+      const near = notesOf(GAME_SOUNDS.intermissions[2]!).some((n) => Math.abs(n.from - at) < 0.05);
+      expect(near, `${at}`).toBe(true);
+    }
   });
 
   it("starts once, from the scene's place, and only again when they drift apart", () => {
