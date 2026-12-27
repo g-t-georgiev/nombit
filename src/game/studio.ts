@@ -1,13 +1,14 @@
 /**
  * The game's end of the link with Game Studio 2D, in dev builds (assets/studioLink.ts, and the
  * dev-server plugin gs2dStudioLink.ts): the Studio shows which maze is played, and its Play
- * button starts a level of an LDtk file here.
+ * button starts a level of an LDtk file here. A sound it writes is read again and played.
  *
  * The link is made once, when this module loads; the page puts its game behind it. So a page that
  * mounts again (React, hot updates) never listens twice, and Vite drops this module's listeners
  * when the module itself is replaced.
  */
 import { type LevelRef, connectStudio } from "../assets/studioLink";
+import { reloadSounds } from "../audio/gameSounds";
 import { GAME_TITLE } from "../brand";
 
 /** What the page does for the Studio. */
@@ -27,6 +28,8 @@ const link = connectStudio(import.meta.hot, {
     if (!game) throw new Error("The game isn't running on its page: see the page for why.");
     await game.playLevel(level);
   },
+  // Sounds only: the sprites and levels come with Vite's hot updates (assetFolders.ts)
+  reloadAssets: reloadSounds,
 });
 
 /** Puts the page's game behind the link; returns the way to take it off. */

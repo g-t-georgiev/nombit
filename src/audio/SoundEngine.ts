@@ -1,6 +1,6 @@
 import { GAME_START_FRAMES } from "../game/RoundSequencer";
 import { SIM_FPS } from "../game/constants";
-import { GAME_SOUNDS } from "./gameSounds";
+import { GAME_SOUNDS, onSoundSaved } from "./gameSounds";
 import {
   BUILTIN_WAVES,
   SoundAssetModel,
@@ -84,6 +84,9 @@ interface ScheduledToneNodes {
 
 /** How far an intermission's tune may be off its scene before it is put back in step. */
 const TUNE_DRIFT_SEC = 0.15;
+
+/** How long a saved loop is heard (dev builds). */
+const SAVED_LOOP_MS = 2000;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -342,23 +345,42 @@ export class SoundEngine {
     if (!this.ctx || !this.masterGain) return;
     if (mode === this.sirenType && (mode !== "NORMAL" || stage === this.sirenStageNow)) return;
 
-    const clampedStage = Math.max(0, Math.min(GAME_SOUNDS.sirenNormal.length - 1, stage));
-    const asset =
-      mode === "NORMAL"
-        ? GAME_SOUNDS.sirenNormal[clampedStage]
-        : mode === "FRIGHTENED"
-          ? GAME_SOUNDS.sirenFrightened
-          : GAME_SOUNDS.sirenEyes;
-
-    this.playAudioData(asset, { tag: "siren" });
+    this.playAudioData(this.sirenAsset(mode, stage), { tag: "siren" });
     this.sirenType = mode;
     this.sirenStageNow = mode === "NORMAL" ? stage : -1;
+  }
+
+  private sirenAsset(mode: Exclude<SirenKind, "NONE">, stage: number): SoundAsset {
+    if (mode === "FRIGHTENED") return GAME_SOUNDS.sirenFrightened;
+    if (mode === "EYES") return GAME_SOUNDS.sirenEyes;
+    return GAME_SOUNDS.sirenNormal[
+      Math.max(0, Math.min(GAME_SOUNDS.sirenNormal.length - 1, stage))
+    ];
   }
 
   public stopSiren() {
     this.stopAudioData("siren");
     this.sirenType = "NONE";
     this.sirenStageNow = -1;
+  }
+
+  /**
+   * Lets a sound be heard whose file was just saved (dev builds): once, a loop for two seconds.
+   * The siren or the intermission's tune playing now changes to its new sound instead.
+   */
+  public playSaved(sound: SoundAsset): void {
+    const { sirenType: siren, sirenStageNow: stage, tune } = this;
+    if (siren !== "NONE" && this.sirenAsset(siren, stage) === sound) {
+      this.stopSiren();
+      this.updateSiren(siren, stage);
+      return;
+    }
+    if (tune && GAME_SOUNDS.intermissions[tune.number] === sound) {
+      this.stopIntermissionTune(); // the scene's next frame starts it again, at its place
+      return;
+    }
+    const { stop } = this.playAudioData(sound, { tag: "saved" });
+    if (sound.kind === "loop") setTimeout(stop, SAVED_LOOP_MS);
   }
 
   /**
@@ -696,5 +718,6 @@ export class SoundEngine {
 }
 
 const soundEngine = new SoundEngine();
+if (import.meta.hot) onSoundSaved((sound) => soundEngine.playSaved(sound));
 
 export default soundEngine;

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
+import { onSoundSaved, reloadSounds } from "../../src/audio/gameSounds";
 import { FirstIntermission } from "../../src/game/intermissions/FirstIntermission";
 import {
   BUILTIN_WAVES,
@@ -608,5 +609,84 @@ describe("The intermission's tune", () => {
     engine.playAudioData(slide, { startAtSec: 0.25 });
     expect(mock.oscs[0].freqSet[0].value).toBeCloseTo(125);
     expect(mock.oscs[0].freqRamps[0]).toEqual({ value: 200, time: start + 0.75 });
+  });
+});
+
+describe("A sound saved while the game runs (dev builds)", () => {
+  const COIN = "src/audio/sounds/coin.sound.json";
+  const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as SoundSequenceAsset;
+  const serve = (body: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(body)))
+    );
+
+  afterEach(async () => {
+    serve(read(COIN));
+    await reloadSounds([COIN]);
+    onSoundSaved(() => {});
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("takes the place of the old one and is heard once, however often it is announced", async () => {
+    const heard = vi.fn();
+    onSoundSaved(heard);
+    const { coin } = GAME_SOUNDS;
+    const label = "saved again";
+    serve({ ...read(COIN), label });
+    await reloadSounds([COIN]);
+    await reloadSounds([COIN]);
+    expect(GAME_SOUNDS.coin).toBe(coin);
+    expect(coin).toEqual({ ...read(COIN), label });
+    expect(heard.mock.calls).toEqual([[coin]]);
+  });
+
+  it("says why a file can't be used and keeps the old sound; other files are not its business", async () => {
+    const heard = vi.fn();
+    onSoundSaved(heard);
+    serve({ ...read(COIN), tracks: "none" });
+    await expect(reloadSounds([COIN])).rejects.toThrow(COIN);
+    serve(read("src/audio/sounds/siren-eyes.sound.json"));
+    await expect(reloadSounds([COIN])).rejects.toThrow("needs a sequence");
+    expect(GAME_SOUNDS.coin).toEqual(read(COIN));
+    expect(heard).not.toHaveBeenCalled();
+
+    serve({});
+    await reloadSounds(["assets/sprites/font.sheet.json", "src/audio/sounds/notes.txt"]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("plays a loop for two seconds, but changes the siren that is playing", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    engine.playSaved(GAME_SOUNDS.sirenEyes);
+    const preview = mock.oscs.length;
+    expect(preview).toBeGreaterThan(0);
+    vi.advanceTimersByTime(1900);
+    expect(mock.oscs.every((o) => o.stoppedCount === 0)).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(mock.oscs.every((o) => o.stoppedCount > 0)).toBe(true);
+
+    engine.updateSiren("NORMAL", 2);
+    const first = mock.oscs.slice(preview);
+    engine.playSaved(GAME_SOUNDS.sirenNormal[2]);
+    expect(first.every((o) => o.stoppedCount > 0)).toBe(true);
+    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 2 });
+    vi.advanceTimersByTime(5000);
+    expect(mock.oscs.slice(preview + first.length).every((o) => o.stoppedCount === 0)).toBe(true);
+  });
+
+  it("starts the intermission's tune again in its scene, not over it", () => {
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    engine.updateIntermissionTune(1, 0);
+    const notes = mock.oscs.length;
+    engine.playSaved(GAME_SOUNDS.intermissions[1]!);
+    expect(engine.intermissionTune).toBeNull();
+    expect(mock.oscs).toHaveLength(notes);
+    engine.updateIntermissionTune(1, 1);
+    expect(engine.intermissionTune).toBe(1);
   });
 });
