@@ -67,8 +67,8 @@ The files in `scripts/`:
 - `syncDeps.ts`: the pins that must follow the installed Vite+ (the `vite` alias to its Vite
   core, Vitest's browser runner to its Vitest); fixes them, or checks them in CI.
 - `check-commit-msg.ts`: the commit-msg hook's check.
-- `pagesSite.ts`: the GitHub Pages site with one build per branch: where each is served, putting
-  a build on the site or taking it off, the front page listing them.
+- `pagesSite.ts`: the GitHub Pages site with one build per branch: builds every branch into its
+  folder and writes the front page listing them.
 
 ## src/
 
