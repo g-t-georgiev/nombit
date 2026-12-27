@@ -7,7 +7,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 | File                                       | What it is                                                                                                                                                                        |
 | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                               | The page: the root element, fonts preload, meta tags                                                                                                                              |
+| `index.html`                               | The page: the root element, meta tags                                                                                                                                             |
 | `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                           |
 | `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                           |
 | `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                       |
@@ -28,7 +28,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                    |
 | `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                   |
 | `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                                                           |
-| `public/fonts/Emulogic.ttf`                | The pixel font used on the canvas (© ck!, freakyfonts.de; check the author's terms before publishing)                                                                             |
+| `LICENSE`                                  | The MIT License: reuse with credit                                                                                                                                                |
 | `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                                                                      |
 
 ## Scripts
@@ -80,7 +80,7 @@ The files in `scripts/`:
 | `buildInfo.ts`           | The branch a build was made from, shown in the footer |
 | `brand.ts`               | The game's name and tagline, in one place             |
 | `App.tsx`                | The root component (the cabinet)                      |
-| `index.css`              | Tailwind, the Emulogic font face, base styles         |
+| `index.css`              | Tailwind, base styles                                 |
 | `styles/transitions.css` | Panel open and close animations                       |
 | `styles/docs.css`        | The manual's page styles and code colors              |
 
@@ -98,6 +98,7 @@ The files in `scripts/`:
 | `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                   |
 | `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`       |
 | `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                  |
+| `assets/font.ts`          | The game's letters: which characters have a drawing, their clips and sizes                                    |
 | `assets/studioLink.ts`    | The messages between the Studio and the game (copied from the Studio)                                         |
 | `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |
 | `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
@@ -111,7 +112,7 @@ The files in `scripts/`:
 | File                   | Owns                                                                          |
 | :--------------------- | :---------------------------------------------------------------------------- |
 | `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers |
-| `audio/gameSounds.ts`  | Registry loading the 15 `.sound.json` game sound and siren-stage assets       |
+| `audio/gameSounds.ts`  | Registry loading the 16 `.sound.json` assets: sounds, tunes and siren stages  |
 | `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects |
 
 ### components/
@@ -192,8 +193,10 @@ The files in `scripts/`:
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
+| `game/render/walls.ts`                         | The maze's walls and door, put together from the drawings in `art/maze/`; one picture per color                |
 | `game/render/actors.ts`                        | Draws Nibble, enemies, eyes, fruit and eaten points, from the skin's clips                                     |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
+| `game/render/text.ts`                          | `drawText`: a text in the game's letters, in any color, on whole level pixels                                  |
 | `game/render/sprites.ts`                       | Actors drawn anywhere: the intro's and the intermissions'                                                      |
 | `game/render/playerOverlay.ts`                 | The Learn overlays: targets (with the proximity alert) and enemy paths                                         |
 | `game/render/draw.ts`                          | Drawing pieces shared with the debug overlay                                                                   |
@@ -269,7 +272,6 @@ The files in `scripts/`:
 | :--------------------- | :------------------------------------------------------------- |
 | `types/index.ts`       | Shared types: directions, tiles, modes, settings, debug layers |
 | `utils/preferences.ts` | Reading and writing preferences in local storage, safely       |
-| `utils/fontLoader.ts`  | Loads the canvas pixel font, and retries if that request fails |
 
 ## tests/
 

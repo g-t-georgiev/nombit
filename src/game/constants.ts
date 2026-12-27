@@ -232,12 +232,6 @@ export const FRUIT_MIN_FRAMES = 9 * SIM_FPS;
 export const FRUIT_EXTRA_FRAMES = SIM_FPS;
 
 /**
- * The canvas font for game texts (score rows, banners, pop-ups): Emulogic, a pixel font on an
- * 8-px grid, so 16 px (one canvas tile) and 8 px stay crisp. Falls back while it loads.
- */
-export const arcadeFont = (px: number): string => `${px}px "Emulogic", "Courier New", monospace`;
-
-/**
  * Actor sprites are 16x16 arcade pixels (2x2 tiles) centered on the actor, so they overlap the
  * walls beside a corridor, as in the arcade (F27). Purely visual: an actor occupies only the tile
  * of its center point (Dossier, "What Tile Am I In?").

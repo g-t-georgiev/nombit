@@ -66,10 +66,24 @@ type WaveName = keyof typeof WAVES;
 /** One frequency point of a sweep: seconds from the sound's start, Hz. */
 type Sweep = Array<[number, number]>;
 
+/** What is left of a sweep after its first `by` seconds (empty when nothing is). */
+function cutSweep(sweep: Sweep, by: number): Sweep {
+  const next = sweep.findIndex(([at]) => at > by);
+  if (next < 0) return [];
+  if (next === 0) return sweep.map(([at, hz]) => [at - by, hz]);
+  const [t0, hz0] = sweep[next - 1];
+  const [t1, hz1] = sweep[next];
+  const now = hz0 + ((hz1 - hz0) * (by - t0)) / (t1 - t0);
+  return [[0, now], ...sweep.slice(next).map(([at, hz]): [number, number] => [at - by, hz])];
+}
+
 interface ScheduledToneNodes {
   osc: OscillatorNode;
   gain: GainNode;
 }
+
+/** How far an intermission's tune may be off its scene before it is put back in step. */
+const TUNE_DRIFT_SEC = 0.15;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -82,6 +96,9 @@ export class SoundEngine {
   // Active siren status tracked alongside the `"siren"` playback tag
   private sirenType: SirenKind = "NONE";
   private sirenStageNow = -1;
+
+  /** The intermission tune playing: which, its speed, and when its first second was or would be. */
+  private tune: { number: number; rate: number; zeroAt: number } | null = null;
 
   private wakaFlip: boolean = false;
   private lastWakaTime: number = 0;
@@ -200,6 +217,7 @@ export class SoundEngine {
     }
     if (!enabled) {
       this.stopSiren();
+      this.stopIntermissionTune();
       this.stopAllAudioData();
     }
   }
@@ -236,6 +254,37 @@ export class SoundEngine {
       tag: "intro",
       targetDurationSec: length,
     }).finished;
+  }
+
+  /**
+   * Keeps an intermission's tune in step with its scene: called on every frame of one, with how
+   * far the scene is (`atSec`, at the arcade's speed) and how fast it runs. It starts the tune
+   * there, and starts it again from the scene's place when the two drift apart (a pause, a
+   * rewind, another game speed).
+   */
+  public updateIntermissionTune(number: number, atSec: number, rate = 1): void {
+    const asset = GAME_SOUNDS.intermissions[number];
+    if (!asset || !this.ready()) return;
+    const now = this.ctx!.currentTime;
+    const { tune } = this;
+    if (tune?.number === number && tune.rate === rate) {
+      // While the browser holds the sound back, its clock stands still: nothing to compare
+      if (this.ctx!.state !== "running") return;
+      if (Math.abs((now - tune.zeroAt) * rate - atSec) < TUNE_DRIFT_SEC * Math.max(1, rate)) return;
+    }
+    this.playAudioData(asset, { tag: "intermission", startAtSec: atSec, playbackRate: rate });
+    this.tune = { number, rate, zeroAt: now - atSec / rate };
+  }
+
+  public stopIntermissionTune(): void {
+    if (!this.tune) return;
+    this.tune = null;
+    this.stopAudioData("intermission");
+  }
+
+  /** The number of the intermission whose tune is playing, or null (for tests and debugging). */
+  public get intermissionTune(): number | null {
+    return this.tune?.number ?? null;
   }
 
   /**
@@ -396,8 +445,12 @@ export class SoundEngine {
     let maxEndSec = 0;
     for (const track of tracks) {
       for (const evt of track.events) {
-        const delay = baseOffsetSec + resolveEventDelaySec(evt, fpsBasis) * timeScale;
-        const scaledSweep: Sweep = evt.sweep.map(([at, hz]) => [at * timeScale, hz]);
+        // Below 0, the event began before the place the sound starts from: play what is left of it
+        const from = baseOffsetSec + resolveEventDelaySec(evt, fpsBasis) * timeScale;
+        const delay = Math.max(0, from);
+        const whole: Sweep = evt.sweep.map(([at, hz]) => [at * timeScale, hz]);
+        const scaledSweep = from < 0 ? cutSweep(whole, -from) : whole;
+        if (scaledSweep.length === 0) continue;
         const level = Math.max(0, Math.min(1, (evt.level ?? track.level) * levelScale));
         const releaseSec = (evt.releaseSec ?? 0.01) * timeScale;
         const nodes = this.scheduleToneNodes(
@@ -443,18 +496,19 @@ export class SoundEngine {
   ): AudioPlaybackHandle {
     const timeScale = resolveSequenceTimeScale(asset, options);
     const levelScale = options.level ?? 1;
+    const skippedSec = Math.max(0, options.startAtSec ?? 0) * timeScale;
     const fpsBasis = asset.timing?.fpsBasis ?? SIM_FPS;
     const activeNodes = new Set<ScheduledToneNodes>();
 
     const eventsEndSec = this.scheduleTracks(
       asset.tracks,
-      0,
+      -skippedSec,
       timeScale,
       levelScale,
       fpsBasis,
       activeNodes
     );
-    const totalDurationSec = Math.max(asset.durationSec * timeScale, eventsEndSec);
+    const totalDurationSec = Math.max(asset.durationSec * timeScale, eventsEndSec) - skippedSec;
 
     let isActive = true;
     let settled = false;

@@ -3,8 +3,8 @@
  *
  * - `assets/sprites/`: sprite sheets (`*.sheet.json`, or TexturePacker JSON) with their images
  *   beside them, and optional `*.animation.json`. Every sheet goes in the skin (a later one wins
- *   per clip). `sprites.sheet.json` is the game's own art, packed from the Aseprite drawings in
- *   `art/` by the dev server (gs2dPack.js).
+ *   per clip). The game's own art is there too: a sheet for each folder of `art/`, packed from
+ *   its Aseprite drawings by the dev server (gs2dPack.js).
  * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
  *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
  *

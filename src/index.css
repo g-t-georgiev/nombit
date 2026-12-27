@@ -1,12 +1,5 @@
 @import "tailwindcss";
 
-/* The game's pixel font for canvas texts (Emulogic, (c) 2004 ck! / freakyfonts.de) */
-@font-face {
-  font-family: "Emulogic";
-  src: url("/fonts/Emulogic.ttf") format("truetype");
-  font-display: block;
-}
-
 /* A panel's control in focus after a gamepad or the arrow keys moved there (src/input/menuFocus.ts) */
 [data-pad-focus]:focus {
   outline: 2px solid #22d3ee;

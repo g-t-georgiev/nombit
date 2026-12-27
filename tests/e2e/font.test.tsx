@@ -1,63 +1,66 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { ensureFont, fontLoaded } from "../../src/utils/fontLoader";
+import { SpriteSheet } from "../../src/assets/SpriteSheet";
 import { freshBrowser, mountApp, unmountApp } from "./app";
-import { CANVAS_WIDTH, arcadeFont } from "../../src/game/constants";
+import { CANVAS_WIDTH } from "../../src/game/constants";
 
 beforeEach(freshBrowser);
 afterEach(unmountApp);
 
-/** Lit (whitish) pixels of the "HIGH SCORE" label's area: tiles 9 to 18 of the top row. */
-function litPixels(ctx: CanvasRenderingContext2D, scale: number): number {
-  const at = (v: number) => Math.round(v * scale);
-  const data = ctx.getImageData(at(9 * 16), 0, at(10 * 16), at(16)).data;
-  let lit = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] > 128 && data[i + 1] > 128) lit++;
-  return lit;
-}
-
-/** The label as the HUD draws it (a character per tile), in `font`, at `scale`. */
-function referenceLabel(font: string, scale: number): number {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(CANVAS_WIDTH * scale);
-  canvas.height = Math.round(32 * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.font = font;
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const text = "HIGH SCORE";
-  for (let i = 0; i < text.length; i++) ctx.fillText(text[i], (9 + i) * 16 + 8, 9);
-  return litPixels(ctx, scale);
-}
-
-/**
- * Whether the game's "HIGH SCORE" is drawn in Emulogic: its lit pixels are closer to the label
- * drawn in Emulogic than to the label in the fallback font, at the canvas's own scale (it has as
- * many pixels as it shows, so it grows with the window).
- */
-function labelInEmulogic(): boolean {
+/** The colors in the "HIGH SCORE" label's area (tiles 9 to 18 of the top row), and how often. */
+function labelColors(): Map<string, number> {
   const canvas = document.querySelector("canvas")!;
   const scale = canvas.width / CANVAS_WIDTH;
-  const game = litPixels(canvas.getContext("2d")!, scale);
-  const emulogic = referenceLabel(arcadeFont(16), scale);
-  const fallback = referenceLabel('16px "Courier New", monospace', scale);
-  return Math.abs(game - emulogic) < Math.abs(game - fallback) && game > 0;
+  const at = (v: number) => Math.round(v * scale);
+  const { data } = canvas.getContext("2d")!.getImageData(at(9 * 16), 0, at(10 * 16), at(16));
+  const colors = new Map<string, number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const color = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+    colors.set(color, (colors.get(color) ?? 0) + 1);
+  }
+  return colors;
 }
 
-describe("e2e: the canvas pixel font", () => {
-  it("the game draws its texts in Emulogic", async () => {
+describe("e2e: the game's own letters", () => {
+  it("the texts are drawn from the packed letters, in sharp pixels", async () => {
     await mountApp();
-    await expect.poll(() => fontLoaded("Emulogic")).toBe(true);
-    await expect.poll(labelInEmulogic).toBe(true);
+    await expect.poll(() => labelColors().get("255,255,255") ?? 0).toBeGreaterThan(100);
+    // A font would blur its edges: here the greys can only come from between two canvas pixels
+    const colors = labelColors();
+    const total = [...colors.values()].reduce((a, b) => a + b, 0);
+    const sharp = (colors.get("255,255,255") ?? 0) + (colors.get("0,0,0") ?? 0);
+    expect(sharp / total).toBeGreaterThan(0.75);
   });
 
-  it("a font that failed to load is loaded again once its file is reachable", async () => {
-    // Bug seen 2026-11-18: the font request failed once (the dev server was restarting) and the
-    // browser never retried it, so every canvas text stayed in a thin fallback font
-    expect(await ensureFont("GameTestFont", "fonts/missing.ttf", [])).toBe(false);
-    expect(fontLoaded("GameTestFont")).toBe(false);
-    expect(await ensureFont("GameTestFont", "fonts/Emulogic.ttf", [])).toBe(true);
-    expect(fontLoaded("GameTestFont")).toBe(true);
+  it("a tint colors the white, darkens it on the greys, and leaves the empty pixels empty", () => {
+    const image = document.createElement("canvas");
+    image.width = 3;
+    image.height = 1;
+    const art = image.getContext("2d")!;
+    art.fillStyle = "#ffffff";
+    art.fillRect(0, 0, 1, 1);
+    art.fillStyle = "#808080";
+    art.fillRect(1, 0, 1, 1);
+    const sheet = new SpriteSheet(
+      {
+        version: 1,
+        kind: "spritesheet",
+        id: "t",
+        name: "t",
+        image: "t.png",
+        width: 3,
+        height: 1,
+        frames: { a: { x: 0, y: 0, w: 3, h: 1, pivot: { x: 0, y: 0 } } },
+      },
+      image
+    );
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d")!;
+    const pixels = (tint?: string) => {
+      ctx.clearRect(0, 0, 3, 1);
+      sheet.draw(ctx, "a", 0, 0, { tint });
+      return [...ctx.getImageData(0, 0, 3, 1).data];
+    };
+    expect(pixels("#ff8000")).toEqual([255, 128, 0, 255, 128, 64, 0, 255, 0, 0, 0, 0]);
+    expect(pixels()).toEqual([255, 255, 255, 255, 128, 128, 128, 255, 0, 0, 0, 0]);
   });
 });

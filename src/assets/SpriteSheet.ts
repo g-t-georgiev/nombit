@@ -13,10 +13,18 @@ export interface DrawOptions {
   flipX?: boolean;
   /** Turned clockwise around the pivot, in radians. */
   rotation?: number;
+  /** A colour to draw it in: white becomes the colour, greys its darker shades. */
+  tint?: string;
 }
+
+/** The most colours a sheet keeps its image in; past it, it starts over. */
+const MAX_TINTS = 32;
 
 /** A loaded sprite sheet: its contract and its image. */
 export class SpriteSheet {
+  /** The whole image in each colour asked for. */
+  private readonly tinted = new Map<string, SheetImage>();
+
   constructor(
     public readonly asset: SpriteSheetAsset,
     public readonly image: SheetImage
@@ -28,6 +36,27 @@ export class SpriteSheet {
 
   public has(sprite: string): boolean {
     return sprite in this.asset.frames;
+  }
+
+  /** The image, in `tint` when one is given (made once per colour). */
+  private imageIn(tint: string | undefined): SheetImage {
+    if (!tint) return this.image;
+    const made = this.tinted.get(tint);
+    if (made) return made;
+    const canvas = document.createElement("canvas");
+    canvas.width = this.asset.width;
+    canvas.height = this.asset.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(this.image, 0, 0);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // The fill also painted the empty pixels: keep only what is drawn
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(this.image, 0, 0);
+    if (this.tinted.size >= MAX_TINTS) this.tinted.clear();
+    this.tinted.set(tint, canvas);
+    return canvas;
   }
 
   /** A sprite's untrimmed size in art pixels (null when the sheet hasn't got it). */
@@ -60,6 +89,7 @@ export class SpriteSheet {
     const ox = (f.source?.x ?? 0) - pivot.x * boxW;
     const oy = (f.source?.y ?? 0) - pivot.y * boxH;
 
+    const image = this.imageIn(options.tint);
     ctx.save();
     // A 1× sheet is pixel art, always drawn larger than it is: its pixels stay sharp squares
     ctx.imageSmoothingEnabled = (this.asset.scale ?? 1) > 1;
@@ -70,9 +100,9 @@ export class SpriteSheet {
       // Stored turned 90° clockwise (h wide, w tall): turn it back counter-clockwise
       ctx.translate(ox, oy + f.h);
       ctx.rotate(-Math.PI / 2);
-      ctx.drawImage(this.image, f.x, f.y, f.h, f.w, 0, 0, f.h, f.w);
+      ctx.drawImage(image, f.x, f.y, f.h, f.w, 0, 0, f.h, f.w);
     } else {
-      ctx.drawImage(this.image, f.x, f.y, f.w, f.h, ox, oy, f.w, f.h);
+      ctx.drawImage(image, f.x, f.y, f.w, f.h, ox, oy, f.w, f.h);
     }
     ctx.restore();
     return true;

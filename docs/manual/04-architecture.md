@@ -304,19 +304,20 @@ it and never changing it: the maze, dots, the HUD rows, actors
 
 Every actor on the canvas (Nibble, the enemies, their eyes, the fruit, the HUD's lives and
 fruit, the attract screens' and the intermission's actors) and the dots and energizers are drawn
-from **clips**: named animations over the sprites of a sprite sheet. The maze's walls and door are
-drawn from its tiles.
+from **clips**: named animations over the sprites of a sprite sheet. So are the maze's walls and
+door.
 
-- **The art is Aseprite drawings** in `art/`: `nibble`, `nibble-giant` (the intermission's),
+- **The art is Aseprite drawings** in `art/`, a folder for each packed sheet. The actors are in
+  `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
   `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
   `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     Aseprite's frame durations only matter for its own preview.
-  - **Saving a drawing** while the dev server runs packs all of them (`art/sprites.gs2dpack`, read
-    by `gs2dPack.js`) into `assets/sprites/sprites.png` and `sprites.sheet.json`, and the open
-    game shows them without a reload. The packed sheet is committed with the drawings, as builds
+  - **Saving a drawing** while the dev server runs packs its folder (the `.gs2dpack` file in it,
+    read by `gs2dPack.js`) into `assets/sprites/` (`sprites.png` and `sprites.sheet.json`), and the
+    open game shows it without a reload. The packed sheets are committed with the drawings, as builds
     don't pack; a test fails when it is older than they are.
   - A drawing that is missing isn't replaced by anything: a notice over the page, in development
     and in production, names the drawings or the image that can't be used
@@ -365,6 +366,31 @@ drawn from its tiles.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
+- **The texts are drawings too:** `art/font/` has a white drawing for each character, a tag each:
+  `font.aseprite` (8 × 8, a tile per character: `font.A`, `font.7`, `font.slash`) and
+  `font-small.aseprite` (5 × 7, for the points and the replay marker: `font.small.A`). The list is
+  in [font.ts](../../src/assets/font.ts), and `drawText`
+  ([render/text.ts](../../src/game/render/text.ts)) puts them on whole level pixels in any color.
+  The Learn and debug overlays keep the browser's own font: they are notes over the game.
+- **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
+  [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
+- **The maze is drawn from six pieces** in `art/maze/maze.aseprite` (8 × 8, a tag each): five for
+  the walls and `maze.gate`, the door. A wall tile is put together from four quarters, each taken
+  from the same quarter of the piece that fits its neighbors
+  ([render/walls.ts](../../src/game/render/walls.ts)), so any maze gets its walls by itself, and
+  redrawing the five redraws them all:
+
+  | Piece                  | Where its quarters are used                          |
+  | :--------------------- | :--------------------------------------------------- |
+  | `maze.wall.single`     | Outer corners (no wall beside the quarter)           |
+  | `maze.wall.vertical`   | Sides (a wall above or below it only)                |
+  | `maze.wall.horizontal` | Tops and bottoms (a wall left or right of it only)   |
+  | `maze.wall.inner`      | Inner corners (walls on both sides, none diagonally) |
+  | `maze.wall.full`       | The inside of a thick wall                           |
+
+  They are drawn in white and greys and tinted: the maze's `wallColor` and `gateColor`, and white
+  for the flash when a level is cleared.
+
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or
@@ -379,6 +405,11 @@ The drawing never touches the simulation: skins change nothing in replays or has
 [SoundEngine.ts](../../src/audio/SoundEngine.ts) makes every sound with the Web Audio API
 (wavetables built in code, no audio files). The siren is one oscillator re-tuned as the game's
 state changes, chosen by [siren.ts](../../src/game/siren.ts).
+
+An intermission's tune is a `.sound.json` as long as its scene, listed under `intermissions` in
+[gameSounds.ts](../../src/audio/gameSounds.ts) by the intermission's number. The runner gives the
+sound engine the scene's place and speed on every frame (`updateIntermissionTune`), so the tune
+stops with a pause, goes on from where the scene is, and is put back in step after a rewind.
 
 ### The UI
 

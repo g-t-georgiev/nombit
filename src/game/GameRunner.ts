@@ -72,6 +72,7 @@ export class GameRunner {
       this.events.emit("PLAY_STATE_CHANGED", this.engine.playState);
     }
     this.syncSiren();
+    this.syncIntermissionTune();
   }
 
   /**
@@ -138,6 +139,7 @@ export class GameRunner {
   public stop(): void {
     this.loop.stop();
     this.sound.stopSiren();
+    this.sound.stopIntermissionTune();
   }
 
   /**
@@ -218,6 +220,7 @@ export class GameRunner {
     if (this.cabinet.inDemo) {
       this.popups.onEvents(events);
       this.sound.stopSiren();
+      this.sound.stopIntermissionTune();
       return;
     }
     for (const event of events) {
@@ -232,6 +235,7 @@ export class GameRunner {
       this.onEvents?.(events);
     }
     this.syncSiren();
+    this.syncIntermissionTune();
   }
 
   /**
@@ -247,6 +251,22 @@ export class GameRunner {
     this.events.emit("LEVEL_CHANGED", e.level);
     this.events.emit("PLAY_STATE_CHANGED", e.playState);
     this.events.emit("UI_SYNC");
+  }
+
+  /** The intermission's tune plays while its scene runs, from wherever the scene is. */
+  private syncIntermissionTune(): void {
+    const { engine } = this;
+    const scene = engine.intermission;
+    const held = this.pauses.size > 0 || this.stepping || engine.rewindIndex !== -1;
+    if (!scene || held || this.cabinet.inDemo || !engine.settings.soundEnabled) {
+      this.sound.stopIntermissionTune();
+      return;
+    }
+    this.sound.updateIntermissionTune(
+      scene.number,
+      engine.intermissionFrame / ARCADE_REFRESH_HZ,
+      this.ticksPerSecond / ARCADE_REFRESH_HZ
+    );
   }
 
   private syncSiren(): void {

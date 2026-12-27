@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
@@ -348,14 +348,18 @@ describe("Drawing a sprite", () => {
 });
 
 describe("The game's own art (art/, packed into assets/sprites/)", () => {
-  const packed = JSON.parse(
-    readFileSync("assets/sprites/sprites.sheet.json", "utf8")
-  ) as SpriteSheetAsset;
-  const clips = clipsFromSpriteNames(Object.keys(packed.frames));
+  const packs = readdirSync("art"); // a folder per pack
+  const sheets = packs.map(
+    (name) =>
+      JSON.parse(readFileSync(`assets/sprites/${name}.sheet.json`, "utf8")) as SpriteSheetAsset
+  );
+  const clips = clipsFromSpriteNames(sheets.flatMap((s) => Object.keys(s.frames)));
 
-  it("is a valid sheet with every clip the game needs, and the optional ones", () => {
-    expect(validateSpriteSheet(packed)).toEqual({ valid: true, errors: [] });
-    expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
+  it("is valid sheets with every clip the game needs, and the optional ones", () => {
+    for (const packed of sheets) {
+      expect(validateSpriteSheet(packed)).toEqual({ valid: true, errors: [] });
+      expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
+    }
     expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
     // Closed, half and wide open; two body drawings; both palettes; reduced flashing's look
     expect(clips.get(CLIP.nibbleMove("UP"))!.length).toBe(3);
@@ -374,10 +378,12 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
         cpSync(path, join(dir, path), { recursive: true });
       }
       const reports = await (packer as unknown as Packer).packGame(dir);
-      expect(reports).toHaveLength(1);
-      expect(reports[0].error).toBeUndefined();
-      expect(reports[0].notes).toEqual([]);
-      expect(reports[0].written).toEqual([]);
+      expect(reports).toHaveLength(packs.length);
+      for (const report of reports) {
+        expect(report.error).toBeUndefined();
+        expect(report.notes).toEqual([]);
+        expect(report.written).toEqual([]);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
