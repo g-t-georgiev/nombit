@@ -311,7 +311,8 @@ door.
   `art/sprites/`: `nibble`, `nibble-giant` (the intermission's),
   `enemy-vex` and the other three, `enemy-frightened`, `enemy-eyes`, `bonus-items` and
   `pellets`. An actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
-  one pixel of the game.
+  one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
+  middle 14 × 14 of their drawing.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     Aseprite's frame durations only matter for its own preview.
@@ -322,6 +323,11 @@ door.
   - A drawing that is missing isn't replaced by anything: a notice over the page, in development
     and in production, names the drawings or the image that can't be used
     ([AssetNotice.tsx](../../src/components/AssetNotice.tsx)), and a test checks they are all there.
+
+- **The looks are our own:** Nibble is a round green troll with wild orange hair, and the enemies are
+  wisps, little living flames (in the old tales daylight turns trolls to stone, so lights hunt this
+  one). An eaten wisp goes out and only its eyes are left; a caught troll turns to stone and
+  crumbles.
 
 - **Clips come from sprite names**, as the art tools name frames (the PixiJS and Phaser way): the
   sprites `nibble.move.left/0`, `/1`, `/2` are the clip `nibble.move.left`, and a sprite named

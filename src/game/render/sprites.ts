@@ -23,7 +23,7 @@ export function drawEnergizerAt(
 }
 
 /**
- * An enemy at canvas (x, y), its skirt on the game's own cycle at `frame`: frightened (blue),
+ * An enemy at canvas (x, y), its flame on the game's own cycle at `frame`: frightened (blue),
  * or `type` looking `dir`, in the palette the display options ask for.
  */
 export function drawEnemyAt(

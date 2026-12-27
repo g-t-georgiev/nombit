@@ -447,48 +447,50 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
   it("loads the game's .sound.json files and routes SoundEngine cues and sirens through playAudioData", async () => {
     vi.useFakeTimers();
     expect(GAME_SOUNDS.sirenNormal).toHaveLength(5);
-    expect(GAME_SOUNDS.intro.tracks).toHaveLength(2);
+    expect(GAME_SOUNDS.intro.tracks).toHaveLength(3);
     expect(GAME_SOUNDS.death.tracks).toHaveLength(2);
     expect(GAME_SOUNDS.extraLife.tracks[0].events).toHaveLength(22);
 
     const mock = createMockAudioContext();
     const engine = new SoundEngine(() => mock.ctx);
 
-    // Intro (31 melody + 29 bass notes = 60 oscillators)
+    // Intro: a note is an oscillator (21 melody + 8 harmony + 23 bass)
+    const notes = GAME_SOUNDS.intro.tracks.reduce((n, track) => n + track.events.length, 0);
+    expect(notes).toBe(52);
     const introPromise = engine.playIntro();
-    expect(mock.oscs).toHaveLength(60);
+    expect(mock.oscs).toHaveLength(notes);
     await vi.advanceTimersByTimeAsync(4100);
     await introPromise;
 
     // Alternating waka with 0.06s debounce
     engine.playWaka();
-    expect(mock.oscs).toHaveLength(61);
-    expect(mock.oscs[60].freqSet[0].value).toBe(1090);
+    expect(mock.oscs).toHaveLength(notes + 1);
+    expect(mock.oscs[notes].freqSet[0].value).toBe(1090);
     engine.playWaka(); // ignored within 0.06s
-    expect(mock.oscs).toHaveLength(61);
+    expect(mock.oscs).toHaveLength(notes + 1);
     mock.advanceTime(0.08);
     engine.playWaka();
-    expect(mock.oscs).toHaveLength(62);
-    expect(mock.oscs[61].freqSet[0].value).toBe(410);
+    expect(mock.oscs).toHaveLength(notes + 2);
+    expect(mock.oscs[notes + 1].freqSet[0].value).toBe(410);
 
     // Siren stages 0 -> 4 -> FRIGHTENED -> EYES -> NONE
     engine.updateSiren("NORMAL", 0);
     expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 0 });
-    expect(mock.oscs).toHaveLength(64); // +2 (carrier + triangle LFO)
-    expect(mock.oscs[63].type).toBe("triangle");
-    expect(mock.oscs[63].freqSet[0].value).toBeCloseTo(1 / 0.42, 5);
+    expect(mock.oscs).toHaveLength(notes + 4); // +2 (carrier + triangle LFO)
+    expect(mock.oscs[notes + 3].type).toBe("triangle");
+    expect(mock.oscs[notes + 3].freqSet[0].value).toBeCloseTo(1 / 0.42, 5);
 
     engine.updateSiren("NORMAL", 4);
     expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 4 });
     // Previous stage0 carrier+LFO stopped
-    expect(mock.oscs[62].stoppedCount).toBe(1);
-    expect(mock.oscs[63].stoppedCount).toBe(1);
-    expect(mock.oscs[65].freqSet[0].value).toBeCloseTo(1 / 0.27, 5);
+    expect(mock.oscs[notes + 2].stoppedCount).toBe(1);
+    expect(mock.oscs[notes + 3].stoppedCount).toBe(1);
+    expect(mock.oscs[notes + 5].freqSet[0].value).toBeCloseTo(1 / 0.27, 5);
 
     engine.updateSiren("FRIGHTENED");
     expect(engine.sirenStatus).toEqual({ kind: "FRIGHTENED", stage: -1 });
-    expect(mock.oscs[67].type).toBe("sawtooth");
-    expect(mock.oscs[67].freqSet[0].value).toBeCloseTo(7.5, 5);
+    expect(mock.oscs[notes + 7].type).toBe("sawtooth");
+    expect(mock.oscs[notes + 7].freqSet[0].value).toBeCloseTo(7.5, 5);
 
     engine.updateSiren("EYES");
     expect(engine.sirenStatus).toEqual({ kind: "EYES", stage: -1 });
