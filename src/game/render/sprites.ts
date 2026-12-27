@@ -23,20 +23,20 @@ export function drawEnergizerAt(
 }
 
 /**
- * An enemy at canvas (x, y): its body and, over it, the eyes looking `dir`. There is one body for
- * all directions and one set of eyes for all enemies.
+ * An enemy at canvas (x, y): a body (a clip) and, over it, the eyes looking `look`. There is one
+ * body for all directions and one set of eyes for all enemies.
  */
 export function drawEnemy(
   ctx: CanvasRenderingContext2D,
-  type: EnemyType,
-  dir: Direction,
+  body: string,
+  look: Direction | "DOWN_RIGHT",
   counters: Counters,
   x: number,
   y: number,
   variant?: string
 ): void {
-  drawClip(ctx, CLIP.enemyBody(type), counters, x, y, { variant });
-  drawClip(ctx, CLIP.enemyEyes(dir), counters, x, y);
+  drawClip(ctx, body, counters, x, y, { variant });
+  drawClip(ctx, CLIP.enemyEyes(look), counters, x, y);
 }
 
 /**
@@ -54,7 +54,7 @@ export function drawEnemyAt(
 ): void {
   const variant = paletteVariant(settings);
   if (look === "FRIGHTENED") drawClip(ctx, CLIP.enemyFrightened, { frame }, x, y, { variant });
-  else drawEnemy(ctx, look, dir, { frame }, x, y, variant);
+  else drawEnemy(ctx, CLIP.enemyBody(look), dir, { frame }, x, y, variant);
 }
 
 /** The mouth opens and closes as it moves: closed, half, wide, half, every 2 sim pixels. */

@@ -82,7 +82,7 @@ READY ─▶ PLAYING ◀─▶ ENEMY_EATEN_PAUSE
 An intermission is its own class extending `Intermission` (`src/game/intermissions/`):
 `IntermissionController` says which one follows a level, the engine enters `INTERMISSION` for
 its length, and the renderer calls its `render` each frame and then draws the HUD rows it keeps.
-A scene is a script: where each actor is on a given frame (`FirstIntermission.actorsAt`), drawn
+A scene is a script: where each actor is on a given frame (`FirstIntermission.actorsAt`, `sceneAt` in the others), drawn
 with the shared sprite helpers (`render/sprites.ts`, as the intro's are). The next level loads
 when the intermission ends, so its fruit shows only from its READY. Skipping one
 (`skipIntermission`) runs its remaining frames at once, so the game reaches the next READY on
@@ -316,22 +316,21 @@ door.
 
 - **The art is Aseprite drawings** in `art/sprites/`, all packed into one sheet:
 
-  | Drawing                                        | What is in it                                                           |
-  | :--------------------------------------------- | :---------------------------------------------------------------------- |
-  | `nibble`, `nibble-giant`                       | Moves, death and spare life; the intermission's giant                   |
-  | `enemy-vex` and the other three                | An enemy's body, without eyes                                           |
-  | `enemy-eyes`                                   | The eyes of them all, one drawing for each direction                    |
-  | `enemy-frightened`                             | Blue and white, with a face of its own                                  |
-  | `bonus-items`, `pellets`                       | The fruit; the dots and energizers                                      |
-  | `font`, `font-small`                           | The letters and digits, in two sizes                                    |
-  | `maze`                                         | The walls and the door                                                  |
-  | `nibble-crash`, `vex-torn`, `vex-bare`, `snag` | Not used yet: a crash, and pieces for a second and a third intermission |
-
-  `enemy.eyes.ahead` isn't used yet either.
+  | Drawing                         | What is in it                                                                                     |
+  | :------------------------------ | :------------------------------------------------------------------------------------------------ |
+  | `nibble`, `nibble-giant`        | Moves, death and spare life; the intermission's giant                                             |
+  | `enemy-vex` and the other three | An enemy's body, without eyes                                                                     |
+  | `enemy-eyes`                    | The eyes of them all, one drawing for each direction                                              |
+  | `enemy-frightened`              | Blue and white, with a face of its own                                                            |
+  | `bonus-items`, `pellets`        | The fruit; the dots and energizers                                                                |
+  | `font`, `font-small`            | The letters and digits, in two sizes                                                              |
+  | `maze`                          | The walls and the door                                                                            |
+  | `vex-torn`, `snag`, `vex-bare`  | The second and third intermissions: Vex torn and sewn up, its flame on the thorn, Vex dragging it |
+  | `nibble-crash`                  | Not used yet (nor is the clip `enemy.eyes.ahead`)                                                 |
 
 - **Nothing in play is drawn twice:** an enemy is its body with the eyes for its direction over it, and an
   eaten one is the eyes alone. Points are written with the small font's digits. Nibble is a
-  whole drawing, eyes and all; of Vex's drawings for later intermissions, `vex-torn` is without eyes.
+  whole drawing, eyes and all; of Vex's drawings for the intermissions, `vex-torn` is without eyes.
 - **Sizes:** an actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
   one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
   middle 14 × 14 of their drawing.

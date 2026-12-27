@@ -99,9 +99,11 @@ function loop(name: string): SoundLoopAsset {
 export const GAME_SOUNDS = {
   intro: sequence("intro"),
   /** The intermissions' tunes, by the intermission's number. */
-  intermissions: { 1: sequence("intermission-1") } as Readonly<
-    Record<number, SoundSequenceAsset | undefined>
-  >,
+  intermissions: {
+    1: sequence("intermission-1"),
+    2: sequence("intermission-2"),
+    3: sequence("intermission-3"),
+  } as Readonly<Record<number, SoundSequenceAsset | undefined>>,
   wakaWa: sequence("waka-wa"),
   wakaKa: sequence("waka-ka"),
   eatEnemy: sequence("eat-enemy"),
