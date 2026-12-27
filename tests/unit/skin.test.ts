@@ -144,7 +144,7 @@ describe("Clips play on whole numbers the game counts", () => {
     });
     // The enemies' body: the next drawing every ENEMY_BODY_FRAMES game frames
     const body = (frame: number) =>
-      (frameFor(CLIP.enemyMove("VEX", "UP"), 2, { frame }) as { step: number }).step;
+      (frameFor(CLIP.enemyBody("VEX"), 2, { frame }) as { step: number }).step;
     expect([0, ENEMY_BODY_FRAMES - 1, ENEMY_BODY_FRAMES, 2 * ENEMY_BODY_FRAMES].map(body)).toEqual([
       0, 0, 1, 2,
     ]);
@@ -361,13 +361,12 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
       expect(existsSync(`assets/sprites/${packed.image}`)).toBe(true);
     }
     expect(REQUIRED_CLIPS.filter((name) => !clips.has(name))).toEqual([]);
-    // Closed, half and wide open; two body drawings; both palettes; reduced flashing's look
+    // Closed, half and wide open; two body drawings; both palettes
     expect(clips.get(CLIP.nibbleMove("UP"))!.length).toBe(3);
     expect(clips.get(CLIP.nibbleGiant("RIGHT"))!.length).toBe(3);
-    expect(clips.get(CLIP.enemyMove("VEX", "LEFT"))!.length).toBe(2);
-    expect(clips.has(`${CLIP.enemyMove("VEX", "LEFT")}.colorblind`)).toBe(true);
+    expect(clips.get(CLIP.enemyBody("VEX"))!.length).toBe(2);
+    expect(clips.has(`${CLIP.enemyBody("VEX")}.colorblind`)).toBe(true);
     expect(clips.has(`${CLIP.enemyFrightened}.colorblind`)).toBe(true);
-    expect(clips.has(CLIP.enemyFrightenedEnding)).toBe(true);
   });
 
   it("is packed from the drawings as they are now (else: run the dev server, which packs them)", async () => {

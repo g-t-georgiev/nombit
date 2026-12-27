@@ -31,15 +31,13 @@ export const CLIP = {
   nibbleDeath: "nibble.death",
   /** The first intermission's giant; drawn as `nibble.move` scaled up when a skin lacks it. */
   nibbleGiant: (dir: Direction) => `nibble.giant.move.${dirName(dir)}`,
-  /** Variant "colorblind" for the safe palette. */
-  enemyMove: (type: EnemyType, dir: Direction) => `enemy.${type}.move.${dirName(dir)}`,
+  /** An enemy without its eyes, which are drawn over it. Variant "colorblind" for the safe palette. */
+  enemyBody: (type: EnemyType) => `enemy.${type}.body`,
   /** Blue. Variant "colorblind". */
   enemyFrightened: "enemy.frightened",
-  /** The white half of the end-of-fright warning. Variant "colorblind". */
+  /** The white half of the end-of-fright warning (all of it with reduced flashing). Variant "colorblind". */
   enemyFrightenedFlash: "enemy.frightened.flash",
-  /** The last stretch of fright with reduced flashing (no strobing). Variant "colorblind". */
-  enemyFrightenedEnding: "enemy.frightened.ending",
-  /** An eaten enemy's eyes going home. */
+  /** Any enemy's eyes: over its body, and alone when an eaten one goes home. */
   enemyEyes: (dir: Direction) => `enemy.eyes.${dirName(dir)}`,
   /** The bonus fruit, in the maze and in the HUD's fruit row. */
   fruit: (name: FruitName) => `fruit.${name}`,
@@ -60,8 +58,6 @@ export const CLIP = {
   gate: "maze.gate",
   /** A spare life in the HUD. */
   life: "life",
-  /** Points shown where an enemy (or fruit) was eaten; drawn as text when a skin lacks them. */
-  score: (points: number) => `score.${points}`,
 } as const;
 
 /**
@@ -114,13 +110,12 @@ const DIRECTIONS: Direction[] = ["LEFT", "RIGHT", "UP", "DOWN"];
 
 /**
  * The clips a complete skin has (the Studio can check an export against this list). Optional
- * ones are left out: `nibble.giant.*`, `score.*`, the `.colorblind` variants and
- * `enemy.frightened.ending`, which fall back to something drawn already.
+ * ones are left out: `nibble.giant.*` and the `.colorblind` variants, which fall back to something drawn already.
  */
 export const REQUIRED_CLIPS: readonly string[] = [
   ...DIRECTIONS.map(CLIP.nibbleMove),
   CLIP.nibbleDeath,
-  ...ENEMIES.flatMap((t) => DIRECTIONS.map((d) => CLIP.enemyMove(t, d))),
+  ...ENEMIES.map(CLIP.enemyBody),
   CLIP.enemyFrightened,
   CLIP.enemyFrightenedFlash,
   ...DIRECTIONS.map(CLIP.enemyEyes),
