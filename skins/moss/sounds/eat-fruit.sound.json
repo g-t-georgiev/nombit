@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "eat-fruit",
+  "name": "Moss Eat Fruit",
+  "kind": "sequence",
+  "durationSec": 0.43,
+  "timing": {
+    "fpsBasis": 60.60606
+  },
+  "tracks": [
+    {
+      "id": "sweep",
+      "wave": "soft",
+      "level": 0.2,
+      "events": [
+        {
+          "delaySec": 0,
+          "sweep": [
+            [0, 504],
+            [0.22, 105],
+            [0.43, 616]
+          ]
+        }
+      ]
+    }
+  ]
+}

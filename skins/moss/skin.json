@@ -1,0 +1,11 @@
+{
+  "name": "Moss",
+  "colors": {
+    "title": "#b7f59a",
+    "start": "#ffe08a",
+    "bonus": "#c9f0a0",
+    "player": "#7fe0a0",
+    "ready": "#ffe08a",
+    "cleared": "#b7f59a"
+  }
+}

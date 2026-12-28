@@ -9,9 +9,15 @@
   box-sizing: border-box;
 }
 
+/* Centered by its margins: one taller than the window starts at the top, where it can be
+   scrolled to. With align-items its top would be out of reach. */
 .panel-pos-center {
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+}
+
+.panel-pos-center > * {
+  margin-block: auto;
 }
 
 .panel-pos-top {

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "kind": "spritesheet",
+  "id": "moss",
+  "name": "moss",
+  "image": "moss.png",
+  "width": 300,
+  "height": 220,
+  "frames": {
+    "maze.gate/0": {
+      "x": 1,
+      "y": 217,
+      "w": 8,
+      "h": 2,
+      "source": {
+        "x": 0,
+        "y": 5,
+        "w": 8,
+        "h": 8
+      }
+    },
+    "maze.walls/0": {
+      "x": 1,
+      "y": 1,
+      "w": 144,
+      "h": 200
+    },
+    "maze.walls/1": {
+      "x": 149,
+      "y": 1,
+      "w": 144,
+      "h": 200
+    },
+    "pellet.dot/0": {
+      "x": 297,
+      "y": 1,
+      "w": 2,
+      "h": 2,
+      "source": {
+        "x": 3,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      }
+    },
+    "pellet.energizer/0": {
+      "x": 1,
+      "y": 205,
+      "w": 8,
+      "h": 8
+    },
+    "pellet.energizer/1": {
+      "x": 297,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "source": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    }
+  }
+}

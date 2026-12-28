@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "waka-wa",
+  "name": "Moss Chomp Wa",
+  "kind": "sequence",
+  "durationSec": 0.11,
+  "tracks": [
+    {
+      "id": "chomp",
+      "wave": "rasp",
+      "level": 0.2,
+      "events": [
+        {
+          "delaySec": 0,
+          "sweep": [
+            [0, 763],
+            [0.11, 371]
+          ]
+        }
+      ]
+    }
+  ]
+}

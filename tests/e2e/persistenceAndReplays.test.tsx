@@ -1,7 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import type { Replay } from "../../src/game/replay";
-import { reloadSounds, soundFor } from "../../src/audio/soundFiles";
+import { artProblems } from "../../src/assets/artProblems";
+import { colorOf } from "../../src/assets/colors";
+import { skin } from "../../src/assets/skin";
+import { skinLibrary } from "../../src/game/skinLibrary";
+import { skinToOpen } from "../../src/utils/skinChoice";
 import gameSound from "../../src/game/sound/GameSound";
 import { uiConfig } from "../../src/config/ui.config";
 import { freshBrowser, mountApp, playingApp, unmountApp, wait } from "./app";
@@ -76,39 +80,65 @@ describe("e2e: options, presets and remapped keys", () => {
       .toHaveAttribute("aria-pressed", "true");
   });
 
-  it("a sound set is offered only when there is one, and survives a reload", async () => {
-    const files = ["src/audio/sets/test-set/coin.sound.json"];
-    const own = page.getByRole("button", { name: "The game's own" });
-    const set = page.getByRole("button", { name: "test-set" });
+  it("Options taller than the window opens at its top, and scrolls to its end", async () => {
+    await page.viewport(700, 500);
+    await mountApp();
+    await page.getByRole("button", { name: /Options/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    const view = dialog.element();
+    const panel = view.firstElementChild!;
+    expect(view.scrollTop).toBe(0);
+    expect(panel.getBoundingClientRect().height).toBeGreaterThan(window.innerHeight);
+    // Its entrance animation may still be moving it a little
+    await expect.poll(() => panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    view.scrollTop = view.scrollHeight;
+    await expect
+      .poll(() => panel.getBoundingClientRect().bottom)
+      .toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it("a skin chosen in Options changes what is seen and heard, and is kept", async () => {
+    const own = page.getByRole("button", { name: "Nombit", exact: true });
+    const moss = page.getByRole("button", { name: "Moss" });
     const openOptions = () => page.getByRole("button", { name: /Options/ }).click();
-    const fetched = vi.spyOn(window, "fetch");
+    const look = () => [skin.clip("maze.walls")?.sheet.id, colorOf("ready")];
+    const address = location.href;
+    const isSkin = (id: string) => skinLibrary.has(id);
     try {
       await mountApp();
       await openOptions();
-      await expect.element(page.getByRole("button", { name: "Done" })).toBeVisible();
-      expect(set.query()).toBeNull();
-      unmountApp();
-
-      fetched.mockResolvedValueOnce(Response.json({ ...soundFor("coin"), name: "Another" }));
-      await reloadSounds(files);
-      await mountApp();
-      await openOptions();
       await expect.element(own).toHaveAttribute("aria-pressed", "true");
-      await set.click();
-      await expect.element(set).toHaveAttribute("aria-pressed", "true");
-      expect(gameSound.soundSet).toBe("test-set");
+      await expect.poll(look).toEqual(["sprites", "#ffff00"]);
+      await moss.click();
+      await expect.element(moss).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(look).toEqual(["moss", "#ffe08a"]);
+      expect(skin.clip("nibble.death")?.sheet.id).toBe("sprites"); // it has none
+      expect(gameSound.soundSet).toBe("moss");
+      expect(new URL(location.href).searchParams.get("skin")).toBe("moss");
+      expect(artProblems()).toEqual([]);
 
-      unmountApp();
-      gameSound.chooseSet(null);
-      await mountApp();
-      await expect.poll(() => gameSound.soundSet).toBe("test-set");
-      await openOptions();
+      // Opened again without it in the address: the last choice
+      history.replaceState(null, "", address);
+      expect(skinToOpen(isSkin)).toBe("moss");
       await own.click();
-      await expect.poll(() => gameSound.soundSet).toBeNull();
+      await expect.poll(look).toEqual(["sprites", "#ffff00"]);
+      expect(gameSound.soundSet).toBeNull();
+      expect(location.href).toBe(address);
+      expect(skinToOpen(isSkin)).toBeNull();
+      // The address counts for its visit, if there is such a skin
+      const withSkin = (id: string) => {
+        const url = new URL(address);
+        url.searchParams.set("skin", id);
+        history.replaceState(null, "", url);
+        return skinToOpen(isSkin);
+      };
+      expect(withSkin("moss")).toBe("moss");
+      expect(withSkin("nothing")).toBeNull();
     } finally {
-      fetched.mockResolvedValueOnce(new Response("", { status: 404 }));
-      await reloadSounds(files); // the file taken away
-      fetched.mockRestore();
+      history.replaceState(null, "", address);
+      await skinLibrary.choose(null);
+      gameSound.chooseSet(null);
     }
   });
 });

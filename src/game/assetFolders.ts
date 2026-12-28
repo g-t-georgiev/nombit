@@ -7,6 +7,8 @@
  *   its Aseprite drawings by the dev server (gs2dPack.js).
  * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
  *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
+ * - `skins/<id>/`: the skins (skinLibrary.ts), each with a `skin.json` and its own `sprites/`.
+ *   Its sheets are loaded when it is chosen. Its `sounds/` are read by audio/soundFiles.ts.
  *
  * The files are bundled at build time. In dev builds, when LDtk saves or the Studio writes a file
  * ("Send to game", or export on save), Vite runs this module again and the new art and levels show at
@@ -15,7 +17,9 @@
 import { setArtProblems } from "../assets/artProblems";
 import { REQUIRED_CLIPS, skin } from "../assets/skin";
 import { loadSheets } from "../assets/loadSheets";
+import { skinToOpen } from "../utils/skinChoice";
 import { levelLibrary } from "./levelLibrary";
+import { skinLibrary } from "./skinLibrary";
 
 const levelFiles = import.meta.glob("/assets/levels/*.level.json", {
   eager: true,
@@ -34,9 +38,18 @@ const spriteImages = import.meta.glob<string>("/assets/sprites/*.{png,webp,gif,j
   import: "default",
 });
 
-/** The ids this module put in the skin last time (so files taken away go too). */
-const previous: string[] =
-  (import.meta.hot?.data as { spriteIds?: string[] } | undefined)?.spriteIds ?? [];
+const aboutSkins = import.meta.glob("/skins/*/skin.json", { eager: true, import: "default" });
+const skinSheets = import.meta.glob("/skins/*/sprites/*.json", { import: "default" });
+const skinImages = import.meta.glob<string>("/skins/*/sprites/*.{png,webp,gif,jpg,jpeg}", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+/** Kept in dev builds when Vite runs this module again: the ids it put in the skin (so files
+ * taken away go too), which are there once it has run. */
+const kept = (import.meta.hot?.data ?? {}) as { spriteIds?: string[] };
+const previous: string[] = kept.spriteIds ?? [];
 
 /** Reads the folders: the levels now, the sprites as their images load; reports what's wrong. */
 async function loadAssetFolders(): Promise<void> {
@@ -48,10 +61,20 @@ async function loadAssetFolders(): Promise<void> {
     const url = spriteImages[`/assets/sprites/${name}`];
     return url && url + fresh;
   };
+  skinLibrary.setFiles({
+    about: aboutSkins,
+    sheets: skinSheets,
+    images: Object.fromEntries(Object.entries(skinImages).map(([p, url]) => [p, url + fresh])),
+  });
+  const isFirst = kept.spriteIds === undefined;
+  const chosen = isFirst ? skinToOpen((id) => skinLibrary.has(id)) : skinLibrary.chosen;
+  // The skin's drawings are read first and shown last, so the game's own never flash by
+  const showSkin = await skinLibrary.load(chosen);
   const { ids, problems } = await loadSheets(skin, spriteFiles, imageUrl, REQUIRED_CLIPS);
   for (const id of previous) if (!ids.includes(id)) skin.remove(id);
-  if (import.meta.hot) (import.meta.hot.data as { spriteIds?: string[] }).spriteIds = ids;
-  setArtProblems(problems);
+  kept.spriteIds = ids;
+  setArtProblems("game", "assets/sprites/", problems);
+  showSkin();
 }
 
 // Read when the game's page loads (importing this module), and again in dev builds whenever a
