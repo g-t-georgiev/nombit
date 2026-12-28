@@ -13,7 +13,7 @@ React UI. Everything else (rewind, replays, tests, the agent driver) works becau
             │    │  tick()                     render()                   │         │
             │    ▼                               ▼                        │         │
             │  ┌────────────────────┐    GameRenderer (canvas)           │         │
-            │  │ GameEngine (sim)   │──── sim events ──▶ dispatch ────────┴─▶ SoundEngine
+            │  │ GameEngine (sim)   │──── sim events ──▶ dispatch ────────┴─▶ GameSound ─▶ SoundEngine
             │  │ pure, deterministic│                                               │
             │  └────────────────────┘                                               │
             └───────────────────────────────────────────────────────────────────────┘
@@ -218,7 +218,7 @@ or any editor, the running game takes the new sound without a reload and plays i
 two seconds; the siren or intermission tune playing at that moment just changes. A file that can't
 be used leaves the old sound, and the reason goes to the console and to the Studio. A browser plays
 nothing before the first click or key on the page
-([gameSounds.ts](../../src/audio/gameSounds.ts)).
+([soundFiles.ts](../../src/audio/soundFiles.ts), [GameSound.ts](../../src/game/sound/GameSound.ts)).
 
 A replay made on a maze unlike the built-in one carries it (its `maze` field), so it plays back the same anywhere, and practice
 patterns and the death heatmap are kept per maze. `vp run level:export` writes the built-in maze
@@ -265,7 +265,8 @@ golden tests are unchanged; a test checks that the demo still plays exactly as r
 2. calls `engine.update()` and measures it (speed recorder, tick rate);
 3. updates the practice tools, input latency and score pop-ups;
 4. **flushes the sim events**: each one becomes sounds and UI bus notifications;
-5. syncs the siren with the game's state;
+5. brings the sound in line with the game's state: the siren, an intermission's tune, the sound
+   option;
 6. in dev builds, checks the runtime invariants.
 
 ### The game loop
@@ -429,19 +430,35 @@ The drawing never touches the simulation: skins change nothing in replays or has
 
 ### Sound
 
-[SoundEngine.ts](../../src/audio/SoundEngine.ts) makes every sound with the Web Audio API
-(wavetables built in code, no audio files). The siren is one oscillator re-tuned as the game's
-state changes, chosen by [siren.ts](../../src/game/siren.ts).
+Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
 
-An intermission's tune is a `.sound.json` as long as its scene, listed under `intermissions` in
-[gameSounds.ts](../../src/audio/gameSounds.ts) by the intermission's number. The runner gives the
-sound engine the scene's place and speed on every frame (`updateIntermissionTune`), so the tune
-stops with a pause, goes on from where the scene is, and is put back in step after a rewind.
+- **`src/audio/` plays sounds and knows nothing of the game.**
+  [SoundEngine.ts](../../src/audio/SoundEngine.ts) makes them with the Web Audio API (wavetables
+  built in code, no audio files). Sounds are loaded under a key, a file's name in
+  `src/audio/sounds/`, and `engine.play("coin", { channel, replace, from, rate, seconds })` plays
+  one. [soundFiles.ts](../../src/audio/soundFiles.ts) reads the files, and
+  [SoundBank.ts](../../src/audio/SoundBank.ts) keeps the right sound loaded under each key.
+- **`src/game/sound/` decides what is heard.** [soundTable.ts](../../src/game/sound/soundTable.ts)
+  has every choice as data: the sound of each event, the two the chomp alternates between and its
+  shortest gap, the siren of each state and stage, the intermissions' tunes, the channels.
+  [CuePlayer.ts](../../src/game/sound/CuePlayer.ts) plays what happens,
+  [SirenController.ts](../../src/game/sound/SirenController.ts) keeps the siren
+  [siren.ts](../../src/game/siren.ts) asks for, and
+  [IntermissionTune.ts](../../src/game/sound/IntermissionTune.ts) keeps a tune in step with its
+  scene. [GameSound.ts](../../src/game/sound/GameSound.ts) puts them together: the runner tells it
+  what happened (`happened`) and what goes on (`follow`).
+
+To give something else a sound, add its file and a line to the table. The sound option belongs to
+the game's settings (`settings.soundEnabled`); the engine only has a switch that follows it.
+
+An intermission's tune is a `.sound.json` as long as its scene. Every frame it is given the scene's
+place and speed, so it stops with a pause, goes on from where the scene is, and is put back in step
+after a rewind.
 
 **Sound sets**: another version of the game's sounds, to switch to while the game runs. Each folder
 in `src/audio/sets/` is one, named after the folder, and holds only the sounds that are different in
 it, in files named as the game's own: `src/audio/sets/<set>/coin.sound.json` replaces the coin.
-`soundEngine.setSoundSet(name)` chooses one, and `null` the game's own sounds (the default);
+`gameSound.chooseSet(name)` chooses one, and `null` the game's own sounds (the default);
 `soundSets()` lists them. The siren and an intermission's tune change over at once. A file for a
 sound the game doesn't have, or of the wrong kind, is reported on the console and left out. A set
 changes only what is heard, never the simulation or a replay. `gs2d.json` names the folder for the

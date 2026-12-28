@@ -5,9 +5,9 @@ This document is the self-contained contract between **`SoundEngine`** (`src/aud
 Any `.sound.json` file conforming to this specification and [`docs/sound-asset.schema.json`](./sound-asset.schema.json) can be validated with `parseSoundAsset()` and played directly with:
 
 ```ts
-import soundEngine, { SoundAssetModel, type SoundAsset } from "./audio/SoundEngine";
+import { SoundEngine } from "./audio/SoundEngine";
 
-const handle = soundEngine.playAudioData(assetJson, {
+const handle = new SoundEngine().playAudioData(assetJson, {
   targetFps: 60.60606,
 });
 ```
@@ -67,11 +67,12 @@ These are the 32-step `0..15` integer arrays exported by `BUILTIN_WAVES`:
 
 ## 3. Frame-Rate Constants & Timing Rules
 
-| Constant            | Value       | Meaning                                                                                  |
-| :------------------ | :---------- | :--------------------------------------------------------------------------------------- |
-| `SIM_FPS`           | `60`        | Simulation frame basis used to turn seconds into ticks (`src/game/constants.ts`)         |
-| `ARCADE_REFRESH_HZ` | `60.606_06` | Original arcade CRT refresh rate (real-time loop default when `arcadeRefreshRate` is on) |
-| `GAME_START_FRAMES` | `252`       | `PLAYER_ONE (135)` + `READY_FRAMES_GAME_START (117)` = `4.2 s` at `60 Hz`                |
+| Constant                   | Value       | Meaning                                                        |
+| :------------------------- | :---------- | :------------------------------------------------------------- |
+| `DEFAULT_FPS_BASES.sim`    | `60`        | The frame basis of a sound that names none (`timing.fpsBasis`) |
+| `DEFAULT_FPS_BASES.arcade` | `60.606_06` | The original arcade screen's refresh rate                      |
+
+They belong to the format (`src/audio/SoundAsset.ts`), whatever speed a game runs at.
 
 How `playAudioData(asset, options)` resolves timing:
 

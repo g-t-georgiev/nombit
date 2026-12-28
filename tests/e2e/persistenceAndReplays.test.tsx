@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import type { Replay } from "../../src/game/replay";
-import soundEngine, { GAME_SOUNDS } from "../../src/audio/SoundEngine";
-import { reloadSounds } from "../../src/audio/gameSounds";
+import { reloadSounds, soundFor } from "../../src/audio/soundFiles";
+import gameSound from "../../src/game/sound/GameSound";
 import { uiConfig } from "../../src/config/ui.config";
 import { freshBrowser, mountApp, playingApp, unmountApp, wait } from "./app";
 import l1ClearToL2 from "../golden/l1-clear-to-l2.json";
@@ -89,22 +89,22 @@ describe("e2e: options, presets and remapped keys", () => {
       expect(set.query()).toBeNull();
       unmountApp();
 
-      fetched.mockResolvedValueOnce(Response.json({ ...GAME_SOUNDS.coin, name: "Another" }));
+      fetched.mockResolvedValueOnce(Response.json({ ...soundFor("coin"), name: "Another" }));
       await reloadSounds(files);
       await mountApp();
       await openOptions();
       await expect.element(own).toHaveAttribute("aria-pressed", "true");
       await set.click();
       await expect.element(set).toHaveAttribute("aria-pressed", "true");
-      expect(soundEngine.getSoundSet()).toBe("test-set");
+      expect(gameSound.soundSet).toBe("test-set");
 
       unmountApp();
-      soundEngine.setSoundSet(null);
+      gameSound.chooseSet(null);
       await mountApp();
-      await expect.poll(() => soundEngine.getSoundSet()).toBe("test-set");
+      await expect.poll(() => gameSound.soundSet).toBe("test-set");
       await openOptions();
       await own.click();
-      await expect.poll(() => soundEngine.getSoundSet()).toBeNull();
+      await expect.poll(() => gameSound.soundSet).toBeNull();
     } finally {
       fetched.mockResolvedValueOnce(new Response("", { status: 404 }));
       await reloadSounds(files); // the file taken away

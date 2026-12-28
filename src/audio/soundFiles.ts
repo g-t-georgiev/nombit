@@ -1,5 +1,10 @@
 import { parseSoundAsset, type SoundAsset } from "./SoundAsset";
-import type { SoundLoopAsset, SoundSequenceAsset } from "./SoundAsset";
+
+/**
+ * The sound files there are, by key: a file's name without its ending ("coin"). The game's own
+ * are in `sounds/`; a folder in `sets/` is a sound set, with other sounds under the same keys.
+ * What each is for is the game's business (`game/sound/soundTable.ts`).
+ */
 
 /** A sound's file from the repository's root: the game's own, or a sound set's (its folder). */
 const SOUND_FILE = /^src\/audio\/(?:sounds|sets\/([^/]+))\/([^/]+)\.sound\.json$/;
@@ -12,50 +17,52 @@ const files = {
 
 type Sounds = Map<string, SoundAsset>;
 
-/** Kept in dev builds when Vite runs this module again: the same sounds, changed in place. */
+/** A sound's file was saved while the game runs (dev builds), or a set's taken away (null). */
+export interface SavedSound {
+  key: string;
+  /** The set it belongs to, or null for the game's own. */
+  set: string | null;
+  sound: SoundAsset | null;
+}
+
+/** Kept in dev builds when Vite runs this module again. */
 interface Kept {
   sounds?: Sounds;
   sets?: Map<string, Sounds>;
-  saved?: (sound: SoundAsset) => void;
+  saved?: (saved: SavedSound) => void;
 }
 const kept: Kept = (import.meta.hot?.data as Kept | undefined) ?? {};
-/** The game's sounds, by their file's name without its ending. */
+/** The game's own sounds, by key. */
 const sounds: Sounds = (kept.sounds ??= new Map<string, SoundAsset>());
 /** The sound sets by name, each with only the sounds that are different in it. */
 const sets: Map<string, Sounds> = (kept.sets ??= new Map<string, Sounds>());
 
 /**
- * Puts what a sound's file says now in place of what was read before, in the same object, so
- * whoever holds the sound has the new one. Returns the sound, or null when nothing changed;
- * throws why when the file can't be used, and the sound stays as it was.
+ * Puts what a sound's file says now in place of what was read before, and tells who listens when
+ * it is another sound. Throws why when the file can't be used, and the sound stays as it was.
  */
-function putSound(set: string | undefined, name: string, raw: unknown): SoundAsset | null {
+function putSound(set: string | undefined, key: string, raw: unknown): void {
   const read = parseSoundAsset(raw);
-  const own = sounds.get(name);
-  if (set !== undefined && !own) throw new Error(`The game has no sound "${name}".`);
+  const own = sounds.get(key);
+  if (set !== undefined && !own) throw new Error(`The game has no sound "${key}".`);
   if (own && read.kind !== own.kind) {
-    throw new Error(`The game needs a ${own.kind} for "${name}", and this is a ${read.kind}.`);
+    throw new Error(`The game needs a ${own.kind} for "${key}", and this is a ${read.kind}.`);
   }
   let into = sounds;
   if (set !== undefined) {
     into = sets.get(set) ?? new Map();
     sets.set(set, into);
   }
-  const sound = into.get(name);
-  if (!sound) {
-    const added = { ...read };
-    into.set(name, added);
-    return added;
-  }
-  if (JSON.stringify(read) === JSON.stringify(sound)) return null;
-  for (const key of Object.keys(sound)) delete (sound as unknown as Record<string, unknown>)[key];
-  return Object.assign(sound, read);
+  if (JSON.stringify(read) === JSON.stringify(into.get(key))) return;
+  into.set(key, read);
+  kept.saved?.({ key, set: set ?? null, sound: read });
 }
 
 /** Takes a sound out of a set: the game's own is heard again. A set left empty goes too. */
-function dropFromSet(set: string, name: string): void {
-  sets.get(set)?.delete(name);
+function dropFromSet(set: string, key: string): void {
+  if (!sets.get(set)?.delete(key)) return;
   if (sets.get(set)?.size === 0) sets.delete(set);
+  kept.saved?.({ key, set, sound: null });
 }
 
 const paths = new Set<string>();
@@ -64,8 +71,7 @@ for (const [file, raw] of Object.entries(files)) {
   paths.add(path);
   const [, set, name] = SOUND_FILE.exec(path)!;
   try {
-    const changed = putSound(set, name, raw);
-    if (changed) kept.saved?.(changed);
+    putSound(set, name, raw);
   } catch (error) {
     // The game can't do without its own sounds when it starts. A set's that can't be used, or
     // any saved while the game runs, leaves the others alone
@@ -83,18 +89,16 @@ for (const [set, own] of sets) {
 /** The names of the sound sets there are. */
 export const soundSets = (): string[] => [...sets.keys()].sort();
 
-/** What is heard for one of the game's own sounds with a set chosen: the set's, if it has it. */
-export function soundInSet<T extends SoundAsset>(own: T, set: string | null): T {
-  const chosen = set === null ? undefined : sets.get(set);
-  if (!chosen) return own;
-  for (const [name, sound] of sounds) {
-    if (sound === own) return (chosen.get(name) as T | undefined) ?? own; // the same kind: putSound
-  }
-  return own;
+/** The keys of the game's sounds. */
+export const soundKeys = (): string[] => [...sounds.keys()];
+
+/** The sound under a key: a set's, if one is given and has it, or else the game's own. */
+export function soundFor(key: string, set: string | null = null): SoundAsset | undefined {
+  return (set === null ? undefined : sets.get(set)?.get(key)) ?? sounds.get(key);
 }
 
-/** What to do with a sound saved while the game runs (dev builds): SoundEngine plays it. */
-export function onSoundSaved(listener: (sound: SoundAsset) => void): void {
+/** What to do with a sound saved while the game runs (dev builds): the game plays it. */
+export function onSoundSaved(listener: (saved: SavedSound) => void): void {
   kept.saved = listener;
 }
 
@@ -116,51 +120,13 @@ export async function reloadSounds(paths: string[]): Promise<void> {
       continue;
     }
     try {
-      const changed = putSound(set, name, await response.json());
-      if (changed) kept.saved?.(changed);
+      putSound(set, name, await response.json());
     } catch (error) {
       problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   if (problems.length > 0) throw new Error(problems.join(" "));
 }
-
-function sequence(name: string): SoundSequenceAsset {
-  const asset = sounds.get(name);
-  if (asset?.kind !== "sequence") throw new Error(`The game needs a sequence sound "${name}".`);
-  return asset;
-}
-
-function loop(name: string): SoundLoopAsset {
-  const asset = sounds.get(name);
-  if (asset?.kind !== "loop") throw new Error(`The game needs a loop sound "${name}".`);
-  return asset;
-}
-
-/**
- * Validated built-in `.sound.json` data assets driving all game SFX, tunes, and siren stages.
- */
-export const GAME_SOUNDS = {
-  intro: sequence("intro"),
-  /** The intermissions' tunes, by the intermission's number. */
-  intermissions: {
-    1: sequence("intermission-1"),
-    2: sequence("intermission-2"),
-    3: sequence("intermission-3"),
-  } as Readonly<Record<number, SoundSequenceAsset | undefined>>,
-  wakaWa: sequence("waka-wa"),
-  wakaKa: sequence("waka-ka"),
-  eatEnemy: sequence("eat-enemy"),
-  eatFruit: sequence("eat-fruit"),
-  death: sequence("death"),
-  coin: sequence("coin"),
-  extraLife: sequence("extra-life"),
-  sirenNormal: [0, 1, 2, 3, 4].map((stage) =>
-    loop(`siren-normal-${stage}`)
-  ) as readonly SoundLoopAsset[],
-  sirenFrightened: loop("siren-frightened"),
-  sirenEyes: loop("siren-eyes"),
-} as const;
 
 // In dev builds a saved sound runs this module again instead of reloading the page
 if (import.meta.hot) import.meta.hot.accept();

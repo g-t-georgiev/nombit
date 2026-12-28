@@ -1,0 +1,24 @@
+0: stop 54 (cdacee6e), start 106 hz=293.66@0 (dd277d61)
+237: start 101 hz=587.33@0 (1f7deccb)
+338: -- pause
+338: stop 101 (b03c8007)
+398: -- play on
+398: start 87 hz=932.33@0 (23b673b7)
+458: -- speed 0.5
+458: stop 87 (9e789137), start 79 hz=1108.73@0 (30a12e34)
+498: -- speed 2
+498: stop 79 (3f2427d4), start 73 hz=698.46@0 (a52a81c6)
+538: -- speed 1
+538: stop 73 (6123a68c), start 67 hz=587.33@0 (585f5a83)
+578: -- sound off
+578: stop 67 (bbfd78d0)
+598: -- sound on
+598: start 61 hz=587.33@0.2475 (79951f71)
+618: -- the page was hidden for a second
+618: stop 61 (800bf458), start 61 hz=587.33@0 (aaf13e63)
+638: -- rewind
+638: stop 61 (5d08bcde)
+648: -- play on from there
+648: start 63 hz=587.33@0 (41ef8350)
+678: -- skip
+678: stop 63 (4bb1ed22)

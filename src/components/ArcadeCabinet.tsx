@@ -1,7 +1,8 @@
 import { GAME_TITLE, GAME_TITLE_CAPS } from "../brand";
 import type { Direction } from "../types";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import soundEngine, { soundSets } from "../audio/SoundEngine";
+import { soundSets } from "../audio/soundFiles";
+import gameSound from "../game/sound/GameSound";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../game/constants";
 import GameEvents from "../core/EventBus";
 import GameEngine from "../game/GameEngine";
@@ -92,7 +93,7 @@ export const ArcadeCabinet: React.FC<{
     () => loadPreference<RulesPreset>(PREF_PRESET) ?? "ARCADE"
   );
   const [soundSet, setSoundSet] = useState(() => loadPreference<string>(PREF_SOUND_SET));
-  useEffect(() => soundEngine.setSoundSet(soundSet), [soundSet]);
+  useEffect(() => gameSound.chooseSet(soundSet), [soundSet]);
   const [showDpad, setShowDpad] = useState(false);
   // The column's height besides the screen (the HUD, the replay bar), measured: the screen gets
   // what is left of the window's height
@@ -306,7 +307,6 @@ export const ArcadeCabinet: React.FC<{
         delete window.gameAgent;
         delete window.gameAssets;
       }
-      soundEngine.stopSiren();
     };
     // Once per mount: the hooks' functions read refs, so the first ones stay valid
   }, []);
@@ -350,7 +350,7 @@ export const ArcadeCabinet: React.FC<{
     const e = engineRef.current;
     if (!e) return;
     setSetting(e, "soundEnabled", !e.settings.soundEnabled);
-    soundEngine.setEnabled(e.settings.soundEnabled);
+    gameSound.setEnabled(e.settings.soundEnabled);
   };
 
   const handleSelectSoundSet = (name: string | null) => {
