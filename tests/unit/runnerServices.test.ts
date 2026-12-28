@@ -4,7 +4,7 @@ import { GameRunner } from "../../src/game/GameRunner";
 import GameEvents, { EventBus } from "../../src/core/EventBus";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { ARCADE_REFRESH_HZ } from "../../src/game/constants";
-import { SoundEngine } from "../../src/audio/SoundEngine";
+import { SoundPlayer } from "../../src/audio/SoundPlayer";
 import { GameSound } from "../../src/game/sound/GameSound";
 
 describe("A runner's own event bus and sound engine (M5)", () => {
@@ -44,7 +44,7 @@ describe("The intermission's tune follows the game", () => {
   function inIntermission() {
     const calls: Array<{ at: number; rate: number }> = [];
     let playing = false;
-    const sound = new GameSound(new SoundEngine(() => null));
+    const sound = new GameSound(new SoundPlayer(() => null));
     sound.tune.follow = (place) => {
       playing = place !== null;
       if (place) calls.push({ at: place.atSec, rate: place.rate });

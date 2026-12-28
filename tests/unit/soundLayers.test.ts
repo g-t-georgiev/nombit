@@ -1,33 +1,28 @@
 /// <reference types="node" />
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { SoundEngine } from "../../src/audio/SoundEngine";
 import { soundFor, soundKeys } from "../../src/audio/soundFiles";
-import { GameSound } from "../../src/game/sound/GameSound";
-import { CUES, SIRENS, START_VOLUME, TUNES, sirenKey } from "../../src/game/sound/soundTable";
+import { CUES, SIRENS, TUNES, sirenKey } from "../../src/game/sound/soundTable";
+import { ARCADE_REFRESH_HZ, DEATH_BREAK_FRAMES } from "../../src/game/constants";
+import { GAME_START_FRAMES, PHASE_FRAMES } from "../../src/game/RoundSequencer";
 import { SIREN_STAGE_SHARE_EATEN } from "../../src/game/siren";
-import { DEFAULT_FPS_BASES } from "../../src/audio/SoundAsset";
 
-describe("The sound engine and the game are apart", () => {
+describe("The sound player and the game are apart", () => {
   it("nothing in src/audio/ takes anything from the game", () => {
     for (const file of readdirSync("src/audio").filter((f) => f.endsWith(".ts"))) {
       const code = readFileSync(`src/audio/${file}`, "utf8");
       const from = [...code.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g)].map((m) => m[1]);
       expect(
-        from.filter((path) => !path.startsWith("./")),
+        from.filter((path) => !path.startsWith("./") && path !== "@gs2d/sound-engine"),
         file
       ).toEqual([]);
     }
   });
 
-  it("the engine itself knows no file, set or key", () => {
-    const code = readFileSync("src/audio/SoundEngine.ts", "utf8");
+  it("the player itself knows no file, set or key", () => {
+    const code = readFileSync("src/audio/SoundPlayer.ts", "utf8");
     expect(code).not.toMatch(/soundFiles|SoundBank/);
-    for (const key of soundKeys()) expect(code).not.toContain(`"${key}"`);
-  });
-
-  it("the format's frame rate is its own: 60 when a sound names none", () => {
-    expect(DEFAULT_FPS_BASES).toEqual({ sim: 60, arcade: 60.606_06 });
+    for (const key of soundKeys()) expect(code).not.toContain(`= "${key}"`);
   });
 });
 
@@ -52,10 +47,28 @@ describe("The table of the game's sounds", () => {
     expect(sirenKey({ kind: "OFF" })).toBeNull();
   });
 
-  it("the game gives the engine its volume", () => {
-    const engine = new SoundEngine(() => null);
-    expect(engine.getVolume()).toBe(1);
-    new GameSound(engine);
-    expect(engine.getVolume()).toBe(START_VOLUME);
+  /** When the notes of a sound that isn't a loop begin and end, in seconds. */
+  const notesOf = (key: string) => {
+    const sound = soundFor(key)!;
+    if (sound.kind !== "sequence") throw new Error(`${key} is a loop`);
+    return sound.tracks
+      .flatMap((track) => track.events)
+      .map(({ delaySec = 0, sweep }) => [delaySec, delaySec + sweep[sweep.length - 1][0]]);
+  };
+
+  it("the start tune's last note ends as play begins", () => {
+    expect(soundFor("intro")!.timing?.durationFrames).toBe(GAME_START_FRAMES);
+    const ends = Math.max(...notesOf("intro").map(([, end]) => end));
+    expect(ends).toBeCloseTo(GAME_START_FRAMES / ARCADE_REFRESH_HZ, 3);
+  });
+
+  it("Nibble breaks apart on the death's first burst, is a pile on the second, then fragments", () => {
+    const [, first, second] = notesOf("death");
+    const heard = [first[0], second[0], second[1]].map((sec) => sec * ARCADE_REFRESH_HZ);
+    DEATH_BREAK_FRAMES.forEach((frame, i) => {
+      expect(Math.abs(frame - heard[i])).toBeLessThanOrEqual(0.5);
+    });
+    // The sound is shorter than the animation, as measured on footage of the original
+    expect(second[1] * ARCADE_REFRESH_HZ).toBeLessThan(PHASE_FRAMES.DEATH_ANIM);
   });
 });

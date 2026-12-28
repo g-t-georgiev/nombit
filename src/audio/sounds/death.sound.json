@@ -4,6 +4,9 @@
   "name": "Nibble Death",
   "kind": "sequence",
   "durationSec": 1.5,
+  "timing": {
+    "fpsBasis": 60.60606
+  },
   "tracks": [
     {
       "id": "wobble",

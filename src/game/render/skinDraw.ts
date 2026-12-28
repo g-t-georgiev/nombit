@@ -41,8 +41,15 @@ export function frameFor(name: string, drawings: number, counters: Counters): Fr
       if (mouth.position < 0) return { step: 0 };
       return { step: Math.floor((mouth.position * drawings) / 8) };
     }
-    case "phase":
-      return counters.phase ?? { done: 0, total: 1 };
+    case "phase": {
+      const phase = counters.phase ?? { done: 0, total: 1 };
+      const { last = [] } = timing;
+      const before = drawings - last.length;
+      if (last.length === 0 || before < 1) return phase; // too few drawings: evenly spread
+      const begun = last.filter((frame) => phase.done >= frame).length;
+      if (begun > 0) return { step: before + begun - 1 };
+      return { step: Math.floor((phase.done * before) / last[0]) };
+    }
     case "frames":
       return { step: Math.floor((counters.frame ?? 0) / timing.every) };
     case "burst": {

@@ -1,5 +1,5 @@
 import type { EnemyType, PlayState } from "../types";
-import { SIM_FPS } from "./constants";
+import { ARCADE_REFRESH_HZ, SIM_FPS } from "./constants";
 
 /**
  * The timed phases of a round (plan A2). The engine runs the simulation only in `PLAYING`;
@@ -45,7 +45,7 @@ export const PHASE_FRAMES: Record<RoundPhase, number> = {
   PLAYING: UNTIMED,
   ENEMY_EATEN_PAUSE: SIM_FPS,
   DEATH_FREEZE: SIM_FPS,
-  DEATH_ANIM: 110, // 1.8 s: Nibble folds up, then the burst
+  DEATH_ANIM: 110, // 1.8 s: Nibble turns to stone and breaks apart (DEATH_BREAK_FRAMES)
   DEATH_WAIT: 52, // 0.85 s of empty maze
   LEVEL_CLEAR_FREEZE: 115, // 1.9 s, the enemies still shown
   MAZE_FLASH: 8 * MAZE_FLASH_TOGGLE_FRAMES, // four white flashes
@@ -61,10 +61,8 @@ export const READY_FRAMES_GAME_START = 117;
 /** A new game's whole start, PLAYER_ONE then READY. */
 export const GAME_START_FRAMES = PHASE_FRAMES.PLAYER_ONE + READY_FRAMES_GAME_START;
 
-/** The start tune ends this long before play begins. */
-const START_TUNE_ENDS_EARLY_SEC = 0.15;
-/** The start tune's length. */
-export const START_TUNE_SEC = GAME_START_FRAMES / SIM_FPS - START_TUNE_ENDS_EARLY_SEC;
+/** The start tune's length: its last note ends as play begins. */
+export const START_TUNE_SEC = GAME_START_FRAMES / ARCADE_REFRESH_HZ;
 
 /** The coarse state the UI sees for each phase. */
 export const PHASE_PLAY_STATE: Record<RoundPhase, PlayState> = {

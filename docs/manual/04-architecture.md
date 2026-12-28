@@ -13,7 +13,7 @@ React UI. Everything else (rewind, replays, tests, the agent driver) works becau
             │    │  tick()                     render()                   │         │
             │    ▼                               ▼                        │         │
             │  ┌────────────────────┐    GameRenderer (canvas)           │         │
-            │  │ GameEngine (sim)   │──── sim events ──▶ dispatch ────────┴─▶ GameSound ─▶ SoundEngine
+            │  │ GameEngine (sim)   │──── sim events ──▶ dispatch ────────┴─▶ GameSound ─▶ SoundPlayer
             │  │ pure, deterministic│                                               │
             │  └────────────────────┘                                               │
             └───────────────────────────────────────────────────────────────────────┘
@@ -337,6 +337,8 @@ door.
   middle 14 × 14 of their drawing.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
+    The death's last three (broken apart, a pile, fragments) stay the last three: they go with its
+    sound.
     Aseprite's frame durations only matter for its own preview.
   - **Saving a drawing** while the dev server runs packs them (the `.gs2dpack` file in it,
     read by `gs2dPack.js`) into `assets/sprites/` (`sprites.png` and `sprites.sheet.json`), and the
@@ -371,7 +373,10 @@ door.
   - Nibble's mouth follows its position in the tile (closed, half, wide, as Nibble's
     mouth frame; a skin with other than 3 mouth drawings has them spread over the 8 pixels of a
     chomp);
-  - the death is spread over the death phase's 110 frames;
+  - the death takes the death phase's 110 frames: its last three drawings begin with the bursts
+    of its sound and at their end (`DEATH_BREAK_FRAMES`: frames 68, 79 and 90), and the ones
+    before are spread evenly up to them. If the sound's bursts move, move these too: a test
+    compares them;
   - the enemies' two body drawings alternate every `ENEMY_BODY_FRAMES` (8) game frames, an
     estimate (see [Estimates](./03-arcade-rules.md#estimates-and-open-questions));
   - the energizers show the next of their drawings every 10 frames (lit and blank: the arcade's
@@ -432,11 +437,13 @@ The drawing never touches the simulation: skins change nothing in replays or has
 
 Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
 
-- **`src/audio/` plays sounds and knows nothing of the game.**
-  [SoundEngine.ts](../../src/audio/SoundEngine.ts) makes them with the Web Audio API (wavetables
-  built in code, no audio files). Sounds are loaded under a key, a file's name in
-  `src/audio/sounds/`, and `engine.play("coin", { channel, replace, from, rate, seconds })` plays
-  one. [soundFiles.ts](../../src/audio/soundFiles.ts) reads the files, and
+- **`src/audio/` plays sounds and knows nothing of the game.** They are made by the engine Game
+  Studio 2D shares with its games, `@gs2d/sound-engine` (a file of the Studio's releases, see
+  `package.json`; its README describes every call), so a sound is the same here as in the Studio.
+  [SoundPlayer.ts](../../src/audio/SoundPlayer.ts) stands before it: sounds are loaded under a
+  key, a file's name in `src/audio/sounds/`, and
+  `player.play("coin", { channel, replace, from, rate, seconds })` plays one.
+  [soundFiles.ts](../../src/audio/soundFiles.ts) reads the files, and
   [SoundBank.ts](../../src/audio/SoundBank.ts) keeps the right sound loaded under each key.
 - **`src/game/sound/` decides what is heard.** [soundTable.ts](../../src/game/sound/soundTable.ts)
   has every choice as data: the sound of each event, the two the chomp alternates between and its
@@ -449,17 +456,22 @@ Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
   what happened (`happened`) and what goes on (`follow`).
 
 To give something else a sound, add its file and a line to the table. The sound option belongs to
-the game's settings (`settings.soundEnabled`); the engine only has a switch that follows it.
+the game's settings (`settings.soundEnabled`); the player only has a switch that follows it.
 
 An intermission's tune is a `.sound.json` as long as its scene. Every frame it is given the scene's
 place and speed, so it stops with a pause, goes on from where the scene is, and is put back in step
 after a rewind.
 
+The engine turns notes into samples when they are loaded, so a sound starts at once. Notes keep
+their pitch at another speed, which has to be made ready for itself: the start tune's length when
+it is loaded, an intermission's tune when the level before it is cleared.
+
 **Sound sets**: another version of the game's sounds, to switch to while the game runs. Each folder
 in `src/audio/sets/` is one, named after the folder, and holds only the sounds that are different in
 it, in files named as the game's own: `src/audio/sets/<set>/coin.sound.json` replaces the coin.
 `gameSound.chooseSet(name)` chooses one, and `null` the game's own sounds (the default);
-`soundSets()` lists them. The siren and an intermission's tune change over at once. A file for a
+`soundSets()` lists them. The siren and an intermission's tune change over as soon as
+their other sound is ready. A file for a
 sound the game doesn't have, or of the wrong kind, is reported on the console and left out. A set
 changes only what is heard, never the simulation or a replay. `gs2d.json` names the folder for the
 Studio, which writes the sets. Options offers them when

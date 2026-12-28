@@ -1,79 +1,79 @@
-0: start 2 hz=720@0 (2195eb54)
-17: start 1 hz=720@0 (1cf670ee)
-160: start 1 hz=1090@0 (0d8b2a35)
-170: start 1 hz=410@0 (69306451)
-178: start 1 hz=1090@0 (0d8b2a35)
-186: start 1 hz=410@0 (69306451)
-194: start 1 hz=1090@0 (0d8b2a35)
-202: start 1 hz=410@0 (69306451)
-210: start 1 hz=1090@0 (0d8b2a35)
-218: start 1 hz=410@0 (69306451)
-226: start 1 hz=1090@0 (0d8b2a35)
-314: start 1 hz=410@0 (69306451)
-322: start 1 hz=1090@0 (0d8b2a35)
-330: stop 2 (5c853e98), start 3 hz=410@0 (12673c1c)
-339: start 1 hz=1090@0 (0d8b2a35)
-346: start 1 hz=410@0 (69306451)
-570: stop 2 (46175d3e), start 2 hz=720@0 (2195eb54)
-650: start 1 hz=1090@0 (0d8b2a35)
-658: start 1 hz=410@0 (69306451)
-666: start 1 hz=1090@0 (0d8b2a35)
-746: start 1 hz=410@0 (69306451)
-754: start 1 hz=1090@0 (0d8b2a35)
-890: start 1 hz=410@0 (69306451)
-898: start 1 hz=1090@0 (0d8b2a35)
-906: start 1 hz=410@0 (69306451)
-915: start 1 hz=1090@0 (0d8b2a35)
-923: start 1 hz=410@0 (69306451)
-931: start 1 hz=1090@0 (0d8b2a35)
-939: start 1 hz=410@0 (69306451)
-947: start 1 hz=1090@0 (0d8b2a35)
-955: start 1 hz=410@0 (69306451)
-963: start 1 hz=1090@0 (0d8b2a35)
-971: start 1 hz=410@0 (69306451)
-979: start 1 hz=1090@0 (0d8b2a35)
-995: stop 2 (288bfd63)
-1055: start 3 hz=780@0 (fbeca6db)
-1327: start 2 hz=720@0 (2195eb54)
-1334: start 1 hz=410@0 (69306451)
-1340: start 1 hz=1090@0 (0d8b2a35)
-1348: start 1 hz=410@0 (69306451)
-1356: start 1 hz=1090@0 (0d8b2a35)
-1360: start 1 hz=410@0 (69306451)
-1368: start 1 hz=1090@0 (0d8b2a35)
-1610: start 1 hz=410@0 (69306451)
-1618: start 1 hz=1090@0 (0d8b2a35)
-1626: start 1 hz=410@0 (69306451)
-1634: start 1 hz=1090@0 (0d8b2a35)
-1642: start 1 hz=410@0 (69306451)
-1650: start 1 hz=1090@0 (0d8b2a35)
-1658: start 1 hz=410@0 (69306451)
-1666: start 1 hz=1090@0 (0d8b2a35)
-1674: start 1 hz=410@0 (69306451)
-1682: start 1 hz=1090@0 (0d8b2a35)
-1690: start 1 hz=410@0 (69306451)
-1792: start 1 hz=1090@0 (0d8b2a35)
-1802: start 1 hz=410@0 (69306451)
-1810: start 1 hz=1090@0 (0d8b2a35)
-1818: start 1 hz=410@0 (69306451)
-1826: start 1 hz=1090@0 (0d8b2a35)
-1834: start 1 hz=410@0 (69306451)
-1842: start 1 hz=1090@0 (0d8b2a35)
-1845: stop 2 (72bf7e74)
-1905: start 3 hz=780@0 (fbeca6db)
-2177: start 2 hz=720@0 (2195eb54)
-2192: start 1 hz=410@0 (69306451)
-2200: start 1 hz=1090@0 (0d8b2a35)
-2208: start 1 hz=410@0 (69306451)
-2219: start 1 hz=1090@0 (0d8b2a35)
-2227: start 1 hz=410@0 (69306451)
-2258: start 1 hz=1090@0 (0d8b2a35)
-2266: start 1 hz=410@0 (69306451)
-2274: start 1 hz=1090@0 (0d8b2a35)
-2282: start 1 hz=410@0 (69306451)
-2290: start 1 hz=1090@0 (0d8b2a35)
-2298: start 1 hz=410@0 (69306451)
-2306: start 1 hz=1090@0 (0d8b2a35)
-2314: start 1 hz=410@0 (69306451)
-2898: stop 2 (abb6c6b2)
-2958: start 3 hz=780@0 (fbeca6db)
+0: play siren-normal-0 #775f1024 on siren
+17: play eat-fruit #30d980e7 on eat-fruit
+160: play waka-wa #b4980dbe on waka
+170: play waka-ka #43e7cd71 on waka
+178: play waka-wa #b4980dbe on waka
+186: play waka-ka #43e7cd71 on waka
+194: play waka-wa #b4980dbe on waka
+202: play waka-ka #43e7cd71 on waka
+210: play waka-wa #b4980dbe on waka
+218: play waka-ka #43e7cd71 on waka
+226: play waka-wa #b4980dbe on waka
+314: play waka-ka #43e7cd71 on waka
+322: play waka-wa #b4980dbe on waka
+330: cut siren-normal-0, play siren-frightened #26005ba1 on siren, play waka-ka #43e7cd71 on waka
+339: play waka-wa #b4980dbe on waka
+346: play waka-ka #43e7cd71 on waka
+570: cut siren-frightened, play siren-normal-0 #775f1024 on siren
+650: play waka-wa #b4980dbe on waka
+658: play waka-ka #43e7cd71 on waka
+666: play waka-wa #b4980dbe on waka
+746: play waka-ka #43e7cd71 on waka
+754: play waka-wa #b4980dbe on waka
+890: play waka-ka #43e7cd71 on waka
+898: play waka-wa #b4980dbe on waka
+906: play waka-ka #43e7cd71 on waka
+915: play waka-wa #b4980dbe on waka
+923: play waka-ka #43e7cd71 on waka
+931: play waka-wa #b4980dbe on waka
+939: play waka-ka #43e7cd71 on waka
+947: play waka-wa #b4980dbe on waka
+955: play waka-ka #43e7cd71 on waka
+963: play waka-wa #b4980dbe on waka
+971: play waka-ka #43e7cd71 on waka
+979: play waka-wa #b4980dbe on waka
+995: cut siren-normal-0
+1055: play death #09c63b01 on death
+1327: play siren-normal-0 #775f1024 on siren
+1334: play waka-ka #43e7cd71 on waka
+1340: play waka-wa #b4980dbe on waka
+1348: play waka-ka #43e7cd71 on waka
+1356: play waka-wa #b4980dbe on waka
+1360: play waka-ka #43e7cd71 on waka
+1368: play waka-wa #b4980dbe on waka
+1610: play waka-ka #43e7cd71 on waka
+1618: play waka-wa #b4980dbe on waka
+1626: play waka-ka #43e7cd71 on waka
+1634: play waka-wa #b4980dbe on waka
+1642: play waka-ka #43e7cd71 on waka
+1650: play waka-wa #b4980dbe on waka
+1658: play waka-ka #43e7cd71 on waka
+1666: play waka-wa #b4980dbe on waka
+1674: play waka-ka #43e7cd71 on waka
+1682: play waka-wa #b4980dbe on waka
+1690: play waka-ka #43e7cd71 on waka
+1792: play waka-wa #b4980dbe on waka
+1802: play waka-ka #43e7cd71 on waka
+1810: play waka-wa #b4980dbe on waka
+1818: play waka-ka #43e7cd71 on waka
+1826: play waka-wa #b4980dbe on waka
+1834: play waka-ka #43e7cd71 on waka
+1842: play waka-wa #b4980dbe on waka
+1845: cut siren-normal-0
+1905: play death #09c63b01 on death
+2177: play siren-normal-0 #775f1024 on siren
+2192: play waka-ka #43e7cd71 on waka
+2200: play waka-wa #b4980dbe on waka
+2208: play waka-ka #43e7cd71 on waka
+2219: play waka-wa #b4980dbe on waka
+2227: play waka-ka #43e7cd71 on waka
+2258: play waka-wa #b4980dbe on waka
+2266: play waka-ka #43e7cd71 on waka
+2274: play waka-wa #b4980dbe on waka
+2282: play waka-ka #43e7cd71 on waka
+2290: play waka-wa #b4980dbe on waka
+2298: play waka-ka #43e7cd71 on waka
+2306: play waka-wa #b4980dbe on waka
+2314: play waka-ka #43e7cd71 on waka
+2898: cut siren-normal-0
+2958: play death #09c63b01 on death

@@ -112,8 +112,7 @@ The files in `scripts/`:
 
 | File                   | Owns                                                                                  |
 | :--------------------- | :------------------------------------------------------------------------------------ |
-| `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers         |
-| `audio/SoundEngine.ts` | Plays sounds by key, on channels, made with Web Audio; knows nothing of the game      |
+| `audio/SoundPlayer.ts` | Plays sounds by key, on channels, with the shared engine; knows nothing of the game   |
 | `audio/soundFiles.ts`  | Reads the 18 `.sound.json` files and the sound sets; reads one again when it is saved |
 | `audio/SoundBank.ts`   | Keeps the chosen set's sound, or the game's own, loaded under each key                |
 
@@ -236,7 +235,7 @@ The files in `scripts/`:
 | `game/settings.ts`                             | The default rules and settings                                                                                 |
 | `game/gameState.ts`                            | The saved state: shape, hash, capture and restore                                                              |
 | `game/simEvents.ts`                            | The sim event types                                                                                            |
-| `game/sound/GameSound.ts`                      | The game's sound: what happens goes in, the engine is told what to play                                        |
+| `game/sound/GameSound.ts`                      | The game's sound: what happens goes in, the player is told what to play                                        |
 | `game/sound/soundTable.ts`                     | Which sound is for what, as data: events, siren, tunes, channels                                               |
 | `game/sound/CuePlayer.ts`                      | The short sounds of events, taking turns where there are several                                               |
 | `game/sound/SirenController.ts`                | Keeps the background siren the one the game wants                                                              |
@@ -290,10 +289,8 @@ tests), and `helpers.ts`.
 
 ## docs/
 
-| File                           | What it is                                             |
-| :----------------------------- | :----------------------------------------------------- |
-| `docs/manual/`                 | This manual, one file per chapter                      |
-| `docs/plans/`                  | Proposals for work not started yet (the attract mode)  |
-| `docs/AGENT_DRIVER.md`         | A pointer to [Agent driver and API](./08-agent-api.md) |
-| `docs/SOUND_ASSET_SPEC.md`     |                                                        |
-| `docs/sound-asset.schema.json` |                                                        |
+| File                   | What it is                                             |
+| :--------------------- | :----------------------------------------------------- |
+| `docs/manual/`         | This manual, one file per chapter                      |
+| `docs/plans/`          | Proposals for work not started yet (the attract mode)  |
+| `docs/AGENT_DRIVER.md` | A pointer to [Agent driver and API](./08-agent-api.md) |

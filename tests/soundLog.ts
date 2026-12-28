@@ -1,5 +1,11 @@
 import { vi } from "vite-plus/test";
-import { SoundEngine } from "../src/audio/SoundEngine";
+import {
+  SoundPlayer,
+  type PageAudio,
+  type PlayOptions,
+  type Playing,
+  type SoundAsset,
+} from "../src/audio/SoundPlayer";
 import { onSoundSaved, reloadSounds } from "../src/audio/soundFiles";
 import { AgentDriver } from "../src/agent/AgentDriver";
 import { EventBus } from "../src/core/EventBus";
@@ -8,13 +14,12 @@ import { GameRunner } from "../src/game/GameRunner";
 import { GameSound } from "../src/game/sound/GameSound";
 
 /**
- * A game whose every note is written down: a stand-in for the browser's audio notes each
- * oscillator started and stopped, what it plays and when. The recordings in
- * `tests/fixtures/sounds/` were made before the sound code was split up, so a change that alters
- * a sound, its moment or its order shows (`soundRecordings.test.ts`).
+ * A game whose every sound is written down: which, on what channel, from where, how fast, and what
+ * it cuts off. The recordings in `tests/fixtures/sounds/` were made before the shared engine took
+ * over from the game's own, so a change that alters a sound's moment or place shows
+ * (`soundRecordings.test.ts`). What a sound is like is the engine's business, not theirs.
  */
 
-/** A number short enough to read, and the same whichever way it was worked out. */
 const short = (n: number) => String(Number(n.toFixed(4)));
 
 function hash(text: string): string {
@@ -23,107 +28,127 @@ function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** The browser's audio, as far as the game uses it. */
-class AudioLog {
-  /** What happened since the last `take`. */
-  private started: string[][] = [];
-  private stopped: number[] = [];
-  /** Whether the game asked the browser to let its clock run (how often doesn't matter). */
-  private asked = false;
-  private count = 0;
+/** The browser's audio and what the game asks of it. */
+export class AudioLog {
   public now = 0;
   public state: AudioContextState = "running";
+  private began: string[] = [];
+  private cut: string[] = [];
+  /** The sounds made ready at another speed or length. */
+  public prepared: string[] = [];
+  /** Whether the game asked the browser to let its clock run (how often doesn't matter). */
+  private asked = false;
 
-  private param(notes: string[], name: string) {
-    // Times count from the note's own moment, so a line says the same wherever it is
-    const at = (t: number) => short(t - this.now);
-    return {
-      setValueAtTime: (v: number, t: number) => notes.push(`${name}=${short(v)}@${at(t)}`),
-      linearRampToValueAtTime: (v: number, t: number) => notes.push(`${name}>${short(v)}@${at(t)}`),
-    };
+  public ask() {
+    if (this.state !== "running") this.asked = true;
   }
 
-  public readonly context = (() => {
-    // oxlint-disable-next-line typescript/no-this-alias
-    const log = this;
-    const node = (notes: string[]) => ({
-      notes,
-      connect(to: { notes?: string[] }) {
-        // A note's parts (its level, the siren's sweep) are written down with it
-        if (to.notes && to.notes !== notes) notes.push("to", ...to.notes);
-      },
-      disconnect() {},
-    });
-    return {
-      destination: {},
-      get currentTime() {
-        return log.now;
-      },
-      get state() {
-        return log.state;
-      },
-      resume() {
-        log.asked = true;
-        return Promise.resolve();
-      },
-      createPeriodicWave: (real: Float32Array, imag: Float32Array) =>
-        hash([...real, ...imag].map(short).join()),
-      createGain() {
-        const notes: string[] = [];
-        return { ...node(notes), gain: log.param(notes, "level") };
-      },
-      createOscillator() {
-        const notes: string[] = [];
-        const id = log.count++;
-        let ended = false;
-        return {
-          ...node(notes),
-          set type(type: string) {
-            notes.push(type);
-          },
-          frequency: log.param(notes, "hz"),
-          setPeriodicWave: (wave: unknown) => notes.push(String(wave)),
-          start(t: number) {
-            notes.push(`start@${short(t - log.now)}`);
-            log.started.push(notes);
-          },
-          stop(t?: number) {
-            if (t !== undefined) notes.push(`end@${short(t - log.now)}`);
-            else if (!ended) {
-              ended = true;
-              log.stopped.push(id);
-            }
-          },
-        };
-      },
-    } as unknown as AudioContext;
-  })();
+  public begin(key: string, sound: SoundAsset, options: PlayOptions): void {
+    const { channel = key, from = 0, rate = 1, seconds } = options;
+    this.began.push(
+      [
+        `play ${key} #${hash(JSON.stringify(sound))} on ${channel}`,
+        from ? `from ${short(from)}` : "",
+        rate === 1 ? "" : `rate ${short(rate)}`,
+        seconds === undefined ? "" : `in ${short(seconds)} s`,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    );
+  }
+
+  public stopped(key: string): void {
+    this.cut.push(key);
+  }
 
   /** What was heard to begin and end since the last call, in a line, or null. */
   public take(): string | null {
-    const parts: string[] = [];
-    if (this.stopped.length) {
-      parts.push(
-        `stop ${this.stopped.length} (${hash(this.stopped.sort((a, b) => a - b).join())})`
-      );
-    }
-    if (this.started.length) {
-      const first = this.started[0].find((n) => n.startsWith("hz=")) ?? "";
-      const all = this.started.map((notes) => notes.join(" ")).sort();
-      parts.push(`start ${all.length} ${first} (${hash(all.join("\n"))})`);
-    }
+    const parts = [...this.began.sort()];
+    if (this.cut.length) parts.unshift(`cut ${this.cut.sort().join(" ")}`);
     if (this.asked) parts.push("ask to run");
-    this.started = [];
-    this.stopped = [];
+    this.began = [];
+    this.cut = [];
     this.asked = false;
     return parts.length ? parts.join(", ") : null;
   }
 }
 
+/**
+ * Stands in for the page's audio: the shared engine's calls, written down. A sound is ready a
+ * moment after it is loaded, and at another speed only once it was prepared or played at it.
+ */
+export function loggedAudio(log: AudioLog): PageAudio {
+  const sounds = new Map<string, SoundAsset>();
+  const playing = new Map<Playing, { channel?: string }>();
+  const context = {
+    get currentTime() {
+      return log.now;
+    },
+    get state() {
+      return log.state;
+    },
+  };
+  const engine: PageAudio["engine"] = {
+    volume: 1,
+    load: async (key, sound) => {
+      await Promise.resolve();
+      sounds.set(key, sound as SoundAsset);
+    },
+    prepare: async (key, { rate, seconds }) => {
+      await Promise.resolve();
+      if (typeof key === "string" && !sounds.has(key))
+        throw new Error(`Nothing to prepare: ${key}`);
+      log.prepared.push(`${key as string} ${rate === undefined ? `in ${seconds} s` : rate}`);
+    },
+    unlock: () => {
+      log.ask();
+      return Promise.resolve();
+    },
+    play(key, options = {}) {
+      const sound = sounds.get(key);
+      if (!sound) throw new Error(`${key} is played before it is loaded`);
+      log.begin(key, sound, options);
+      const { channel, replace, from = 0, rate = 1, seconds } = options;
+      if (replace) engine.stop(channel);
+      const startedAt = log.now;
+      const length = sound.kind === "loop" ? Infinity : (seconds ?? sound.durationSec / rate);
+      let ended = false;
+      const place = () => from + log.now - startedAt;
+      const over = () => ended || place() >= length;
+      const playback: Playing = {
+        get state() {
+          return over() ? "ended" : "playing";
+        },
+        get position() {
+          return over() ? null : place();
+        },
+        stop() {
+          if (!over()) log.stopped(key);
+          ended = true;
+          playing.delete(playback);
+        },
+      };
+      playing.set(playback, { channel });
+      return playback;
+    },
+    stop(channel) {
+      for (const [playback, on] of playing) {
+        if (channel === undefined || on.channel === channel) playback.stop();
+      }
+    },
+  };
+  return { context, engine };
+}
+
+/** Lets what waits for a sound to be read go on. */
+export async function settled() {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+}
+
 /** A game played with its sounds written down. */
 export function soundLog() {
   const audio = new AudioLog();
-  const sound = new GameSound(new SoundEngine(() => audio.context));
+  const sound = new GameSound(new SoundPlayer(() => loggedAudio(audio)));
   const engine = new GameEngine(0);
   const runner = new GameRunner(engine, { events: new EventBus(), sound });
   const agent = new AgentDriver(engine, runner);
@@ -144,10 +169,11 @@ export function soundLog() {
     /** What was heard, as text. */
     text: () => lines.join("\n") + "\n",
     /** Something done between two frames, named in the recording. */
-    act(what: string, doIt: () => void) {
+    async act(what: string, doIt: () => unknown) {
       write();
       lines.push(`${frame}: -- ${what}`);
-      doIt();
+      await doIt();
+      await settled();
       write();
     },
     /** Runs frames as the page does: the clock moves on by a frame's real time after each. */
@@ -180,6 +206,7 @@ export function soundLog() {
       );
       await reloadSounds([path]);
       vi.unstubAllGlobals();
+      await settled();
       write();
     },
     close: () => onSoundSaved(() => {}),

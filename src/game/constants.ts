@@ -70,6 +70,13 @@ export const FRUIT_CYCLE_FRAMES = 90;
 export const FRUIT_DRAWING_FRAMES = 7;
 
 /**
+ * When the last of the death's drawings appear, in frames of the death animation: Nibble breaks
+ * apart as the first burst of the death sound begins, is a pile as the second does, and only
+ * fragments once it is over (1.12, 1.31 and 1.48 s in `death.sound.json`; a test compares them).
+ */
+export const DEATH_BREAK_FRAMES = [68, 79, 90] as const;
+
+/**
  * Scatter / Chase timing table (durations in seconds, stored in frames).
  *
  * Level 1:
