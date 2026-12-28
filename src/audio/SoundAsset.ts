@@ -1,5 +1,3 @@
-import { ARCADE_REFRESH_HZ, SIM_FPS } from "../game/constants";
-
 /** Built-in 32-step wavetable names provided by SoundEngine. */
 export type BuiltinWaveName = "soft" | "buzz" | "rasp" | "pulse";
 
@@ -113,7 +111,7 @@ export interface PlayAudioDataOptions {
   playbackRate?: number;
   /** Sequences: starts this far into the sound, in its own (unscaled) seconds (default 0). */
   startAtSec?: number;
-  /** Active simulation FPS (e.g. `ARCADE_REFRESH_HZ` or `SIM_FPS`) for FPS-locked assets. */
+  /** Active simulation FPS (e.g. one of `DEFAULT_FPS_BASES`) for FPS-locked assets. */
   targetFps?: number;
   /** Gain multiplier applied to track/loop levels (default 1). */
   level?: number;
@@ -121,6 +119,22 @@ export interface PlayAudioDataOptions {
   tag?: string;
   /** Stop any currently active playback sharing `tag` before starting (default `true`). */
   replaceTag?: boolean;
+}
+
+/** How a loaded sound is played (`SoundEngine.play`). */
+export interface PlayOptions {
+  /** What it plays on: `stop(channel)` ends all of one. Default: the sound's key. */
+  channel?: string;
+  /** Ends what plays on its channel first. Default: they sound together. */
+  replace?: boolean;
+  /** Starts this far in, in seconds as heard at the speed it is played at. */
+  from?: number;
+  /** How fast, 1 being as written; the notes keep their pitch. */
+  rate?: number;
+  /** Stretched or squeezed to last this long, in place of `rate`. */
+  seconds?: number;
+  /** How loud, times the sound's own level. */
+  level?: number;
 }
 
 export interface AudioPlaybackHandle {
@@ -137,9 +151,13 @@ export interface SoundAssetValidationResult {
   errors: string[];
 }
 
+/**
+ * Frame rates of the sound format itself, whatever speed a game runs at: 60 for a sound that
+ * names none (`timing.fpsBasis`), and the arcade screen's own.
+ */
 export const DEFAULT_FPS_BASES = {
-  sim: SIM_FPS,
-  arcade: ARCADE_REFRESH_HZ,
+  sim: 60,
+  arcade: 60.606_06,
 } as const;
 
 /**
@@ -433,7 +451,7 @@ export function resolveLoopTiming(
 /** Resolves an event's unscaled delay in seconds from `delaySec` or `delayFrames`. */
 export function resolveEventDelaySec(
   event: SoundSequenceEvent,
-  fpsBasis: number = SIM_FPS
+  fpsBasis: number = DEFAULT_FPS_BASES.sim
 ): number {
   if (event.delaySec !== undefined) return event.delaySec;
   if (event.delayFrames !== undefined && fpsBasis > 0) {

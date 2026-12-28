@@ -427,6 +427,81 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
     await expect(handle.finished).resolves.toBeUndefined();
   });
 
+  it("plays a loaded sound by its key: channels, replacing, speed and place", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    const tone = (hz: number): SoundSequenceAsset => ({
+      ...INTRO_FIXTURE,
+      durationSec: 2,
+      timing: undefined,
+      tracks: [
+        {
+          id: "a",
+          wave: "soft",
+          level: 0.1,
+          events: [
+            {
+              sweep: [
+                [0, hz],
+                [2, hz + 200],
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const heard = () => mock.oscs.at(-1)!.freqSet[0].value;
+    expect(() => engine.play("a")).toThrow('"a"');
+    engine.load("a", tone(100));
+    engine.load("b", tone(500));
+
+    const first = engine.play("a", { channel: "x" });
+    const second = engine.play("b", { channel: "x" });
+    expect([first.active, second.active]).toEqual([true, true]); // together
+    const other = engine.play("a");
+    engine.play("b", { channel: "x", replace: true });
+    expect([first.active, second.active, other.active]).toEqual([false, false, true]);
+    engine.stop("x");
+    expect(other.active).toBe(true); // on its own channel, named after its key
+    engine.stop();
+    expect(other.active).toBe(false);
+
+    // Half a second as heard is a second of a sound played twice as fast, or squeezed into one
+    engine.play("a", { rate: 2, from: 0.5 });
+    expect(heard()).toBeCloseTo(200);
+    engine.play("a", { seconds: 1, from: 0.5 });
+    expect(heard()).toBeCloseTo(200);
+    expect(mock.oscs.at(-1)!.freqRamps[0].time).toBeCloseTo(mock.ctx.currentTime + 0.5);
+
+    // Loaded again: what plays goes on, the next one is the new sound
+    const old = engine.play("a");
+    engine.load("a", tone(900));
+    expect(old.active).toBe(true);
+    engine.play("a");
+    expect(heard()).toBe(900);
+
+    engine.setEnabled(false);
+    expect(old.active).toBe(false);
+    expect(engine.wake()).toBe(false);
+    expect(engine.play("a").active).toBe(false);
+    engine.unload("a");
+    expect(() => engine.play("a")).toThrow();
+  });
+
+  it("tells its clock, which stands still until the browser lets it run", () => {
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    expect(engine.clock).toEqual({ time: 0, running: false });
+    (mock.ctx as { state: AudioContextState }).state = "suspended";
+    expect(engine.wake()).toBe(true);
+    expect(mock.ctx.resume).toHaveBeenCalledTimes(1);
+    expect(engine.clock).toEqual({ time: mock.ctx.currentTime, running: false });
+    (mock.ctx as { state: AudioContextState }).state = "running";
+    expect(engine.clock.running).toBe(true);
+    expect(new SoundEngine(() => null).wake()).toBe(false);
+  });
+
   it("keeps docs/sound-asset.schema.json, docs/SOUND_ASSET_SPEC.md, and BUILTIN_WAVES in sync", () => {
     const schema = JSON.parse(readFileSync("docs/sound-asset.schema.json", "utf8")) as {
       $defs?: Record<string, unknown>;
