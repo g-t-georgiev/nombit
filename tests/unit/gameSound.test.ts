@@ -9,6 +9,7 @@ import { FirstIntermission } from "../../src/game/intermissions/FirstIntermissio
 import { IntermissionController } from "../../src/game/intermissions/IntermissionController";
 import { SECOND_INTERMISSION_SCRIPT } from "../../src/game/intermissions/SecondIntermission";
 import { GameSound } from "../../src/game/sound/GameSound";
+import { START_TUNE_SEC } from "../../src/game/RoundSequencer";
 import { START_VOLUME, TUNES } from "../../src/game/sound/soundTable";
 import { AudioLog, loggedAudio, settled } from "../soundLog";
 
@@ -103,7 +104,7 @@ describe("The game's sound", () => {
   it("begins at its volume, with the start tune ready at its length", async () => {
     const { log, audio } = await gameSound();
     expect(audio.engine.volume).toBe(START_VOLUME);
-    expect(log.prepared).toEqual(["intro in 4.05 s"]);
+    expect(log.prepared).toEqual([`intro in ${START_TUNE_SEC} s`]);
   });
 
   it("the chomp alternates, and leaves out one that comes too soon", async () => {
@@ -393,7 +394,7 @@ describe("Sound sets", () => {
     log.prepared = [];
     sound.chooseSet("test-a");
     await settled();
-    expect(log.prepared).toEqual(["intro in 4.05 s"]);
+    expect(log.prepared).toEqual([`intro in ${START_TUNE_SEC} s`]);
   });
 
   it("says when a sound can't be played, and goes on with the old one", async () => {

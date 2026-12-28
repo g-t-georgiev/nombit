@@ -1,8 +1,8 @@
-0: play intro #ef0f5eac on intro in 4.05 s, play siren-normal-0 #775f1024 on siren, ask to run
+0: play intro #e3233acf on intro in 4.158 s, play siren-normal-0 #775f1024 on siren, ask to run
 1: ask to run
 200: -- the first click
 400: -- to an intermission, held again
-400: cut intro siren-normal-0 siren-normal-4, play intro #ef0f5eac on intro in 4.05 s, play siren-normal-4 #1a1c0d22 on siren, play waka-wa #b4980dbe on waka, ask to run
+400: cut intro siren-normal-0 siren-normal-4, play intro #e3233acf on intro in 4.158 s, play siren-normal-4 #1a1c0d22 on siren, play waka-wa #b4980dbe on waka, ask to run
 637: play intermission-1 #02ce0bd0 on intermission, ask to run
 638: ask to run
 698: -- the click

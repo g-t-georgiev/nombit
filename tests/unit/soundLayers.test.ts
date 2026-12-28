@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { soundFor, soundKeys } from "../../src/audio/soundFiles";
 import { CUES, SIRENS, TUNES, sirenKey } from "../../src/game/sound/soundTable";
+import { ARCADE_REFRESH_HZ } from "../../src/game/constants";
+import { GAME_START_FRAMES, PHASE_FRAMES } from "../../src/game/RoundSequencer";
 import { SIREN_STAGE_SHARE_EATEN } from "../../src/game/siren";
 
 describe("The sound player and the game are apart", () => {
@@ -43,5 +45,24 @@ describe("The table of the game's sounds", () => {
     expect(sirenKey({ kind: "NORMAL", stage: 3 })).toBe("siren-normal-3");
     expect(sirenKey({ kind: "NORMAL", stage: 9 })).toBe("siren-normal-4");
     expect(sirenKey({ kind: "OFF" })).toBeNull();
+  });
+
+  it("the start tune and the death last as long as what is seen with them", () => {
+    for (const [key, frames] of [
+      ["intro", GAME_START_FRAMES],
+      ["death", PHASE_FRAMES.DEATH_ANIM],
+    ] as const) {
+      const sound = soundFor(key)!;
+      if (sound.kind !== "sequence") throw new Error(`${key} is a loop`);
+      expect(sound.timing?.durationFrames, key).toBe(frames);
+      expect(sound.durationSec, key).toBeCloseTo(frames / ARCADE_REFRESH_HZ, 3);
+      const ends = sound.tracks.flatMap((track) =>
+        track.events.map(({ delaySec = 0, sweep }) => delaySec + sweep[sweep.length - 1][0])
+      );
+      // Its last note ends with the picture, and not after it
+      const gap = sound.durationSec - Math.max(...ends);
+      expect(gap, key).toBeGreaterThanOrEqual(-0.001);
+      expect(gap, key).toBeLessThan(0.03);
+    }
   });
 });
