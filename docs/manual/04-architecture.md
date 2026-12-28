@@ -114,11 +114,11 @@ engine and scenarios change the phase with `enterPhase()`.
 ### Levels from the Studio
 
 Mazes are drawn in [LDtk](https://ldtk.io): each level of a `.ldtk` file in `assets/levels/` is
-one, read by [ldtk.ts](../../src/assets/ldtk.ts) (copied from the Studio) into the Studio's
-`level` contract ([contracts.ts](../../src/assets/contracts.ts)), and by
-[levels.ts](../../src/game/levels.ts) into a maze. The Studio's older `.level.json` files are read
-too. In LDtk, the characters and the fruit are on a layer of their own moved right by half a cell,
-so its grid lock lands them on the seam between two tiles. What a level holds:
+one. The package the Studio shares with its games, `@gs2d/contracts` (a file of its releases, see
+`package.json`; its README lists what is in it), reads it into the Studio's `level` contract, and
+[levels.ts](../../src/game/levels.ts) reads that into a maze. The Studio's older `.level.json`
+files are read too. In LDtk, the characters and the fruit are on a layer of their own moved right
+by half a cell, so its grid lock lands them on the seam between two tiles. What a level holds:
 
 - 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up), read by
   its values' names; entities `Dot` and `Energizer` (`points`), `Nibble` (`dir`), four `Enemy`
@@ -209,9 +209,9 @@ to the console; in dev builds it goes once the file is saved fixed.
 
 **Playing from the Studio** (dev builds): the Studio's hub shows which level the open game plays,
 and its Play button starts a level of an `.ldtk` file from the beginning. The messages pass
-through the game's dev server (`gs2dStudioLink.ts`, which answers only pages on this computer) to
-[studio.ts](../../src/game/studio.ts). Play reads the file again first, so it plays what LDtk
-saved a moment ago, and a level that can't be played sends its reasons back.
+through the game's dev server (`gs2dStudioLink`, a plugin of `@gs2d/contracts`, which answers only
+pages on this computer) to [studio.ts](../../src/game/studio.ts). Play reads the file again first,
+so it plays what LDtk saved a moment ago, and a level that can't be played sends its reasons back.
 
 **Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a skin's, is saved, by the Studio
 or any editor, the running game takes the new sound without a reload and plays it once, a loop for
@@ -360,8 +360,8 @@ door.
   these names from a folder per clip (`nibble.move.left/0.png`), its Pixel from numbered frame
   exports (`nibble.move.left_0`). See `clipsFromSpriteNames` in
   [Clip.ts](../../src/assets/Clip.ts).
-- **Sheets:** the Studio's `spritesheet` contract ([contracts.ts](../../src/assets/contracts.ts),
-  copied from its `@gs2d/contracts`) or TexturePacker JSON, Hash or Array
+- **Sheets:** the Studio's `spritesheet` contract (its types and validator are in
+  `@gs2d/contracts`) or TexturePacker JSON, Hash or Array
   ([texturePacker.ts](../../src/assets/texturePacker.ts)), read into the same contract and checked
   by the same validator.
 - **Animation files** (the Studio's `animation` contract) are optional: the clips one names

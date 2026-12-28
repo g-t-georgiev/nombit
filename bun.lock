@@ -5,6 +5,7 @@
     "": {
       "name": "react-example",
       "dependencies": {
+        "@gs2d/contracts": "https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.5.0/gs2d-contracts-1.0.0.tgz",
         "@gs2d/sound-engine": "https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.4.2/gs2d-sound-engine-1.2.0.tgz",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-react": "^6.3.0",
@@ -36,6 +37,8 @@
     "@babel/runtime": ["@babel/runtime@7.29.14", "", {}, "sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw=="],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
+
+    "@gs2d/contracts": ["@gs2d/contracts@https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.5.0/gs2d-contracts-1.0.0.tgz", { "peerDependencies": { "phaser": "^4.0.0", "pixi.js": "^8.0.0" }, "optionalPeers": ["phaser", "pixi.js"] }, "sha512-ZI46PKxXAfey6h2c+xgDMSqBaxqIAXzJwtBf8Itds3cW6MsOfb8SsyotFpugteqZop007fBxQM/DzrhGjCLUQw=="],
 
     "@gs2d/sound-engine": ["@gs2d/sound-engine@https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.4.2/gs2d-sound-engine-1.2.0.tgz", {}, "sha512-Rn+8drWqup7CUUFEdCO9n0YHCD+Uuj/KOGclvln0i0Zp2lcHP6iB1kKT4mAFTt8iOJ+XNSoOzy7rlVgU3q2fXw=="],
 

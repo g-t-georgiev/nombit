@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { validateLevel } from "../src/assets/contracts";
+import { validateLevel } from "@gs2d/contracts";
 import { getMazeData } from "../src/game/mazes";
 import { CLASSIC_LEVEL_ID, levelFromMaze, mazeFromLevel } from "../src/game/levels";
 

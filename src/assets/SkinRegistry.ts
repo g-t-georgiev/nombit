@@ -3,7 +3,7 @@ import {
   type SpriteSheetAsset,
   validateAnimation,
   validateSpriteSheet,
-} from "./contracts";
+} from "@gs2d/contracts";
 import { Clip, clipsFromSpriteNames } from "./Clip";
 import { type DrawOptions, type SheetImage, SpriteSheet } from "./SpriteSheet";
 import { isTexturePackerJson, sheetFromTexturePacker } from "./texturePacker";
