@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Replay } from "../../src/game/replay";
 import { randomInput } from "../helpers";
-import { soundLog } from "../soundLog";
+import { settled, soundLog } from "../soundLog";
 
 /**
  * Everything the game plays, against recordings of it (`tests/fixtures/sounds/`): which sounds,
@@ -13,9 +13,10 @@ import { soundLog } from "../soundLog";
 describe("Sound recordings", () => {
   let game: ReturnType<typeof soundLog>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     game = soundLog();
+    await settled(); // the sounds are loaded
   });
 
   afterEach(() => {

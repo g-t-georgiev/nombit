@@ -1,19 +1,19 @@
 import { SoundBank } from "../../audio/SoundBank";
-import { SoundEngine } from "../../audio/SoundEngine";
+import { SoundPlayer, type SoundAsset } from "../../audio/SoundPlayer";
 import { onSoundSaved, type SavedSound } from "../../audio/soundFiles";
 import type { SirenState } from "../simEvents";
 import { CuePlayer } from "./CuePlayer";
 import { IntermissionTune, type TunePlace } from "./IntermissionTune";
 import { SirenController } from "./SirenController";
-import { START_VOLUME, type SoundEvent } from "./soundTable";
+import { START_VOLUME, STRETCHED, type SoundEvent } from "./soundTable";
 
 /** The key and channel a saved sound is tried out on, and how long a loop is heard. */
 const SAVED = "saved";
 const SAVED_LOOP_MS = 2000;
 
 /**
- * The game's sound: what happens in the game goes in, and the engine is told what to play. The
- * choices are in `soundTable.ts`; the engine (`src/audio/`) knows nothing of the game.
+ * The game's sound: what happens in the game goes in, and the player is told what to play. The
+ * choices are in `soundTable.ts`; the player (`src/audio/`) knows nothing of the game.
  */
 export class GameSound {
   public readonly siren: SirenController;
@@ -21,12 +21,18 @@ export class GameSound {
   private readonly cues: CuePlayer;
   private readonly bank: SoundBank;
 
-  constructor(private readonly engine: SoundEngine = new SoundEngine()) {
-    engine.setVolume(START_VOLUME);
-    this.bank = new SoundBank(engine);
-    this.cues = new CuePlayer(engine);
-    this.siren = new SirenController(engine);
-    this.tune = new IntermissionTune(engine);
+  /** The saved sound being tried out. */
+  private trying: SoundAsset | null = null;
+
+  constructor(private readonly player: SoundPlayer = new SoundPlayer()) {
+    player.setVolume(START_VOLUME);
+    this.cues = new CuePlayer(player);
+    this.siren = new SirenController(player);
+    this.tune = new IntermissionTune(player);
+    this.bank = new SoundBank(player, STRETCHED, (key) => {
+      this.siren.soundChanged(key);
+      this.tune.soundChanged(key);
+    });
   }
 
   /** Something happened: plays its sound, if it has one. */
@@ -49,7 +55,7 @@ export class GameSound {
   /** The player's sound option, which the game's settings own (`settings.soundEnabled`). */
   public setEnabled(enabled: boolean): void {
     if (!enabled) this.quiet();
-    this.engine.setEnabled(enabled);
+    this.player.setEnabled(enabled);
   }
 
   /** The sound set chosen, or null for the game's own sounds. */
@@ -60,25 +66,31 @@ export class GameSound {
   /**
    * Chooses a sound set by its name (`soundSets`), or the game's own sounds (null). What a set
    * lacks, or a set there isn't, is the game's own. The siren and the intermission's tune change
-   * over at once if theirs is another now; a short sound already playing plays out.
+   * over as soon as their other sound is ready; a short sound already playing plays out.
    */
   public chooseSet(name: string | null): void {
-    const changed = this.bank.choose(name);
-    this.siren.soundsChanged(changed);
-    this.tune.soundsChanged(changed);
+    this.bank.choose(name);
   }
 
   /**
    * Lets a sound be heard whose file was just saved (dev builds): once, a loop for two seconds.
    * The siren or the intermission's tune playing now changes to its new sound instead.
    */
-  public saved({ sound }: SavedSound): void {
-    const changed = this.bank.refresh();
-    if (!sound) return; // taken away from its set: the game's own is heard from the next time on
-    if (this.siren.soundsChanged(changed) || this.tune.soundsChanged(changed)) return;
-    this.engine.load(SAVED, sound);
-    const { stop } = this.engine.play(SAVED, { replace: true });
-    if (sound.kind === "loop") setTimeout(stop, SAVED_LOOP_MS);
+  public saved({ key, sound }: SavedSound): void {
+    // Taken away from its set: the game's own is heard from the next time on
+    const others = this.bank.refresh(sound !== null);
+    if (!sound || (others.has(key) && (this.siren.plays(key) || this.tune.plays(key)))) return;
+    this.tryOut(sound).catch((error: unknown) => {
+      console.error(`The sound "${key}" can't be played:`, error);
+    });
+  }
+
+  private async tryOut(sound: SoundAsset): Promise<void> {
+    this.trying = sound;
+    await this.player.load(SAVED, sound);
+    if (this.trying !== sound) return; // another was saved meanwhile
+    const playback = this.player.play(SAVED, { channel: SAVED, replace: true });
+    if (sound.kind === "loop") setTimeout(() => playback?.stop(), SAVED_LOOP_MS);
   }
 }
 

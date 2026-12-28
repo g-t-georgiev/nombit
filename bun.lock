@@ -5,6 +5,7 @@
     "": {
       "name": "react-example",
       "dependencies": {
+        "@gs2d/sound-engine": "https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.4.1/gs2d-sound-engine-1.1.0.tgz",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-react": "^6.3.0",
         "highlight.js": "^11.12.0",
@@ -35,6 +36,8 @@
     "@babel/runtime": ["@babel/runtime@7.29.14", "", {}, "sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw=="],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
+
+    "@gs2d/sound-engine": ["@gs2d/sound-engine@https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.4.1/gs2d-sound-engine-1.1.0.tgz", {}, "sha512-Vza8lZIALB207d/YuD65G5FAxTfbwoVqNeTj3Q+s5czm7GKX53aGaWaVml99wViXEF6abOdSHgvScH2EjI4Zbw=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

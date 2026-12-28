@@ -1,4 +1,4 @@
-import type { SoundEngine } from "../../audio/SoundEngine";
+import type { SoundPlayer } from "../../audio/SoundPlayer";
 import { CUES, type Cue, type SoundEvent } from "./soundTable";
 
 /** Plays the short sounds of what happens, as `CUES` says. */
@@ -10,20 +10,20 @@ export class CuePlayer {
    */
   private readonly turns = new Map<Cue, { next: number; last: number }>();
 
-  constructor(private readonly engine: SoundEngine) {}
+  constructor(private readonly player: SoundPlayer) {}
 
   public play(event: SoundEvent): void {
     const cue = CUES[event];
-    if (!cue || !this.engine.wake()) return;
+    if (!cue || !this.player.wake()) return;
     const turn = this.turns.get(cue) ?? { next: 0, last: 0 };
     this.turns.set(cue, turn);
     if (cue.minGapSec !== undefined) {
-      const now = this.engine.clock.time;
+      const now = this.player.clock.time;
       if (now - turn.last < cue.minGapSec) return;
       turn.last = now;
     }
     const key = cue.keys[turn.next];
     turn.next = (turn.next + 1) % cue.keys.length;
-    this.engine.play(key, { channel: cue.channel, replace: cue.replace, seconds: cue.seconds });
+    this.player.play(key, { channel: cue.channel, replace: cue.replace, seconds: cue.seconds });
   }
 }

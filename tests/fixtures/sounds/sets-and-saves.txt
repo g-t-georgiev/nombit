@@ -20,20 +20,24 @@
 240: cut siren-normal-0, play siren-normal-0 #1d34b205 on siren
 270: -- save src/audio/sets/test-other/siren-normal-0.sound.json
 270: play saved #38f43c30 on saved
+392: cut saved
 420: -- save src/audio/sounds/siren-normal-0.sound.json
-420: cut saved, play saved #4569bb1e on saved
+420: play saved #4569bb1e on saved
+542: cut saved
 570: -- save src/audio/sounds/siren-normal-0.sound.json
-570: cut saved, play saved #775f1024 on saved
+570: play saved #775f1024 on saved
+692: cut saved
 720: -- the game's own
 720: cut siren-normal-0, play siren-normal-0 #775f1024 on siren
 769: cut siren-normal-0
 780: -- save src/audio/sounds/siren-normal-0.sound.json
-780: cut saved, play saved #38f43c30 on saved
+780: play saved #38f43c30 on saved
 829: play death #d6a4e292 on death
 840: -- save src/audio/sounds/siren-normal-0.sound.json
 840: cut saved, play saved #775f1024 on saved
 900: -- the set again
 900: cut siren-normal-4, play intro #ef0f5eac on intro in 4.05 s, play siren-normal-4 #1a1c0d22 on siren, play waka-ka #43e7cd71 on waka
+962: cut saved
 1137: play intermission-1 #366fee49 on intermission
 1198: -- save src/audio/sets/test-log/intermission-1.sound.json
 1198: cut intermission-1

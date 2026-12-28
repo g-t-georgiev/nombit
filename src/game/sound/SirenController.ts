@@ -1,4 +1,4 @@
-import type { SoundEngine } from "../../audio/SoundEngine";
+import type { SoundPlayer } from "../../audio/SoundPlayer";
 import type { SirenState } from "../simEvents";
 import { SIRENS, sirenKey } from "./soundTable";
 
@@ -6,7 +6,7 @@ import { SIRENS, sirenKey } from "./soundTable";
 export class SirenController {
   private playing: { key: string; state: SirenState } | null = null;
 
-  constructor(private readonly engine: SoundEngine) {}
+  constructor(private readonly player: SoundPlayer) {}
 
   /** The siren playing now (for tests and debugging). */
   public get state(): SirenState {
@@ -17,24 +17,27 @@ export class SirenController {
   public follow(state: SirenState): void {
     const key = sirenKey(state);
     if (key === null) return this.stop();
-    if (!this.engine.wake() || key === this.playing?.key) return;
+    if (!this.player.wake() || key === this.playing?.key) return;
     this.start(key, state);
   }
 
   public stop(): void {
     this.playing = null;
-    this.engine.stop(SIRENS.channel);
+    this.player.stop(SIRENS.channel);
   }
 
-  /** Other sounds are loaded under these keys: starts the siren again if its is one of them. */
-  public soundsChanged(keys: ReadonlySet<string>): boolean {
-    if (!this.playing || !keys.has(this.playing.key)) return false;
-    this.start(this.playing.key, this.playing.state);
-    return true;
+  /** Whether the siren playing is the sound under this key. */
+  public plays(key: string): boolean {
+    return this.playing?.key === key;
+  }
+
+  /** Another sound is ready under a key: starts the siren again if it is its. */
+  public soundChanged(key: string): void {
+    if (this.playing?.key === key) this.start(key, this.playing.state);
   }
 
   private start(key: string, state: SirenState): void {
-    const { active } = this.engine.play(key, { channel: SIRENS.channel, replace: true });
-    this.playing = active ? { key, state } : null;
+    const playback = this.player.play(key, { channel: SIRENS.channel, replace: true });
+    this.playing = playback && { key, state };
   }
 }
