@@ -123,6 +123,17 @@ broken, it shows the error instead of the game.
 The same notice tells of drawings (`assets/sprites/`) that are missing or can't be loaded; those
 don't show in the game.
 
+## Skins
+
+**⚙️ Options → Skin** changes how the game looks and sounds, at once, and is saved in this browser.
+The rules, the maze and the scores stay as they are. The game ships one besides its own look: Moss,
+with green walls and lower chomps.
+
+A skin can also be named in the page's address: `?skin=moss` opens the game with it for that visit,
+whatever was chosen before. Choosing one in Options puts it there, so the address can be shared.
+
+To make one, see [Making a skin](./04-architecture.md#making-a-skin).
+
 ## Rules presets and joystick feel
 
 **⚙️ Options → Rules** picks the rules, and **⚙️ Options → Controls** has the joystick feel:
@@ -173,8 +184,7 @@ which are our own (at the start, and in the intermissions): the chomp, the siren
 sounds), eating an enemy or fruit, the extra life and death. 🔊 turns them off. Browsers start
 audio only after you have pressed a key or clicked, so the first sound may wait for that.
 
-**⚙️ Options → Sounds** chooses another set of sounds, saved in this browser. It is there only when
-the game has sound sets, and it ships none yet. A sound that a set lacks is the game's own.
+A [skin](#skins) may have other sounds. One it lacks is the game's own.
 
 ## Lives, scores and fruit
 

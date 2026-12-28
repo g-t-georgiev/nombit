@@ -191,12 +191,12 @@ export const DEFAULT_SCATTER_TARGETS: Record<EnemyType, TileCoord> = {
   MOPE: { col: 0, row: 35 },
 } as const;
 
-export const ENEMY_COLORS: Record<EnemyType, { body: string; name: string }> = {
-  VEX: { body: "#DC143C", name: "Vex" },
-  LOOM: { body: "#F032E6", name: "Loom" },
-  DRIFT: { body: "#00FFFF", name: "Drift" },
-  MOPE: { body: "#FFA820", name: "Mope" },
-} as const;
+export const ENEMY_NAMES: Record<EnemyType, string> = {
+  VEX: "Vex",
+  LOOM: "Loom",
+  DRIFT: "Drift",
+  MOPE: "Mope",
+};
 
 export const DEFAULT_SPAWN_CANDIDATES: Record<"NIBBLE" | "FRUIT" | EnemyType, DualTileCoord> = {
   NIBBLE: [

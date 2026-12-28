@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
-import { frightenedEnding, enemyBodyColor, mazeFlashWallColor } from "../../src/game/accessibility";
+import { frightenedEnding, enemyBodyColor, mazeFlash } from "../../src/game/accessibility";
 
 describe("Display options (Phase 5)", () => {
   it("the colorblind palette changes the enemies' colors only when on", () => {
@@ -25,16 +25,16 @@ describe("Display options (Phase 5)", () => {
     agent.scenario({ nibble: { col: last.col, row: last.row } });
     agent.runUntil((v) => v.phase === "MAZE_FLASH", 200);
 
-    const strobe = new Set<string | null>();
-    const steady = new Set<string | null>();
+    const strobe = new Set<number>();
+    const steady = new Set<number>();
     while (e.phase === "MAZE_FLASH") {
       e.settings.reducedFlash = false;
-      strobe.add(mazeFlashWallColor(e));
+      strobe.add(mazeFlash(e));
       e.settings.reducedFlash = true;
-      steady.add(mazeFlashWallColor(e));
+      steady.add(mazeFlash(e));
       e.update();
     }
-    expect(strobe).toEqual(new Set(["#ffffff", null])); // white, then the maze's own color
+    expect(strobe).toEqual(new Set([1, 0])); // the flash, then the walls as they are
     expect(steady.size).toBe(1);
   });
 

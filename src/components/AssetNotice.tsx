@@ -71,7 +71,7 @@ const Notice: React.FC<{ problem: Problem | null }> = ({ problem }) => {
 
 /**
  * What can't be used in the game's asset folders, over everything else on the page, in the top
- * right corner: the maze file, and the drawings. In dev builds the game reads the files again
+ * right corner: the maze file, the drawings, and the skin's in use. In dev builds the game reads the files again
  * whenever they are saved, so a notice goes once its file is fixed. The console gets every reason.
  */
 export const AssetNotices: React.FC<{ maze: MazeProblem | null }> = ({ maze }) => {
@@ -79,18 +79,20 @@ export const AssetNotices: React.FC<{ maze: MazeProblem | null }> = ({ maze }) =
   return (
     <div className="fixed top-3 right-3 z-[100] w-[min(24rem,calc(100vw-1.5rem))] flex flex-col gap-2 pointer-events-none [&>*]:pointer-events-auto">
       <Notice problem={maze && mazeNotice(maze)} />
-      <Notice
-        problem={
-          art.length > 0
-            ? {
-                title: "Some drawings can't be used",
-                path: "assets/sprites/",
-                errors: art,
-                outcome: "What has no drawing doesn't show in the game.",
-              }
-            : null
-        }
-      />
+      {art.map(({ of, path, errors }) => (
+        <Notice
+          key={of}
+          problem={{
+            title: of === "skin" ? "Some of the skin can't be used" : "Some drawings can't be used",
+            path,
+            errors,
+            outcome:
+              of === "skin"
+                ? "The game's own is used in its place."
+                : "What has no drawing doesn't show in the game.",
+          }}
+        />
+      ))}
     </div>
   );
 };

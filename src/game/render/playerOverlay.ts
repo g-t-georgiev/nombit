@@ -13,7 +13,7 @@ import type { Direction, EnemyType } from "../../types";
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  ENEMY_COLORS,
+  ENEMY_NAMES,
   SPRITE_HALF,
   RENDER_SCALE,
   RENDER_TILE_SIZE as TILE_SIZE,
@@ -158,8 +158,8 @@ export function renderTargets(ctx: CanvasRenderingContext2D, engine: GameEngine)
     // The badge over the enemy: name, mode and target; the proximity alert replaces it
     const label =
       alert !== null
-        ? `⚠ ${ENEMY_COLORS[g.type].name.toUpperCase()} ${alert.toFixed(1)}t`
-        : `${ENEMY_COLORS[g.type].name.toUpperCase()} · ${modeLabel(engine, g)} [${target.col},${target.row}]`;
+        ? `⚠ ${ENEMY_NAMES[g.type].toUpperCase()} ${alert.toFixed(1)}t`
+        : `${ENEMY_NAMES[g.type].toUpperCase()} · ${modeLabel(engine, g)} [${target.col},${target.row}]`;
     ctx.font = "bold 8.5px monospace";
     const badgeW = ctx.measureText(label).width + 8;
     const badgeH = 13;

@@ -288,6 +288,30 @@ describe("The skin registry", () => {
     expect(r.missing(["enemy.X", "enemy.Y"])).toEqual(["enemy.Y"]);
   });
 
+  it("a skin goes over everything, and what it lacks is drawn as before", () => {
+    const r = new SkinRegistry();
+    const over = new SkinRegistry();
+    over.addSheet(sheet("base", ["nibble/0", "nibble/1"]), IMAGE); // the same id is no clash
+    r.wear(over);
+    r.addSheet(sheet("base", ["nibble/0", "nibble/1", "enemy/0"]), IMAGE); // it may come later
+    const [own, skins] = [r.clip("enemy")!.sheet, r.clip("nibble")!.sheet];
+    expect(skins).not.toBe(own);
+    expect(r.misfits()).toEqual([]);
+    r.wear(null);
+    expect(r.clip("nibble")!.sheet).toBe(own);
+  });
+
+  it("a skin's clip with another number of drawings is left out, and said", () => {
+    const r = new SkinRegistry();
+    r.addSheet(sheet("base", ["death/0", "death/1", "death/2", "life"]), IMAGE);
+    const over = new SkinRegistry();
+    over.addSheet(sheet("over", ["death/0", "death/1", "life"]), IMAGE);
+    r.wear(over);
+    expect(r.clip("death")!.clip.length).toBe(3);
+    expect(r.clip("life")!.sheet.id).toBe("over");
+    expect(r.misfits()).toEqual(["death needs 3 drawings, and has 2."]);
+  });
+
   it("tells listeners about every change", () => {
     const r = new SkinRegistry();
     let calls = 0;

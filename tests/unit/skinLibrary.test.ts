@@ -1,0 +1,170 @@
+/// <reference types="node" />
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import * as packer from "../../gs2dPack.js";
+import { artProblems } from "../../src/assets/artProblems";
+import { colorOf } from "../../src/assets/colors";
+import type { SpriteSheetAsset } from "../../src/assets/contracts";
+import { skin } from "../../src/assets/skin";
+import { SkinRegistry } from "../../src/assets/SkinRegistry";
+import { type SkinFiles, SkinLibrary, readSkin } from "../../src/game/skinLibrary";
+
+const json = (path: string) => JSON.parse(readFileSync(path, "utf8")) as unknown;
+const IMAGE = {} as CanvasImageSource;
+
+function sheet(id: string, sprites: string[]): SpriteSheetAsset {
+  return {
+    version: 1,
+    kind: "spritesheet",
+    id,
+    name: id,
+    image: `${id}.png`,
+    width: 10 * sprites.length,
+    height: 10,
+    frames: Object.fromEntries(sprites.map((s, i) => [s, { x: i * 10, y: 0, w: 10, h: 10 }])),
+  };
+}
+
+/** Two skins, "ash" and "moss", whose sheets come when the test lets them. */
+function twoSkins() {
+  const give: Record<string, () => void> = {};
+  const later = (id: string) => () =>
+    new Promise<unknown>((resolve) => {
+      give[id] = () => resolve(sheet(id, ["life"]));
+    });
+  const files: SkinFiles = {
+    about: {
+      "/skins/moss/skin.json": { name: "Moss", colors: { ready: "#00ff00" } },
+      "/skins/ash/skin.json": { name: "Ash" },
+    },
+    sheets: {
+      "/skins/moss/sprites/moss.sheet.json": later("moss"),
+      "/skins/ash/sprites/ash.sheet.json": later("ash"),
+    },
+    images: { "/skins/moss/sprites/moss.png": "moss", "/skins/ash/sprites/ash.png": "ash" },
+  };
+  const library = new SkinLibrary();
+  library.setFiles(files);
+  return { library, give };
+}
+
+describe("The skin library", () => {
+  afterEach(() => {
+    skin.clear();
+    vi.unstubAllGlobals();
+  });
+  const images = () =>
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        decode = () => (this.src ? Promise.resolve() : Promise.reject(new Error("no image")));
+      }
+    );
+  const drawnFrom = () => skin.clip("life")?.sheet.id;
+
+  it("lists the skins by name", () => {
+    const { library } = twoSkins();
+    expect(library.entries.map((s) => [s.id, s.name])).toEqual([
+      ["ash", "Ash"],
+      ["moss", "Moss"],
+    ]);
+  });
+
+  it("shows a skin's drawings and colors together, and the game's own again", async () => {
+    images();
+    skin.addSheet(sheet("own", ["life"]), IMAGE);
+    const { library, give } = twoSkins();
+    const chosen = library.choose("moss");
+    expect([library.chosen, drawnFrom(), colorOf("ready")]).toEqual(["moss", "own", "#ffff00"]);
+    give.moss();
+    await chosen;
+    expect([drawnFrom(), colorOf("ready")]).toEqual(["moss", "#00ff00"]);
+    await library.choose("no such skin");
+    expect([library.chosen, drawnFrom(), colorOf("ready")]).toEqual([null, "own", "#ffff00"]);
+  });
+
+  it("the last of two choices counts, whichever is read first", async () => {
+    images();
+    const { library, give } = twoSkins();
+    const first = library.choose("moss");
+    const second = library.choose("ash");
+    give.ash();
+    await second;
+    give.moss();
+    await first;
+    expect([library.chosen, drawnFrom()]).toEqual(["ash", "ash"]);
+  });
+
+  it("says what is wrong with a skin, and goes on with the rest of it", async () => {
+    images();
+    const library = new SkinLibrary();
+    library.setFiles({
+      about: { "/skins/bad/skin.json": { colors: { ready: "green", walls: "#000000" } } },
+      sheets: {
+        "/skins/bad/sprites/bad.sheet.json": () => Promise.resolve(sheet("bad", ["life"])),
+      },
+      images: {},
+    });
+    await library.choose("bad");
+    expect(artProblems()).toEqual([
+      {
+        of: "skin",
+        path: "skins/bad/",
+        errors: [
+          "skin.json: it needs a name.",
+          'skin.json: the color "ready" must be written as "#rrggbb".',
+          'skin.json: the game has no color "walls".',
+          "bad.sheet.json: its image bad.png is missing.",
+        ],
+      },
+    ]);
+    await library.choose(null);
+    expect(artProblems()).toEqual([]);
+  });
+});
+
+describe("The skins the game ships", () => {
+  const ids = readdirSync("skins").filter((id) => existsSync(`skins/${id}/skin.json`));
+
+  it.each(ids)("%s: every drawing fits in place of the game's own", (id) => {
+    expect(readSkin(id, json(`skins/${id}/skin.json`)).errors).toEqual([]);
+    const own = new SkinRegistry();
+    own.addSheet(json("assets/sprites/sprites.sheet.json") as SpriteSheetAsset, IMAGE);
+    const over = new SkinRegistry();
+    for (const file of readdirSync(`skins/${id}/sprites`)) {
+      if (file.endsWith(".json")) {
+        over.addSheet(json(`skins/${id}/sprites/${file}`) as SpriteSheetAsset, IMAGE);
+      }
+    }
+    expect(over.missing(own.clipNames()).length).toBeLessThan(own.clipNames().length);
+    expect(own.missing(over.clipNames()), "drawings the game has no use for").toEqual([]);
+    own.wear(over);
+    expect(own.misfits()).toEqual([]);
+  });
+
+  it.each(ids)("%s: its gs2d.json names the folders the game reads", (id) => {
+    expect(json(`skins/${id}/gs2d.json`)).toMatchObject({
+      assets: { spritesheet: { dir: "sprites" }, sound: "sounds" },
+      workFiles: "art",
+    });
+  });
+
+  it.each(ids)("%s: is packed from its drawings as they are now", async (id) => {
+    const dir = mkdtempSync(join(tmpdir(), "skin-art-"));
+    try {
+      cpSync(`skins/${id}`, dir, { recursive: true });
+      const { packGame } = packer as unknown as {
+        packGame(dir: string): Promise<Array<{ written: string[]; error?: string }>>;
+      };
+      for (const report of await packGame(dir)) {
+        expect(report).toMatchObject({ written: [] });
+        expect(report.error).toBeUndefined();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -317,9 +317,8 @@ describe("A sound saved while the game runs (dev builds)", () => {
   });
 });
 
-describe("Sound sets", () => {
-  const SETS = "src/audio/sets";
-  const inSet = (set: string, key: string) => `${SETS}/${set}/${key}.sound.json`;
+describe("A skin's sounds", () => {
+  const inSet = (set: string, key: string) => `skins/${set}/sounds/${key}.sound.json`;
   const other = (key: string) => ({ ...read(key), name: "Another" });
 
   beforeEach(serve);
@@ -335,16 +334,24 @@ describe("Sound sets", () => {
     vi.useRealTimers();
   });
 
-  it("the sets the game ships replace sounds it has, with sounds of the same kind", () => {
-    const folders = existsSync(SETS) ? readdirSync(SETS) : [];
-    for (const set of folders) {
-      for (const file of readdirSync(`${SETS}/${set}`)) {
-        const sound = read(file.replace(".sound.json", ""), `${SETS}/${set}`);
+  it("those the game ships replace sounds it has, of the same kind and in the same time", () => {
+    const skins = readdirSync("skins").filter((id) => existsSync(`skins/${id}/sounds`));
+    for (const id of skins) {
+      for (const file of readdirSync(`skins/${id}/sounds`)) {
+        const sound = read(file.replace(".sound.json", ""), `skins/${id}/sounds`);
+        const own = read(sound.id);
         expect(file).toBe(`${sound.id}.sound.json`);
-        expect(sound.kind, `${set}/${file}`).toBe(read(sound.id).kind);
+        expect(sound.kind, `${id}/${file}`).toBe(own.kind);
+        // A picture goes with it: it lasts as many of the game's frames
+        if (own.kind === "sequence" && own.timing) {
+          expect(sound, `${id}/${file}`).toMatchObject({
+            durationSec: own.durationSec,
+            timing: own.timing,
+          });
+        }
       }
     }
-    expect(soundSets()).toEqual(folders.sort());
+    expect(soundSets()).toEqual(skins.sort());
   });
 
   it("plays a set's sounds once chosen, and the game's own for what it lacks", async () => {
@@ -423,7 +430,7 @@ describe("Sound sets", () => {
     const coin = inSet("test-a", "coin");
     await expect(put(inSet("test-a", "boing"), read("coin"))).rejects.toThrow('no sound "boing"');
     await expect(put(coin, read("siren-eyes"))).rejects.toThrow("needs a sequence");
-    await expect(put(coin, {})).rejects.toThrow("sets/test-a/coin");
+    await expect(put(coin, {})).rejects.toThrow("skins/test-a/sounds/coin");
     expect(soundSets()).not.toContain("test-a");
     expect(sequence("coin")).toEqual(read("coin"));
   });

@@ -45,10 +45,13 @@ type Layer =
  * clips replace the name-derived ones with the same names (their frames and playback). How fast
  * a clip plays is the game's business, in whole game frames (assets/skin.ts, CLIP_TABLE).
  *
- * **Assets stack:** anything added later wins for the clip names it has, so a skin may replace only some clips and keep the rest. An asset added again
+ * **Assets stack:** anything added later wins for the clip names it has. An asset added again
  * under the same id replaces the old one in its place: that is how the Studio swaps art while the
  * game runs (`replace`). Everything is checked with the Studio's own validators first; a refused
  * asset changes nothing.
+ *
+ * **A skin goes over all of them** (`wear`): a registry of its own, whose clips are drawn in place
+ * of the ones here with the same names.
  *
  * **Variants:** asked for `enemy.VEX.body` with the variant "colorblind", it finds
  * `enemy.VEX.body.colorblind` when a skin has it, else the plain clip.
@@ -56,6 +59,8 @@ type Layer =
 export class SkinRegistry {
   /** The oldest (lowest) first: a later layer wins per clip. */
   private layers: Layer[] = [];
+  /** The skin over these, or null. */
+  private over: SkinRegistry | null = null;
   private index: Map<string, ResolvedClip> | null = null;
   private listeners = new Set<() => void>();
   /** Goes up on every change (a cheap way to know the look changed). */
@@ -113,6 +118,25 @@ export class SkinRegistry {
     if (!check.valid) throw new AssetError(String(sheet.id), check.errors);
     if (image === undefined) throw new AssetError(sheet.id, ["A sprite sheet needs its image."]);
     this.addSheet(sheet, await loadImage(image));
+  }
+
+  /** Puts a skin's drawings over these, in place of the one before; null takes it off. */
+  public wear(over: SkinRegistry | null): void {
+    this.over = over;
+    this.changed();
+  }
+
+  /**
+   * The skin's clips that are left out, and why: the game times each clip by its drawings, so a
+   * skin's has as many as the game's own.
+   */
+  public misfits(): string[] {
+    const own = this.ownIndex();
+    return [...(this.over?.buildIndex() ?? [])].flatMap(([name, { clip }]) => {
+      const wanted = own.get(name)?.clip.length ?? clip.length;
+      if (wanted === clip.length) return [];
+      return [`${name} needs ${wanted} drawings, and has ${clip.length}.`];
+    });
   }
 
   /** Takes an asset off (by id); the clips under it show again. */
@@ -178,6 +202,7 @@ export class SkinRegistry {
   /** Forgets everything (tests). */
   public clear(): void {
     this.layers = [];
+    this.over = null;
     this.changed();
   }
 
@@ -203,9 +228,20 @@ export class SkinRegistry {
     for (const listener of this.listeners) listener();
   }
 
-  /** Clip name → clip and sheet, the newest layer winning; clips whose sheet is missing are left out. */
+  /** Clip name → clip and sheet: the skin's, else this registry's own. */
   private buildIndex(): Map<string, ResolvedClip> {
     if (this.index) return this.index;
+    const index = this.ownIndex();
+    for (const [name, clip] of this.over?.buildIndex() ?? []) {
+      const own = index.get(name);
+      if (!own || own.clip.length === clip.clip.length) index.set(name, clip);
+    }
+    this.index = index;
+    return index;
+  }
+
+  /** The newest layer winning; clips whose sheet is missing are left out. */
+  private ownIndex(): Map<string, ResolvedClip> {
     const index = new Map<string, ResolvedClip>();
     for (const layer of this.layers) {
       if (layer.kind === "sheet") {
@@ -226,7 +262,6 @@ export class SkinRegistry {
         }
       }
     }
-    this.index = index;
     return index;
   }
 }

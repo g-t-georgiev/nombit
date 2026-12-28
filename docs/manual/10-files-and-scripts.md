@@ -5,33 +5,34 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 ## Top level
 
-| File                                       | What it is                                                                                                                                                                        |
-| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                               | The page: the root element, meta tags                                                                                                                                             |
-| `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                           |
-| `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                           |
-| `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                       |
-| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                     |
-| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                 |
-| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                             |
-| `gs2dStudioLink.ts`                        | A dev-server plugin (copied from the Studio) that passes messages between the Studio and the running game                                                                         |
-| `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings in `art/` into `assets/sprites/` when a `.gs2dpack` beside them asks for it |
-| `assetHotUpdate.ts`                        | A dev-server plugin that keeps the page when an asset's file is deleted or written again                                                                                          |
-| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                         |
-| `AGENTS.md`                                | Notes for AI coding agents: the Vite+ toolchain, and the branch, commit, review and UI rules                                                                                      |
-| `CLAUDE.md`                                | What Claude Code reads: a copy of the rules in `AGENTS.md` (change both together), and the pointer to the `deslop-ui` skill for interface work                                    |
-| `.claude/skills/`, `.agents/skills/`       | Skills for coding agents (Claude Code, and others): Conventional Branch, Commits and Comments, and `deslop-ui` (plain interfaces)                                                 |
-| `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                                                                     |
-| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                                                         |
-| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                                                                    |
-| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                                                            |
-| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /nombit/<branch>/, the list of builds at /nombit/)                                         |
-| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                                                                |
-| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                    |
-| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                   |
-| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                                                           |
-| `LICENSE`                                  | The MIT License: reuse with credit                                                                                                                                                |
-| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                                                                      |
+| File                                       | What it is                                                                                                                                                                                          |
+| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                               | The page: the root element, meta tags                                                                                                                                                               |
+| `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                                             |
+| `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                                             |
+| `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                                         |
+| `skins/`                                   | The skins, a folder each: `skin.json`, `gs2d.json`, `art/`, `sprites/`, `sounds/`                                                                                                                   |
+| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                                       |
+| `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                                   |
+| `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                                               |
+| `gs2dStudioLink.ts`                        | A dev-server plugin (copied from the Studio) that passes messages between the Studio and the running game                                                                                           |
+| `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings beside a `.gs2dpack` that asks for it into the sheets the game loads: `art/`, and each skin's |
+| `assetHotUpdate.ts`                        | A dev-server plugin that keeps the page when an asset's file is deleted or written again                                                                                                            |
+| `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                                           |
+| `AGENTS.md`                                | Notes for AI coding agents: the Vite+ toolchain, and the branch, commit, review and UI rules                                                                                                        |
+| `CLAUDE.md`                                | What Claude Code reads: a copy of the rules in `AGENTS.md` (change both together), and the pointer to the `deslop-ui` skill for interface work                                                      |
+| `.claude/skills/`, `.agents/skills/`       | Skills for coding agents (Claude Code, and others): Conventional Branch, Commits and Comments, and `deslop-ui` (plain interfaces)                                                                   |
+| `README.md`                                | The landing page: what it is, the manual's chapters, commands                                                                                                                                       |
+| `.vite-hooks/pre-commit`                   | The pre-commit hook: format and lint staged files, the golden check, the regression suite                                                                                                           |
+| `.vite-hooks/commit-msg`                   | The commit-msg hook: the message must start with its type (`feat`, `fix`, ...)                                                                                                                      |
+| `.github/workflows/ci.yml`                 | CI: the Vite+ pins, check, all tests (Chromium installed for e2e), golden check, build                                                                                                              |
+| `.github/workflows/pages.yml`              | On every push: build the branch for its own path and publish the site (every branch at /nombit/<branch>/, the list of builds at /nombit/)                                                           |
+| `.github/workflows/sync-dev.yml`           | After a push to main (or by hand): bring dev up to main (fast-forward, or a merge)                                                                                                                  |
+| `.github/dependabot.yml`                   | Dependabot: one PR per dependency update into dev, weekly (a few grouped; the pins that follow Vite+ left out)                                                                                      |
+| `.github/workflows/dependabot-sync.yml`    | On Dependabot's bun PRs: `vp run deps:sync`, and push what it changes to the PR                                                                                                                     |
+| `.claude/launch.json`                      | Dev server entries for the Claude desktop app's preview                                                                                                                                             |
+| `LICENSE`                                  | The MIT License: reuse with credit                                                                                                                                                                  |
+| `public/favicon.svg`, `public/favicon.ico` | The tab icon                                                                                                                                                                                        |
 
 ## Scripts
 
@@ -95,27 +96,28 @@ The files in `scripts/`:
 
 ### assets/
 
-| File                      | Owns                                                                                                          |
-| :------------------------ | :------------------------------------------------------------------------------------------------------------ |
-| `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                   |
-| `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`       |
-| `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                  |
-| `assets/font.ts`          | The game's letters: which characters have a drawing, their clips and sizes                                    |
-| `assets/studioLink.ts`    | The messages between the Studio and the game (copied from the Studio)                                         |
-| `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                      |
-| `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names       |
-| `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files), clip lookup with variants, `replace` while running |
-| `assets/artProblems.ts`   | What is wrong with the drawings, for the notice                                                               |
-| `assets/loadSheets.ts`    | Loads the sprite sheets and their images, with what is wrong or missing                                       |
-| `assets/skin.ts`          | The game's skin, its clip names (`CLIP`, `REQUIRED_CLIPS`) and their timing in game frames (`clipTiming`)     |
+| File                      | Owns                                                                                                                                       |
+| :------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                                                |
+| `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`                                    |
+| `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                                               |
+| `assets/font.ts`          | The game's letters: which characters have a drawing, their clips and sizes                                                                 |
+| `assets/studioLink.ts`    | The messages between the Studio and the game (copied from the Studio)                                                                      |
+| `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                                                   |
+| `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names                                    |
+| `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files) with the chosen skin over it, clip lookup with variants, `replace` while running |
+| `assets/artProblems.ts`   | What is wrong with the drawings, the game's and the skin's, for the notices                                                                |
+| `assets/loadSheets.ts`    | Loads the sprite sheets and their images, with what is wrong or missing                                                                    |
+| `assets/skin.ts`          | The game's skin, its clip names (`CLIP`, `REQUIRED_CLIPS`) and their timing in game frames (`clipTiming`)                                  |
+| `assets/colors.ts`        | The colors of the texts and of the enemies' names, by what they are for; a skin's in place of them                                         |
 
 ### audio/
 
-| File                   | Owns                                                                                  |
-| :--------------------- | :------------------------------------------------------------------------------------ |
-| `audio/SoundPlayer.ts` | Plays sounds by key, on channels, with the shared engine; knows nothing of the game   |
-| `audio/soundFiles.ts`  | Reads the 18 `.sound.json` files and the sound sets; reads one again when it is saved |
-| `audio/SoundBank.ts`   | Keeps the chosen set's sound, or the game's own, loaded under each key                |
+| File                   | Owns                                                                                     |
+| :--------------------- | :--------------------------------------------------------------------------------------- |
+| `audio/SoundPlayer.ts` | Plays sounds by key, on channels, with the shared engine; knows nothing of the game      |
+| `audio/soundFiles.ts`  | Reads the 18 `.sound.json` files and the skins' sounds; reads one again when it is saved |
+| `audio/SoundBank.ts`   | Keeps the skin's sound, or the game's own, loaded under each key                         |
 
 ### components/
 
@@ -131,7 +133,7 @@ The files in `scripts/`:
 | `components/RestartPanel.tsx`           | Restart Level, New Game; game over                                                               |
 | `components/ControlsSection.tsx`        | Options → Controls: every action on keys and pads, binding by pressing, the pads connected, live |
 | `components/AssetNotice.tsx`            | The notices over the page when the maze file or the drawings can't be used                       |
-| `components/OptionsPanel.tsx`           | Options: rules preset, maze, controls, sound set, reduce flashing, colorblind colors, coin mode  |
+| `components/OptionsPanel.tsx`           | Options: rules preset, skin, maze, controls, reduce flashing, colorblind colors, coin mode       |
 | `components/HighScoresModal.tsx`        | The high score table (local storage)                                                             |
 | `components/DocsPage.tsx`               | This manual's page                                                                               |
 | `components/DocsErrorBoundary.tsx`      | What shows if the manual fails to load: try again, back to the game, reload                      |
@@ -195,7 +197,8 @@ The files in `scripts/`:
 | `game/RoundSequencer.ts`                       | Round phases and their lengths                                                                                 |
 | `game/GameRunner.ts`                           | The real-time shell: loop, events, sound, measurements, pausing                                                |
 | `game/GameRenderer.ts`                         | Draws a frame                                                                                                  |
-| `game/render/walls.ts`                         | The maze's walls and door, put together from the pieces in `art/sprites/maze.aseprite`; one picture per color  |
+| `game/render/walls.ts`                         | The maze's walls and door as pictures, plain and for the flash                                                 |
+| `game/render/wallPlan.ts`                      | Which part of the walls' drawing goes where in any maze, and the small maze in that drawing                    |
 | `game/render/actors.ts`                        | Draws Nibble, enemies, eyes, fruit and eaten points, from the skin's clips                                     |
 | `game/render/skinDraw.ts`                      | Drawing clips in the game's canvas: art-pixel size, the frame from the game's counters, the colorblind variant |
 | `game/render/text.ts`                          | `drawText`: a text in the game's letters, in any color, on whole level pixels                                  |
@@ -229,8 +232,9 @@ The files in `scripts/`:
 | `game/hudAnchors.ts`                           | Where the screen's texts and HUD go: one level entity type each, the arcade's places by default                |
 | `game/drawLayers.ts`                           | What is drawn on which level layer, and the layers in the level's drawOrder                                    |
 | `game/levelLibrary.ts`                         | The mazes to choose, the game's own first (`maze.ldtk`), and what is played when one can't be                  |
+| `game/skinLibrary.ts`                          | The skins to choose, and showing the chosen one: its drawings and colors                                       |
 | `game/studio.ts`                               | The game's end of the Studio's link: the level played, and its Play button                                     |
-| `game/assetFolders.ts`                         | Reads `assets/sprites/` and `assets/levels/` at start-up, again when the Studio writes in dev                  |
+| `game/assetFolders.ts`                         | Reads `assets/sprites/`, `assets/levels/` and `skins/` at start-up, again when the Studio writes in dev        |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
 | `game/presets.ts`                              | The Arcade and Modern rules presets                                                                            |
 | `game/settings.ts`                             | The default rules and settings                                                                                 |
@@ -277,10 +281,11 @@ The files in `scripts/`:
 
 ### types/ and utils/
 
-| File                   | Owns                                                           |
-| :--------------------- | :------------------------------------------------------------- |
-| `types/index.ts`       | Shared types: directions, tiles, modes, settings, debug layers |
-| `utils/preferences.ts` | Reading and writing preferences in local storage, safely       |
+| File                   | Owns                                                                                         |
+| :--------------------- | :------------------------------------------------------------------------------------------- |
+| `types/index.ts`       | Shared types: directions, tiles, modes, settings, debug layers                               |
+| `utils/preferences.ts` | Reading and writing preferences in local storage, safely                                     |
+| `utils/skinChoice.ts`  | The skin to open the page with (its address, then the last choice), and keeping a new choice |
 
 ## tests/
 

@@ -67,7 +67,7 @@ function wired() {
 /** The same walls, with things in other places that the saved state doesn't hold. */
 const movedStarts = (maze: MazeData): MazeData => ({
   ...maze,
-  wallColor: "#00aa00",
+  bgColor: "#00aa00",
   scatterTargets: { ...maze.scatterTargets, VEX: { col: 1, row: 1 } },
 });
 
@@ -202,7 +202,7 @@ describe("A maze saved while the game is played", () => {
     game.engine.showRecordedFrame(tick);
     expect(game.engine.mazeInPlay.template).toBe(before);
     expect(game.engine.maze.scatterTargets).toEqual(before.scatterTargets);
-    expect(game.engine.maze.wallColor).toBe(before.wallColor);
+    expect(game.engine.maze.bgColor).toBe(before.bgColor);
     // Another object than the newer maze's: the renderer keeps the walls it drew by maze object
     expect(game.engine.maze).not.toBe(afterObject);
   });
@@ -278,7 +278,7 @@ describe("A maze saved while the game is played", () => {
     expect(engine.maze.scatterTargets).toEqual(first.scatterTargets);
     engine.onTurnEnd!(); // and back
     expect(engine.mazeInPlay.template).toBe(second);
-    expect(engine.maze.wallColor).toBe("#00aa00");
+    expect(engine.maze.bgColor).toBe("#00aa00");
   });
 
   it("watching a replay leaves the live game's recording as it was", () => {

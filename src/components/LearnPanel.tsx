@@ -1,5 +1,6 @@
 import React from "react";
-import { ENEMY_COLORS, SIM_FPS } from "../game/constants";
+import { colorOf } from "../assets/colors";
+import { ENEMY_NAMES, SIM_FPS } from "../game/constants";
 import type GameEngine from "../game/GameEngine";
 import type { EnemyType } from "../types";
 import { getElroyDotThresholds, getScatterChaseSchedule } from "../game/levelTable";
@@ -21,7 +22,7 @@ const EnemyAvatar: React.FC<{ type: EnemyType; size?: number; active: boolean }>
   size = 24,
   active,
 }) => {
-  const color = ENEMY_COLORS[type].body;
+  const color = colorOf(type);
 
   return (
     <svg
@@ -149,7 +150,7 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {enemyList.map((enemyKey) => {
               const active = enemyFilters[enemyKey];
-              const info = ENEMY_COLORS[enemyKey];
+              const name = ENEMY_NAMES[enemyKey];
 
               return (
                 <button
@@ -161,17 +162,17 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
                       : "bg-neutral-900/60 border-neutral-800/60 opacity-60"
                   }`}
                   style={{
-                    borderColor: active ? info.body : undefined,
+                    borderColor: active ? colorOf(enemyKey) : undefined,
                   }}
-                  title={`Show or hide ${info.name}'s target and path`}
+                  title={`Show or hide ${name}'s target and path`}
                 >
                   <EnemyAvatar type={enemyKey} size={22} active={active} />
                   <div className="flex flex-col text-left overflow-hidden">
                     <span
                       className="font-bold text-[11px] leading-tight"
-                      style={{ color: active ? info.body : "#999" }}
+                      style={{ color: active ? colorOf(enemyKey) : "#999" }}
                     >
-                      {info.name}
+                      {name}
                     </span>
                     <span className="text-[9px] text-neutral-400">
                       {active ? "☑ Active" : "☐ Muted"}

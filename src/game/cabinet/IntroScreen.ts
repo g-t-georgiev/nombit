@@ -1,3 +1,4 @@
+import { colorOf } from "../../assets/colors";
 import { GAME_TITLE_CAPS } from "../../brand";
 import type GameEngine from "../GameEngine";
 import type { Direction, EnemyType } from "../../types";
@@ -206,7 +207,7 @@ export class IntroScreen extends AttractScreen {
     ctx.save();
 
     // The roll-call
-    text("CHARACTER / NICKNAME", 7, ROWS.header, "#ffffff");
+    text("CHARACTER / NICKNAME", 7, ROWS.header, colorOf("text"));
     ROLL_CALL.forEach(({ enemy, character, nickname }, i) => {
       const start = INTRO_CLOCK.picture(i);
       if (!reached(start)) return;
@@ -221,18 +222,18 @@ export class IntroScreen extends AttractScreen {
     if (reached(INTRO_CLOCK.points)) {
       drawDotAt(ctx, 10.5 * T, (ROWS.dotPoints + 0.5) * T);
       drawEnergizerAt(ctx, 10.5 * T, (ROWS.energizerPoints + 0.5) * T, energizerFrame);
-      text("10 PTS", 12, ROWS.dotPoints, "#ffffff");
-      text("50 PTS", 12, ROWS.energizerPoints, "#ffffff");
+      text("10 PTS", 12, ROWS.dotPoints, colorOf("text"));
+      text("50 PTS", 12, ROWS.energizerPoints, colorOf("text"));
     }
 
     if (reached(INTRO_CLOCK.bottomLine)) {
       const y = (BOTTOM_ROW + 0.5) * T;
-      drawText(ctx, GAME_TITLE_CAPS, CANVAS_WIDTH / 2, y, "#ffb8ff", { align: "center" });
+      drawText(ctx, GAME_TITLE_CAPS, CANVAS_WIDTH / 2, y, colorOf("title"), { align: "center" });
     }
     // The hint blinks: about half a second on, half off
     if (hint && Math.floor(frame / 30) % 2 === 0) {
       const y = (HINT_ROW + 0.5) * T;
-      drawText(ctx, hint, CANVAS_WIDTH / 2, y, "#ffb852", { align: "center" });
+      drawText(ctx, hint, CANVAS_WIDTH / 2, y, colorOf("start"), { align: "center" });
     }
 
     // The chase

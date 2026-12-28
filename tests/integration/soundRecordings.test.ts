@@ -172,8 +172,8 @@ describe("Sound recordings", () => {
   });
 
   it("sound sets and saved files, in play and in an intermission", async () => {
-    const set = (name: string) => `src/audio/sets/test-log/${name}.sound.json`;
-    const other = (name: string) => `src/audio/sets/test-other/${name}.sound.json`;
+    const set = (name: string) => `skins/test-log/sounds/${name}.sound.json`;
+    const other = (name: string) => `skins/test-other/sounds/${name}.sound.json`;
     const quiet = (name: string) => ({ ...own(name), name: "Quiet", level: 0.01 });
     const files: string[] = [];
     const save = (path: string, sound: unknown) => {

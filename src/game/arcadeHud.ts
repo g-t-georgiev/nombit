@@ -1,3 +1,4 @@
+import { colorOf } from "../assets/colors";
 import type GameEngine from "./GameEngine";
 import { type FruitName, RENDER_TILE_SIZE as T } from "./constants";
 import { CLIP } from "../assets/skin";
@@ -28,9 +29,6 @@ const TILE_PX = 8;
 const ICON_PX = 2 * TILE_PX;
 const S = T / TILE_PX; // level pixels to canvas pixels
 
-const TEXT = "#ffffff";
-const PAUSED_COLOR = "#00ffff";
-
 /** An anchor's place, or null when it isn't drawn in this pass (another layer's). */
 type Hud = (name: HudAnchorName) => HudAnchor | null;
 
@@ -39,7 +37,7 @@ function drawText(
   ctx: CanvasRenderingContext2D,
   text: string,
   at: HudAnchor | null,
-  color: string = TEXT
+  color: string = colorOf("text")
 ): void {
   if (!at) return;
   drawLetters(ctx, text, rowStart(at, text.length, TILE_PX) * S, at.y * S, color);
@@ -128,7 +126,7 @@ function renderScoreRows(
   }
   // PAUSED (not an arcade text): where 2UP is in a two-player game, it moves to its own place
   if (engine.playState === "PAUSED") {
-    drawText(ctx, "PAUSED", hud(players ? "pausedTwoPlayers" : "paused"), PAUSED_COLOR);
+    drawText(ctx, "PAUSED", hud(players ? "pausedTwoPlayers" : "paused"), colorOf("player"));
   }
   drawText(ctx, "HIGH SCORE", hud("highScoreLabel"));
   drawText(ctx, formatScore(demo ? 0 : (players?.scores[0] ?? engine.score)), hud("oneUpScore"));

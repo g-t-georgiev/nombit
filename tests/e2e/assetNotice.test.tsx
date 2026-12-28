@@ -105,10 +105,12 @@ describe("e2e: drawings that can't be used", () => {
     await mountApp();
     const notice = () => document.querySelector('[role="alert"]')?.textContent ?? "";
     expect(notice()).toBe(""); // the game's own art is complete
-    setArtProblems(["sprites.sheet.json: its image sprites.png is missing."]);
+    setArtProblems("game", "assets/sprites/", [
+      "sprites.sheet.json: its image sprites.png is missing.",
+    ]);
     await expect.poll(notice).toContain("its image sprites.png is missing");
     expect(notice()).toContain("assets/sprites/");
-    setArtProblems([]);
+    setArtProblems("game", "assets/sprites/", []);
     await expect.poll(notice).toBe("");
     unmountApp();
   });

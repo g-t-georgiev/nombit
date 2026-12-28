@@ -1,3 +1,4 @@
+import { colorOf } from "../assets/colors";
 import { drawIntersectionTiles, drawTileGrid } from "./render/draw";
 import type { LatencyStats } from "./latencyMeter";
 import type GameEngine from "./GameEngine";
@@ -8,7 +9,6 @@ import {
   CANVAS_WIDTH,
   CORNER_WINDOW_HIGH,
   CORNER_WINDOW_LOW,
-  ENEMY_COLORS,
   RENDER_SCALE,
   RENDER_TILE_SIZE as T,
   SIM_FPS,
@@ -108,7 +108,7 @@ function drawIntersections(ctx: CanvasRenderingContext2D, maze: MazeData): void 
 // --- Actor layers --------------------------------------------------------------------------------
 
 function enemyColor(type: EnemyType): string {
-  return ENEMY_COLORS[type].body;
+  return colorOf(type);
 }
 
 function visibleEnemies(engine: GameEngine): Enemy[] {
