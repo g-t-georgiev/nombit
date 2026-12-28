@@ -43,14 +43,14 @@ describe("Sound recordings", () => {
     game.run(4000, () => runner.cabinet.inDemo);
     expect(runner.cabinet.inDemo).toBe(true);
     game.run(300);
-    game.act("a coin ends the demo", () => game.coin());
+    await game.act("a coin ends the demo", () => game.coin());
     game.run(30);
-    game.act("start", () => {
+    await game.act("start", () => {
       expect(runner.cabinet.pressStart()).toBe(true);
       runner.flush();
     });
     game.run(100);
-    game.act("a new game cuts the tune off", () => {
+    await game.act("a new game cuts the tune off", () => {
       runner.cabinet.newGame();
       runner.flush();
     });
@@ -64,26 +64,26 @@ describe("Sound recordings", () => {
       }
     };
     play(200);
-    game.act("pause", () => runner.setPaused("user", true));
+    await game.act("pause", () => runner.setPaused("user", true));
     game.run(30);
-    game.act("three frames by hand", () => runner.stepWhilePaused(3));
-    game.act("play on", () => runner.setPaused("user", false));
+    await game.act("three frames by hand", () => runner.stepWhilePaused(3));
+    await game.act("play on", () => runner.setPaused("user", false));
     play(100);
-    game.act("half speed", () => (engine.settings.gameSpeed = 0.5));
+    await game.act("half speed", () => (engine.settings.gameSpeed = 0.5));
     play(100);
-    game.act("three times the speed", () => (engine.settings.gameSpeed = 3));
+    await game.act("three times the speed", () => (engine.settings.gameSpeed = 3));
     play(100);
-    game.act("the usual speed", () => (engine.settings.gameSpeed = 1));
-    game.act("sound off", () => game.mute(true));
+    await game.act("the usual speed", () => (engine.settings.gameSpeed = 1));
+    await game.act("sound off", () => game.mute(true));
     play(100);
-    game.act("sound on", () => game.mute(false));
+    await game.act("sound on", () => game.mute(false));
     play(100);
-    game.act("rewind", () => {
+    await game.act("rewind", () => {
       engine.timeline.rewindSeconds(2);
       runner.flush();
     });
     game.run(20);
-    game.act("the runner stops", () => runner.stop());
+    await game.act("the runner stops", () => runner.stop());
     await matches("a-game");
   });
 
@@ -127,31 +127,31 @@ describe("Sound recordings", () => {
     const { engine, runner } = game;
     toIntermission(2);
     game.run(100);
-    game.act("pause", () => runner.setPaused("user", true));
+    await game.act("pause", () => runner.setPaused("user", true));
     game.run(60);
-    game.act("play on", () => runner.setPaused("user", false));
+    await game.act("play on", () => runner.setPaused("user", false));
     game.run(60);
     for (const speed of [0.5, 2, 1]) {
-      game.act(`speed ${speed}`, () => (engine.settings.gameSpeed = speed));
+      await game.act(`speed ${speed}`, () => (engine.settings.gameSpeed = speed));
       game.run(40);
     }
-    game.act("sound off", () => game.mute(true));
+    await game.act("sound off", () => game.mute(true));
     game.run(20);
-    game.act("sound on", () => game.mute(false));
+    await game.act("sound on", () => game.mute(false));
     game.run(20);
-    game.act("the page was hidden for a second", () => (game.audio.now += 1));
+    await game.act("the page was hidden for a second", () => (game.audio.now += 1));
     game.run(20);
-    game.act("rewind", () => {
+    await game.act("rewind", () => {
       engine.timeline.rewindSeconds(1);
       runner.flush();
     });
     game.run(10);
-    game.act("play on from there", () => {
+    await game.act("play on from there", () => {
       engine.timeline.resume();
       runner.flush();
     });
     game.run(30);
-    game.act("skip", () => expect(runner.skipIntermission()).toBe(true));
+    await game.act("skip", () => expect(runner.skipIntermission()).toBe(true));
     game.run(60);
     await matches("an-intermission-handled");
   });
@@ -160,12 +160,12 @@ describe("Sound recordings", () => {
     game.audio.state = "suspended";
     game.agent.scenario({ phase: "PLAYING" });
     game.run(200);
-    game.act("the first click", () => (game.audio.state = "running"));
+    await game.act("the first click", () => (game.audio.state = "running"));
     game.run(200);
-    game.act("to an intermission, held again", () => (game.audio.state = "suspended"));
+    await game.act("to an intermission, held again", () => (game.audio.state = "suspended"));
     toIntermission(2);
     game.run(60);
-    game.act("the click", () => (game.audio.state = "running"));
+    await game.act("the click", () => (game.audio.state = "running"));
     game.run(60);
     await matches("before-the-first-click");
   });
@@ -187,7 +187,7 @@ describe("Sound recordings", () => {
       await save(set("intermission-1"), { ...own("intermission-2"), id: "intermission-1" });
       await save(set("waka-wa"), { ...own("waka-ka"), id: "waka-wa" });
       game.run(150);
-      game.act("choose the set", () => game.chooseSet("test-log"));
+      await game.act("choose the set", () => game.chooseSet("test-log"));
       game.run(60);
       await save(set("siren-normal-0"), { ...quiet("siren-normal-0"), level: 0.02 });
       game.run(30);
@@ -200,28 +200,28 @@ describe("Sound recordings", () => {
       game.run(150);
       await save("src/audio/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
       game.run(150);
-      game.act("the game's own", () => game.chooseSet(null));
+      await game.act("the game's own", () => game.chooseSet(null));
       game.run(60);
       await save("src/audio/sounds/siren-normal-0.sound.json", quiet("siren-normal-0"));
       game.run(60);
       await save("src/audio/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
       game.run(60);
-      game.act("the set again", () => game.chooseSet("test-log"));
+      await game.act("the set again", () => game.chooseSet("test-log"));
       toIntermission(2);
       game.run(60);
       await save(set("intermission-1"), { ...own("intermission-3"), id: "intermission-1" });
       game.run(30);
-      game.act("the game's own", () => game.chooseSet(null));
+      await game.act("the game's own", () => game.chooseSet(null));
       game.run(30);
-      game.act("a set there isn't", () => game.chooseSet("no such set"));
+      await game.act("a set there isn't", () => game.chooseSet("no such set"));
       game.run(30);
-      game.act("the set, whose siren is taken away", () => game.chooseSet("test-log"));
+      await game.act("the set, whose siren is taken away", () => game.chooseSet("test-log"));
       game.agent.scenario({ level: 1, phase: "PLAYING" });
       game.run(30);
       await game.save(set("siren-normal-0"), null);
       game.run(30);
-      game.act("pause", () => game.runner.setPaused("user", true));
-      game.act("play on", () => game.runner.setPaused("user", false));
+      await game.act("pause", () => game.runner.setPaused("user", true));
+      await game.act("play on", () => game.runner.setPaused("user", false));
       game.run(30);
       await matches("sets-and-saves");
     } finally {

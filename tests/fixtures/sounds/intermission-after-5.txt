@@ -1,3 +1,4 @@
-0: stop 54 (cdacee6e), start 106 hz=293.66@0 (dd277d61)
-237: start 56 hz=587.33@0 (f0db0c78)
-856: start 2 hz=720@0 (2195eb54)
+0: cut intro siren-normal-4, play intro #ef0f5eac on intro in 4.05 s, play intro #ef0f5eac on intro in 4.05 s, play siren-normal-4 #1a1c0d22 on siren
+237: play intermission-2 #9bcd7f96 on intermission
+746: cut intermission-2
+856: play siren-normal-0 #775f1024 on siren

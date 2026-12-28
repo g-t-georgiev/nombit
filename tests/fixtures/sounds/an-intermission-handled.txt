@@ -1,24 +1,24 @@
-0: stop 54 (cdacee6e), start 106 hz=293.66@0 (dd277d61)
-237: start 101 hz=587.33@0 (1f7deccb)
+0: cut intro siren-normal-4, play intro #ef0f5eac on intro in 4.05 s, play intro #ef0f5eac on intro in 4.05 s, play siren-normal-4 #1a1c0d22 on siren
+237: play intermission-1 #02ce0bd0 on intermission
 338: -- pause
-338: stop 101 (b03c8007)
+338: cut intermission-1
 398: -- play on
-398: start 87 hz=932.33@0 (23b673b7)
+398: play intermission-1 #02ce0bd0 on intermission from 1.65
 458: -- speed 0.5
-458: stop 87 (9e789137), start 79 hz=1108.73@0 (30a12e34)
+458: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 5.313 rate 0.5
 498: -- speed 2
-498: stop 79 (3f2427d4), start 73 hz=698.46@0 (a52a81c6)
+498: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 1.6583 rate 2
 538: -- speed 1
-538: stop 73 (6123a68c), start 67 hz=587.33@0 (585f5a83)
+538: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 3.9765
 578: -- sound off
-578: stop 67 (bbfd78d0)
+578: cut intermission-1
 598: -- sound on
-598: start 61 hz=587.33@0.2475 (79951f71)
+598: play intermission-1 #02ce0bd0 on intermission from 4.9665
 618: -- the page was hidden for a second
-618: stop 61 (800bf458), start 61 hz=587.33@0 (aaf13e63)
+618: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 5.2965
 638: -- rewind
-638: stop 61 (5d08bcde)
+638: cut intermission-1
 648: -- play on from there
-648: start 63 hz=587.33@0 (41ef8350)
+648: play intermission-1 #02ce0bd0 on intermission from 4.62
 678: -- skip
-678: stop 63 (4bb1ed22)
+678: cut intermission-1
