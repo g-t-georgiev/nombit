@@ -147,8 +147,9 @@ the next frame and starts a new recording, so rewind and clips never mix two set
   everyone's speed. Replays record it.
 - **Practice speed** (Lab → Practice) slows the whole game down or speeds it up, from 0.1× to
   2× (quick buttons 0.25×, 0.5×, 1×, 1.5×). It changes how many frames run per second, never what
-  a frame does, so the game plays exactly the same, only slower or faster. The start tune, the
-  death and the intermissions' tunes keep to it, at the same pitch.
+  a frame does, so the game plays exactly the same, only slower or faster. The sounds
+  that belong to a picture (the start tune, the death, an enemy or a fruit eaten, the intermissions'
+  tunes) keep to it, at the same pitch.
 
 ## Display options
 

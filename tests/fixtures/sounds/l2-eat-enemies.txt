@@ -2,7 +2,7 @@
 4: play waka-wa #b4980dbe on waka
 12: play waka-ka #43e7cd71 on waka
 20: play waka-wa #b4980dbe on waka
-28: cut siren-frightened, play eat-enemy #08d2a047 on eat-enemy, play waka-ka #43e7cd71 on waka
+28: cut siren-frightened, play eat-enemy #67cdee38 on eat-enemy, play waka-ka #43e7cd71 on waka
 88: play siren-eyes #dc2a83de on siren
 96: play waka-wa #b4980dbe on waka
 104: play waka-ka #43e7cd71 on waka
@@ -16,7 +16,7 @@
 218: play waka-wa #b4980dbe on waka
 226: play waka-ka #43e7cd71 on waka
 234: play waka-wa #b4980dbe on waka
-256: cut siren-frightened, play eat-enemy #08d2a047 on eat-enemy
+256: cut siren-frightened, play eat-enemy #67cdee38 on eat-enemy
 316: play siren-eyes #dc2a83de on siren
 342: play waka-ka #43e7cd71 on waka
 346: play waka-wa #b4980dbe on waka
@@ -24,7 +24,7 @@
 364: play waka-wa #b4980dbe on waka
 372: play waka-ka #43e7cd71 on waka
 451: cut siren-eyes, play siren-frightened #26005ba1 on siren
-466: cut siren-frightened, play eat-enemy #08d2a047 on eat-enemy
+466: cut siren-frightened, play eat-enemy #67cdee38 on eat-enemy
 526: play siren-eyes #dc2a83de on siren
 601: play waka-wa #b4980dbe on waka
 609: play waka-ka #43e7cd71 on waka
@@ -34,7 +34,7 @@
 632: play waka-wa #b4980dbe on waka
 637: play waka-ka #43e7cd71 on waka
 644: play waka-wa #b4980dbe on waka
-651: cut siren-frightened, play eat-enemy #08d2a047 on eat-enemy
+651: cut siren-frightened, play eat-enemy #67cdee38 on eat-enemy
 711: play siren-eyes #dc2a83de on siren
 838: play waka-ka #43e7cd71 on waka
 839: cut siren-eyes, play siren-normal-0 #775f1024 on siren

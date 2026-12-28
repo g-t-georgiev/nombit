@@ -7,8 +7,9 @@ import type { SimEvent, SirenState } from "../simEvents";
  * may replace. The sounds of the original (sirens, chomp, eating, death, extra life) were measured
  * on footage of it; the start tune and the intermissions' are our own.
  *
- * Whether a sound follows the game's speed is in its file: the start tune, the death and the
- * intermissions' tunes belong to a picture, and have a `timing` in the game's frames.
+ * Whether a sound follows the game's speed is in its file: the start tune, the death, an enemy or
+ * a fruit eaten and the intermissions' tunes belong to a picture shown for some of the game's
+ * frames, and have a `timing` in them.
  */
 
 /** A short sound for something that happens. */

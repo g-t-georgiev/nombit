@@ -460,10 +460,11 @@ the game's settings (`settings.soundEnabled`); the player only has a switch that
 
 **The game's speed.** Every tick the runner tells the engine how many frames the game runs a second
 (`ticksPerSecond`: the refresh rate times the practice speed). The sounds that belong to a picture,
-which are the start tune, the death and the intermissions' tunes, have a `timing` in their file, and
-last as many of the game's frames at any speed, at the same pitch. The others play as they are: the
-sirens, which are loops (`lockToFps: false`), and the short sounds without a `timing`. When the
-speed changes, what plays goes on from where it is.
+which are the start tune, the death, an enemy or a fruit eaten and the intermissions' tunes, have a
+`timing` in their file, and last as many of the game's frames at any speed, at the same pitch. The
+others play as they are: the sirens, which are loops (`lockToFps: false`), and the chomp, the coin
+and the extra life, which have no `timing`. When the speed changes, what plays goes on from where it
+is.
 
 The engine turns notes into samples when they are loaded, so a sound starts at once. Another speed
 has to be made ready for itself, which the engine does as soon as the speed changes; a sound begun

@@ -4,6 +4,7 @@
   "name": "Eat Enemy",
   "kind": "sequence",
   "durationSec": 0.55,
+  "timing": { "fpsBasis": 60.60606 },
   "tracks": [
     {
       "id": "sweep",
