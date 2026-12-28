@@ -74,6 +74,13 @@ export const TUNES = {
   >,
 } as const;
 
+/** The sounds stretched to a length, by key: made ready at it beforehand, to start on time. */
+export const STRETCHED: ReadonlyMap<string, number> = new Map(
+  Object.values(CUES).flatMap(({ keys, seconds }) =>
+    seconds === undefined ? [] : keys.map((key): [string, number] => [key, seconds])
+  )
+);
+
 /** The volume the game starts with. */
 export const START_VOLUME = 0.5;
 

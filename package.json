@@ -27,6 +27,7 @@
     "prepare": "vp config"
   },
   "dependencies": {
+    "@gs2d/sound-engine": "https://github.com/g-t-georgiev/game-studio-2d/releases/download/v0.4.1/gs2d-sound-engine-1.1.0.tgz",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.0",
     "highlight.js": "^11.12.0",

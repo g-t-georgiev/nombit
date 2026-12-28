@@ -1,47 +1,47 @@
-0: start 52 hz=293.66@0 (d48553e6)
+0: play intro #e3233acf on intro in 4.158 s
 1512: -- a coin ends the demo
-1512: start 1 hz=300@0 (ca3169ed)
+1512: play coin #96332280 on coin
 1542: -- start
-1542: start 52 hz=293.66@0 (d48553e6)
+1542: play intro #e3233acf on intro in 4.158 s
 1642: -- a new game cuts the tune off
-1642: stop 52 (9d175c1f), start 52 hz=293.66@0 (d48553e6)
-1893: start 2 hz=720@0 (2195eb54)
-1902: start 1 hz=1090@0 (0d8b2a35)
-1911: start 1 hz=410@0 (69306451)
-1920: start 1 hz=1090@0 (0d8b2a35)
-1929: start 1 hz=410@0 (69306451)
-1938: start 1 hz=1090@0 (0d8b2a35)
-1947: start 1 hz=410@0 (69306451)
-1956: start 1 hz=1090@0 (0d8b2a35)
-2045: start 1 hz=410@0 (69306451)
-2054: start 1 hz=1090@0 (0d8b2a35)
-2063: start 1 hz=410@0 (69306451)
-2241: start 1 hz=1090@0 (0d8b2a35)
+1642: cut intro, play intro #e3233acf on intro in 4.158 s
+1893: play siren-normal-0 #775f1024 on siren
+1902: play waka-wa #b4980dbe on waka
+1911: play waka-ka #43e7cd71 on waka
+1920: play waka-wa #b4980dbe on waka
+1929: play waka-ka #43e7cd71 on waka
+1938: play waka-wa #b4980dbe on waka
+1947: play waka-ka #43e7cd71 on waka
+1956: play waka-wa #b4980dbe on waka
+2045: play waka-ka #43e7cd71 on waka
+2054: play waka-wa #b4980dbe on waka
+2063: play waka-ka #43e7cd71 on waka
+2241: play waka-wa #b4980dbe on waka
 2242: -- pause
-2242: stop 2 (f71b0836)
+2242: cut siren-normal-0
 2272: -- three frames by hand
-2272: start 2 hz=720@0 (2195eb54)
+2272: play siren-normal-0 #775f1024 on siren
 2272: -- play on
-2313: start 1 hz=410@0 (69306451)
-2322: start 1 hz=1090@0 (0d8b2a35)
-2331: start 1 hz=410@0 (69306451)
-2340: start 1 hz=1090@0 (0d8b2a35)
-2344: start 1 hz=410@0 (69306451)
+2313: play waka-ka #43e7cd71 on waka
+2322: play waka-wa #b4980dbe on waka
+2331: play waka-ka #43e7cd71 on waka
+2340: play waka-wa #b4980dbe on waka
+2344: play waka-ka #43e7cd71 on waka
 2372: -- half speed
-2398: start 1 hz=1090@0 (0d8b2a35)
-2407: start 1 hz=410@0 (69306451)
-2420: start 1 hz=1090@0 (0d8b2a35)
-2429: start 1 hz=410@0 (69306451)
-2438: start 1 hz=1090@0 (0d8b2a35)
-2447: start 1 hz=410@0 (69306451)
-2456: start 1 hz=1090@0 (0d8b2a35)
+2398: play waka-wa #b4980dbe on waka
+2407: play waka-ka #43e7cd71 on waka
+2420: play waka-wa #b4980dbe on waka
+2429: play waka-ka #43e7cd71 on waka
+2438: play waka-wa #b4980dbe on waka
+2447: play waka-ka #43e7cd71 on waka
+2456: play waka-wa #b4980dbe on waka
 2472: -- three times the speed
 2572: -- the usual speed
 2572: -- sound off
-2572: stop 2 (4ef0d3f8)
+2572: cut siren-normal-0
 2672: -- sound on
-2730: start 3 hz=780@0 (fbeca6db)
+2730: play death #e597fcfd on death
 2772: -- rewind
-2772: start 2 hz=720@0 (2195eb54)
+2772: play siren-normal-0 #775f1024 on siren
 2792: -- the runner stops
-2792: stop 2 (22c568d2)
+2792: cut siren-normal-0

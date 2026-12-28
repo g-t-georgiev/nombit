@@ -1,4 +1,4 @@
-import { parseSoundAsset, type SoundAsset } from "./SoundAsset";
+import { parseSoundAsset, type SoundAsset } from "@gs2d/sound-engine";
 
 /**
  * The sound files there are, by key: a file's name without its ending ("coin"). The game's own

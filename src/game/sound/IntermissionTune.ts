@@ -1,4 +1,4 @@
-import type { SoundEngine } from "../../audio/SoundEngine";
+import type { Playing, SoundPlayer } from "../../audio/SoundPlayer";
 import { TUNES } from "./soundTable";
 
 /** How far a tune may be off its scene before it is put back in step. */
@@ -16,10 +16,9 @@ export interface TunePlace {
 
 /** Keeps an intermission's tune in step with its scene. */
 export class IntermissionTune {
-  /** The tune playing: which, its speed, and when its first second was or would be. */
-  private tune: { number: number; key: string; rate: number; zeroAt: number } | null = null;
+  private tune: { number: number; key: string; rate: number; playback: Playing } | null = null;
 
-  constructor(private readonly engine: SoundEngine) {}
+  constructor(private readonly player: SoundPlayer) {}
 
   /** The number of the intermission whose tune is playing, or null (for tests and debugging). */
   public get playing(): number | null {
@@ -34,32 +33,49 @@ export class IntermissionTune {
     if (!place) return this.stop();
     const { number, atSec, rate } = place;
     const key = TUNES.keys[number];
-    if (key === undefined || !this.engine.wake()) return;
-    const { time, running } = this.engine.clock;
+    if (key === undefined || !this.player.wake()) return;
     const { tune } = this;
     if (tune?.number === number && tune.rate === rate) {
       // While the browser holds the sound back, its clock stands still: nothing to compare
-      if (!running) return;
-      if (Math.abs((time - tune.zeroAt) * rate - atSec) < DRIFT_SEC * Math.max(1, rate)) return;
+      if (!this.player.clock.running) return;
+      const { position } = tune.playback; // null until it is ready, and once it is over
+      if (position === null) return;
+      if (Math.abs(position * rate - atSec) < DRIFT_SEC * Math.max(1, rate)) return;
     }
-    const from = atSec / rate;
-    this.engine.play(key, { channel: TUNES.channel, replace: true, from, rate });
-    this.tune = { number, key, rate, zeroAt: time - from };
+    const playback = this.player.play(key, {
+      channel: TUNES.channel,
+      replace: true,
+      from: atSec / rate,
+      rate,
+    });
+    this.tune = playback && { number, key, rate, playback };
+  }
+
+  /** Makes a tune ready to start on time at the speed the game runs at. */
+  public prepare(number: number, rate: number): void {
+    const key = TUNES.keys[number];
+    if (key === undefined) return;
+    this.player.prepare(key, { rate }).catch((error: unknown) => {
+      console.error(`The sound "${key}" can't be made ready:`, error);
+    });
   }
 
   public stop(): void {
     if (!this.tune) return;
     this.tune = null;
-    this.engine.stop(TUNES.channel);
+    this.player.stop(TUNES.channel);
+  }
+
+  /** Whether the tune playing is the sound under this key. */
+  public plays(key: string): boolean {
+    return this.tune?.key === key;
   }
 
   /**
-   * Other sounds are loaded under these keys: if the tune's is one of them it stops, and the
-   * scene's next frame starts it again, at its place.
+   * Another sound is ready under a key: if it is the tune's, the tune stops, and the scene's next
+   * frame starts it again, at its place.
    */
-  public soundsChanged(keys: ReadonlySet<string>): boolean {
-    if (!this.tune || !keys.has(this.tune.key)) return false;
-    this.stop();
-    return true;
+  public soundChanged(key: string): void {
+    if (this.plays(key)) this.stop();
   }
 }

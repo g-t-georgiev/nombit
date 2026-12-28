@@ -1,9 +1,9 @@
-0: start 54 hz=293.66@0 (0a0b0eb1), ask to run
+0: play intro #e3233acf on intro in 4.158 s, play siren-normal-0 #775f1024 on siren, ask to run
 1: ask to run
 200: -- the first click
 400: -- to an intermission, held again
-400: stop 4 (dad60ee1), start 55 hz=293.66@0 (1858c290), ask to run
-637: start 101 hz=587.33@0 (1f7deccb), ask to run
+400: cut intro siren-normal-0 siren-normal-4, play intro #e3233acf on intro in 4.158 s, play siren-normal-4 #1a1c0d22 on siren, play waka-wa #b4980dbe on waka, ask to run
+637: play intermission-1 #02ce0bd0 on intermission, ask to run
 638: ask to run
 698: -- the click
-698: stop 101 (5bf9d683), start 92 hz=880@0 (1e4cfa83)
+698: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 1.0065

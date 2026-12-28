@@ -226,6 +226,7 @@ export class GameRunner {
       // (the Restart panel, the high-score offer) hears only the last one
       if (event.type === "GAME_OVER" && !this.cabinet.gameOverIsFinal) continue;
       this.sound.happened(event.type);
+      if (event.type === "LEVEL_CLEARED") this.prepareIntermission(event.level);
       dispatchSimEvent(event, this.events);
     }
     if (events.length > 0) {
@@ -249,6 +250,12 @@ export class GameRunner {
     this.events.emit("LEVEL_CHANGED", e.level);
     this.events.emit("PLAY_STATE_CHANGED", e.playState);
     this.events.emit("UI_SYNC");
+  }
+
+  /** The tune of the intermission after a level is made ready while the maze still flashes. */
+  private prepareIntermission(level: number): void {
+    const next = this.engine.intermissions.after(level);
+    if (next) this.sound.tune.prepare(next.number, this.ticksPerSecond / ARCADE_REFRESH_HZ);
   }
 
   /**
