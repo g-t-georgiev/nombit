@@ -178,7 +178,8 @@ in the [files reference](./10-files-and-scripts.md).
   | `protect-main` | `main` | merge commit | deploy keys       |
 
 The rules for branches, commits and reviews are in [AGENTS.md](../../AGENTS.md) and in the skills
-for coding agents (`.claude/skills/`, `.agents/skills/`).
+for coding agents (`.claude/skills/`, `.agents/skills/`). `CLAUDE.md` imports AGENTS.md, because
+Claude Code reads that one by itself only while there is no `CLAUDE.md`.
 
 ## Keeping dev in step with main
 
