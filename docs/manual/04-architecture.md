@@ -337,6 +337,8 @@ door.
   middle 14 × 14 of their drawing.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
+    The death's last three (broken apart, a pile, fragments) stay the last three: they go with its
+    sound.
     Aseprite's frame durations only matter for its own preview.
   - **Saving a drawing** while the dev server runs packs them (the `.gs2dpack` file in it,
     read by `gs2dPack.js`) into `assets/sprites/` (`sprites.png` and `sprites.sheet.json`), and the
@@ -371,7 +373,10 @@ door.
   - Nibble's mouth follows its position in the tile (closed, half, wide, as Nibble's
     mouth frame; a skin with other than 3 mouth drawings has them spread over the 8 pixels of a
     chomp);
-  - the death is spread over the death phase's 110 frames;
+  - the death takes the death phase's 110 frames: its last three drawings begin with the bursts
+    of its sound and at their end (`DEATH_BREAK_FRAMES`: frames 68, 79 and 90), and the ones
+    before are spread evenly up to them. If the sound's bursts move, move these too: a test
+    compares them;
   - the enemies' two body drawings alternate every `ENEMY_BODY_FRAMES` (8) game frames, an
     estimate (see [Estimates](./03-arcade-rules.md#estimates-and-open-questions));
   - the energizers show the next of their drawings every 10 frames (lit and blank: the arcade's

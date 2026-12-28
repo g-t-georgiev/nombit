@@ -239,19 +239,19 @@ here as in the arcade.
 
 ## A round, start to finish
 
-| Phase                     | Length        | What happens                                                                                                                                |
-| :------------------------ | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| PLAYER ONE                | 2.2 s         | A new game (and Restart Level) only: the maze, "PLAYER ONE" above the house and READY!, but nobody on the board yet. The start tune begins. |
-| READY                     | 1.9 s / 1.8 s | Everyone in place. 1.9 s after PLAYER ONE, as the tune ends; 1.8 s after a death or a level clear, silent.                                  |
-| Play                      | —             |                                                                                                                                             |
-| Enemy eaten               | 1 s           | Everything stops but other eyes; the points are shown.                                                                                      |
-| Death: freeze             | 1 s           | Nibble and the enemies stop where they are.                                                                                                 |
-| Death: animation          | 1.8 s         | The enemies are gone; Nibble folds up, then a small burst. The sound is shorter, 1.5 s.                                                     |
-| Death: wait               | 0.85 s        | The empty maze. Then READY, or GAME OVER with no lives left.                                                                                |
-| Level clear: freeze       | 1.9 s         | Everything stops, the enemies still shown.                                                                                                  |
-| Level clear: maze flash   | 4 flashes     | The enemies are gone; 12 frames per toggle.                                                                                                 |
-| Level clear: black screen | 0.4 s         | The whole screen, score rows too. Then READY on the next level (or the intermission).                                                       |
-| Intermission              | 8.4 to 10.4 s | Before the next level's READY, after levels 2 (#1), 5 (#2), and 9, 13 and 17 (#3): see [Intermissions](#intermissions).                     |
+| Phase                     | Length        | What happens                                                                                                                                                                              |
+| :------------------------ | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PLAYER ONE                | 2.2 s         | A new game (and Restart Level) only: the maze, "PLAYER ONE" above the house and READY!, but nobody on the board yet. The start tune begins.                                               |
+| READY                     | 1.9 s / 1.8 s | Everyone in place. 1.9 s after PLAYER ONE, as the tune ends; 1.8 s after a death or a level clear, silent.                                                                                |
+| Play                      | —             |                                                                                                                                                                                           |
+| Enemy eaten               | 1 s           | Everything stops but other eyes; the points are shown.                                                                                                                                    |
+| Death: freeze             | 1 s           | Nibble and the enemies stop where they are.                                                                                                                                               |
+| Death: animation          | 1.8 s         | The enemies are gone; Nibble turns to stone, breaks apart on the first burst of the sound (1.12 s) and is a pile on the second (1.31 s). The sound is shorter, 1.5 s, as on the original. |
+| Death: wait               | 0.85 s        | The empty maze. Then READY, or GAME OVER with no lives left.                                                                                                                              |
+| Level clear: freeze       | 1.9 s         | Everything stops, the enemies still shown.                                                                                                                                                |
+| Level clear: maze flash   | 4 flashes     | The enemies are gone; 12 frames per toggle.                                                                                                                                               |
+| Level clear: black screen | 0.4 s         | The whole screen, score rows too. Then READY on the next level (or the intermission).                                                                                                     |
+| Intermission              | 8.4 to 10.4 s | Before the next level's READY, after levels 2 (#1), 5 (#2), and 9, 13 and 17 (#3): see [Intermissions](#intermissions).                                                                   |
 
 The enemy-eaten pause comes from the Dossier; the other lengths were measured on footage of the
 original. On the original, "PLAYER ONE" names

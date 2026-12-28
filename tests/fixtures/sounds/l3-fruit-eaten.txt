@@ -33,7 +33,7 @@
 971: play waka-ka #43e7cd71 on waka
 979: play waka-wa #b4980dbe on waka
 995: cut siren-normal-0
-1055: play death #e597fcfd on death
+1055: play death #09c63b01 on death
 1327: play siren-normal-0 #775f1024 on siren
 1334: play waka-ka #43e7cd71 on waka
 1340: play waka-wa #b4980dbe on waka
@@ -60,7 +60,7 @@
 1834: play waka-ka #43e7cd71 on waka
 1842: play waka-wa #b4980dbe on waka
 1845: cut siren-normal-0
-1905: play death #e597fcfd on death
+1905: play death #09c63b01 on death
 2177: play siren-normal-0 #775f1024 on siren
 2192: play waka-ka #43e7cd71 on waka
 2200: play waka-wa #b4980dbe on waka
@@ -76,4 +76,4 @@
 2306: play waka-wa #b4980dbe on waka
 2314: play waka-ka #43e7cd71 on waka
 2898: cut siren-normal-0
-2958: play death #e597fcfd on death
+2958: play death #09c63b01 on death

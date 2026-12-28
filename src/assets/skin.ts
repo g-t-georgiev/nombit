@@ -1,5 +1,6 @@
 import type { Direction, EnemyType } from "../types";
 import {
+  DEATH_BREAK_FRAMES,
   ENEMY_BODY_FRAMES,
   ENERGIZER_BLINK_FRAMES,
   FRUIT_CYCLE_FRAMES,
@@ -76,8 +77,10 @@ export const CLIP = {
  * - `mouth`: Nibble's mouth follows its position in the tile (Nibble.mouthFrame: closed,
  *   half, wide), as on the original. A 3-drawing clip is closed, half, wide; any other number of
  *   drawings is spread over the 8 pixels of one chomp.
- * - `phase`: spread evenly over the frames of a timed phase (the death: DEATH_ANIM's 110 frames),
- *   or over the steps of a scene (the second intermission's stretching flame).
+ * - `phase`: spread evenly over the frames of a timed phase, or over the steps of a scene (the
+ *   second intermission's stretching flame). With `last`, the last drawings begin at those frames
+ *   and the ones before them are spread evenly up to the first of these (the death, whose last
+ *   drawings go with its sound: DEATH_BREAK_FRAMES).
  * - `frames`: the next drawing every `every` game frames (the enemies' body: ENEMY_BODY_FRAMES;
  *   the energizers' blink: ENERGIZER_BLINK_FRAMES).
  * - `burst`: once every `cycle` game frames, the drawings after the first one, `every` frames
@@ -86,14 +89,15 @@ export const CLIP = {
  */
 export type ClipTiming =
   | { driver: "mouth" }
-  | { driver: "phase" }
+  | { driver: "phase"; last?: readonly number[] }
   | { driver: "frames"; every: number }
   | { driver: "burst"; every: number; cycle: number }
   | { driver: "still" };
 
 /** The timing of a clip by its name (a variant has its clip's timing). */
 export function clipTiming(name: string): ClipTiming {
-  if (name.startsWith("nibble.death") || name.startsWith(CLIP.snag)) return { driver: "phase" };
+  if (name.startsWith(CLIP.nibbleDeath)) return { driver: "phase", last: DEATH_BREAK_FRAMES };
+  if (name.startsWith(CLIP.snag)) return { driver: "phase" };
   if (name.startsWith("nibble.")) return { driver: "mouth" };
   if (name.startsWith("enemy.") && !name.startsWith("enemy.eyes.")) {
     return { driver: "frames", every: ENEMY_BODY_FRAMES };

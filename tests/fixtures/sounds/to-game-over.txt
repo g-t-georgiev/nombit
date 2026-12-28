@@ -46,7 +46,7 @@
 1133: play waka-ka #43e7cd71 on waka
 1184: play waka-wa #b4980dbe on waka
 1193: cut siren-normal-0, play waka-ka #43e7cd71 on waka
-1253: play death #e597fcfd on death
+1253: play death #09c63b01 on death
 1525: play siren-normal-0 #775f1024 on siren
 1602: play waka-wa #b4980dbe on waka
 1611: play waka-ka #43e7cd71 on waka
@@ -72,4 +72,4 @@
 1928: play waka-ka #43e7cd71 on waka
 1937: play waka-wa #b4980dbe on waka
 2002: cut siren-normal-0
-2062: play death #e597fcfd on death
+2062: play death #09c63b01 on death

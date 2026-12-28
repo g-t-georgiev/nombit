@@ -40,7 +40,7 @@
 2572: -- sound off
 2572: cut siren-normal-0
 2672: -- sound on
-2730: play death #e597fcfd on death
+2730: play death #09c63b01 on death
 2772: -- rewind
 2772: play siren-normal-0 #775f1024 on siren
 2792: -- the runner stops

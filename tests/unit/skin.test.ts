@@ -15,7 +15,8 @@ import {
 } from "../../src/assets/contracts";
 import { isTexturePackerJson, sheetFromTexturePacker } from "../../src/assets/texturePacker";
 import { frameFor } from "../../src/game/render/skinDraw";
-import { ENEMY_BODY_FRAMES } from "../../src/game/constants";
+import { DEATH_BREAK_FRAMES, ENEMY_BODY_FRAMES } from "../../src/game/constants";
+import { PHASE_FRAMES } from "../../src/game/RoundSequencer";
 
 const IMAGE = {} as CanvasImageSource;
 
@@ -148,11 +149,36 @@ describe("Clips play on whole numbers the game counts", () => {
     expect([0, ENEMY_BODY_FRAMES - 1, ENEMY_BODY_FRAMES, 2 * ENEMY_BODY_FRAMES].map(body)).toEqual([
       0, 0, 1, 2,
     ]);
-    expect(frameFor(CLIP.nibbleDeath, 12, { phase: { done: 30, total: 110 } })).toEqual({
-      done: 30,
-      total: 110,
+    expect(frameFor(CLIP.snag, 5, { phase: { done: 1, total: 3 } })).toEqual({
+      done: 1,
+      total: 3,
     });
     expect(frameFor(CLIP.fruit("Cherry"), 1, { frame: 99 })).toEqual({ step: 0 });
+  });
+
+  it("the death: the last three drawings at their frames, the others spread up to them", () => {
+    const total = PHASE_FRAMES.DEATH_ANIM;
+    const [broken, pile, fragments] = DEATH_BREAK_FRAMES;
+    /** The frame each drawing begins at. */
+    const begins = (drawings: number) => {
+      const shown = Array.from(
+        { length: total },
+        (_, done) =>
+          (frameFor(CLIP.nibbleDeath, drawings, { phase: { done, total } }) as { step: number })
+            .step
+      );
+      expect(shown).toEqual([...shown].sort((a, b) => a - b));
+      return Array.from({ length: drawings }, (_, i) => shown.indexOf(i));
+    };
+    expect(begins(12)).toEqual([0, 8, 16, 23, 31, 38, 46, 53, 61, broken, pile, fragments]);
+    // More drawings of him turning to stone take the same time
+    expect(begins(15).slice(-3)).toEqual([broken, pile, fragments]);
+    // A skin with too few drawings has them evenly spread; at rest it is the first
+    expect(frameFor(CLIP.nibbleDeath, 3, { phase: { done: 80, total } })).toEqual({
+      done: 80,
+      total,
+    });
+    expect(frameFor(CLIP.nibbleDeath, 12, {})).toEqual({ step: 0 });
   });
 });
 
