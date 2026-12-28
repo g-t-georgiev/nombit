@@ -1,4 +1,4 @@
-0: cut intro siren-normal-4, play intro #e3233acf on intro in 4.158 s, play intro #e3233acf on intro in 4.158 s, play siren-normal-4 #1a1c0d22 on siren
-237: play intermission-2 #9bcd7f96 on intermission
+0: follow 60.6061 frames a second, cut intro siren-normal-4, play intro #e3233acf on intro, play intro #e3233acf on intro, play siren-normal-4 #1a1c0d22 on siren
+237: play intermission-2 #8c6c1168 on intermission
 746: cut intermission-2
 856: play siren-normal-0 #775f1024 on siren

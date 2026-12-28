@@ -1,5 +1,5 @@
-0: play siren-normal-0 #775f1024 on siren
-17: play eat-fruit #30d980e7 on eat-fruit
+0: follow 60.6061 frames a second, play siren-normal-0 #775f1024 on siren
+17: play eat-fruit #1d91277c on eat-fruit
 160: play waka-wa #b4980dbe on waka
 170: play waka-ka #43e7cd71 on waka
 178: play waka-wa #b4980dbe on waka

@@ -9,9 +9,8 @@ import { FirstIntermission } from "../../src/game/intermissions/FirstIntermissio
 import { IntermissionController } from "../../src/game/intermissions/IntermissionController";
 import { SECOND_INTERMISSION_SCRIPT } from "../../src/game/intermissions/SecondIntermission";
 import { GameSound } from "../../src/game/sound/GameSound";
-import { START_TUNE_SEC } from "../../src/game/RoundSequencer";
 import { START_VOLUME, TUNES } from "../../src/game/sound/soundTable";
-import { AudioLog, loggedAudio, settled } from "../soundLog";
+import { AudioLog, loggedEngine, settled } from "../soundLog";
 
 /** One of the game's own sounds that is a tune or an effect, not a loop. */
 const sequence = (key: string) => soundFor(key) as SoundSequenceAsset;
@@ -20,8 +19,8 @@ const tuneOf = (number: number) => sequence(TUNES.keys[number]!);
 /** The game's sound on a stand-in for the page's audio, its sounds loaded. */
 async function gameSound() {
   const log = new AudioLog();
-  const audio = loggedAudio(log);
-  const sound = new GameSound(new SoundPlayer(() => audio));
+  const engine = loggedEngine(log);
+  const sound = new GameSound(new SoundPlayer(() => engine));
   await settled();
   /** The keys that began since the last look, and those cut off. */
   const heard = () => {
@@ -32,7 +31,7 @@ async function gameSound() {
       line,
     };
   };
-  return { log, audio, sound, heard };
+  return { log, engine, sound, heard };
 }
 
 const read = (key: string, dir = "src/audio/sounds") =>
@@ -58,14 +57,14 @@ async function put(path: string, sound: unknown) {
 
 describe("The sound player", () => {
   it("plays only what was loaded: a wrong key is a mistake, not an address to fetch", async () => {
-    const player = new SoundPlayer(() => loggedAudio(new AudioLog()));
+    const player = new SoundPlayer(() => loggedEngine(new AudioLog()));
     await player.load("coin", read("coin"));
     expect(player.play("coin")?.state).toBe("playing");
     expect(() => player.play("coins")).toThrow('"coins"');
   });
 
   it("off, it ends what plays and plays nothing", async () => {
-    const player = new SoundPlayer(() => loggedAudio(new AudioLog()));
+    const player = new SoundPlayer(() => loggedEngine(new AudioLog()));
     await player.load("coin", read("coin"));
     const coin = player.play("coin")!;
     player.setEnabled(false);
@@ -78,9 +77,9 @@ describe("The sound player", () => {
 
   it("asks a held clock to run, and leaves a running one alone", () => {
     const log = new AudioLog();
-    const audio = loggedAudio(log);
-    const unlock = vi.spyOn(audio.engine, "unlock");
-    const player = new SoundPlayer(() => audio);
+    const engine = loggedEngine(log);
+    const unlock = vi.spyOn(engine, "unlock");
+    const player = new SoundPlayer(() => engine);
     expect(player.wake()).toBe(true);
     expect(unlock).not.toHaveBeenCalled();
     log.state = "suspended";
@@ -92,7 +91,7 @@ describe("The sound player", () => {
   it("without audio (a server, a test) everything is silently nothing", async () => {
     const player = new SoundPlayer(() => null);
     await player.load("coin", read("coin"));
-    await player.prepare("coin", { rate: 2 });
+    player.setFrameRate(30);
     expect(player.play("coin")).toBeNull();
     expect(player.wake()).toBe(false);
     expect(player.clock).toEqual({ time: 0, running: false });
@@ -101,10 +100,13 @@ describe("The sound player", () => {
 });
 
 describe("The game's sound", () => {
-  it("begins at its volume, with the start tune ready at its length", async () => {
-    const { log, audio } = await gameSound();
-    expect(audio.engine.volume).toBe(START_VOLUME);
-    expect(log.prepared).toEqual([`intro in ${START_TUNE_SEC} s`]);
+  it("begins at its volume, and tells the engine the game's speed", async () => {
+    const { engine, sound } = await gameSound();
+    expect(engine.volume).toBe(START_VOLUME);
+    sound.setFrameRate(30);
+    expect(engine.frameRate).toBe(30);
+    sound.setFrameRate(0); // a game that stands still: the engine takes no such rate
+    expect(engine.frameRate).toBe(30);
   });
 
   it("the chomp alternates, and leaves out one that comes too soon", async () => {
@@ -204,28 +206,44 @@ describe("The intermission's tune", () => {
     expect(heard().line).toBe(""); // in step: left alone
     at(6); // the scene jumped (a rewind, a hidden tab)
     expect(heard().line).toContain("from 6");
+    sound.setFrameRate(2 * ARCADE_REFRESH_HZ);
     at(3, 2); // twice the speed: 3 s of the scene are heard in 1.5
-    expect(heard().line).toContain("from 1.5 rate 2");
+    expect(heard().line).toContain("from 1.5");
     sound.tune.stop();
     expect(sound.tune.playing).toBeNull();
     expect(heard().cut).toEqual(["intermission-1"]);
   });
 
-  it("waits for a tune that isn't ready yet instead of starting it over and over", async () => {
-    const { audio, sound } = await gameSound();
-    const play = vi
-      .spyOn(audio.engine, "play")
-      .mockReturnValue({ state: "loading", position: null, stop() {} });
-    for (let i = 0; i < 60; i++) sound.tune.follow({ number: 1, atSec: i / 60, rate: 0.5 });
-    expect(play).toHaveBeenCalledTimes(1);
+  it("goes on through other game speeds without starting again", async () => {
+    const { log, sound, heard } = await gameSound();
+    let atSec = 0;
+    for (const rate of [1, 0.5, 2, 0.1, 1.5]) {
+      sound.setFrameRate(rate * ARCADE_REFRESH_HZ);
+      for (let i = 0; i < 40; i++) {
+        sound.tune.follow({ number: 1, atSec, rate });
+        atSec += rate / 60;
+        log.now += 1 / 60;
+      }
+    }
+    expect(heard().began).toEqual(["intermission-1"]);
   });
 
-  it("is made ready at the game's speed", async () => {
-    const { log, sound } = await gameSound();
-    sound.tune.prepare(2, 0.5);
-    sound.tune.prepare(99, 0.5); // no such intermission
-    await settled();
-    expect(log.prepared).toContain("intermission-2 0.5");
+  it("waits for a tune that isn't read yet, and then starts it at the scene's place", async () => {
+    const { log, engine, sound } = await gameSound();
+    const playback = { state: "loading" as "loading" | "playing", stop() {} };
+    const play = vi.spyOn(engine, "play").mockReturnValue(playback);
+    const follow = (from: number, to: number) => {
+      for (let i = from; i < to; i++) {
+        log.now += 1 / 60;
+        sound.tune.follow({ number: 1, atSec: i / 60, rate: 1 });
+      }
+    };
+    follow(0, 60);
+    expect(play).toHaveBeenCalledTimes(1);
+    playback.state = "playing"; // from the start, while the scene is a second further
+    follow(60, 120);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(play.mock.lastCall![1]!.from).toBeCloseTo(1, 1);
   });
 });
 
@@ -388,22 +406,13 @@ describe("Sound sets", () => {
     expect(sound.tune.playing).toBe(1);
   });
 
-  it("a set's own start tune is made ready at the start tune's length too", async () => {
-    await put(inSet("test-a", "intro"), other("intro"));
-    const { log, sound } = await gameSound();
-    log.prepared = [];
-    sound.chooseSet("test-a");
-    await settled();
-    expect(log.prepared).toEqual([`intro in ${START_TUNE_SEC} s`]);
-  });
-
   it("says when a sound can't be played, and goes on with the old one", async () => {
     await put(inSet("test-a", "siren-eyes"), other("siren-eyes"));
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { audio, sound, heard } = await gameSound();
+    const { engine, sound, heard } = await gameSound();
     sound.siren.follow({ kind: "EYES" });
     heard();
-    vi.spyOn(audio.engine, "load").mockRejectedValueOnce(new Error("no"));
+    vi.spyOn(engine, "load").mockRejectedValueOnce(new Error("no"));
     sound.chooseSet("test-a");
     await settled();
     expect(said.mock.calls[0][0]).toContain("siren-eyes");

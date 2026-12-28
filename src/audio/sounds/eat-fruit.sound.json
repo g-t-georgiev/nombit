@@ -4,6 +4,7 @@
   "name": "Eat Fruit",
   "kind": "sequence",
   "durationSec": 0.43,
+  "timing": { "fpsBasis": 60.60606 },
   "tracks": [
     {
       "id": "sweep",
