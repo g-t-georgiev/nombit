@@ -327,7 +327,7 @@ shares of the maze's dots, so another maze steps up the same way:
 It plays only during play. While enemies are blue it gives way to the frightened siren, a rising
 sweep from 470 to 2420 Hz, 7.5 times a second; while eyes are on their way home, to the eyes
 siren, a falling sweep from 2650 to 600 Hz, about 4 times a second (both from the same footage).
-Code: [siren.ts](../../src/game/siren.ts), [SoundEngine.ts](../../src/audio/SoundEngine.ts).
+Code: [siren.ts](../../src/game/siren.ts), [soundTable.ts](../../src/game/sound/soundTable.ts).
 
 ## Intermissions
 

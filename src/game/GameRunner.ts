@@ -1,4 +1,3 @@
-import appSound, { type SoundEngine } from "../audio/SoundEngine";
 import AppEvents, { type EventBus } from "../core/EventBus";
 import { GameLoopController } from "../controllers/GameLoopController";
 import type GameEngine from "./GameEngine";
@@ -11,6 +10,7 @@ import { LatencyMeter } from "./latencyMeter";
 import { ScorePopups } from "./scorePopups";
 import { Measurements } from "./measurements";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "./constants";
+import appSound, { type GameSound } from "./sound/GameSound";
 import { actorsDiagnostics } from "../diagnostics/actorData";
 import { Cabinet } from "./cabinet/Cabinet";
 
@@ -71,8 +71,7 @@ export class GameRunner {
     if (this.engine.paused !== before) {
       this.events.emit("PLAY_STATE_CHANGED", this.engine.playState);
     }
-    this.syncSiren();
-    this.syncIntermissionTune();
+    this.syncSound();
   }
 
   /**
@@ -102,9 +101,9 @@ export class GameRunner {
     return (arcadeRefreshRate ? ARCADE_REFRESH_HZ : SIM_FPS) * gameSpeed;
   }
 
-  /** The UI event bus and the sound engine this runner talks to (plan M5). */
+  /** The UI event bus and the sound this runner talks to (plan M5). */
   public readonly events: EventBus;
-  public readonly sound: SoundEngine;
+  public readonly sound: GameSound;
 
   /**
    * `options.events` / `options.sound` default to the app's instances (what the UI listens to);
@@ -112,7 +111,7 @@ export class GameRunner {
    */
   constructor(
     public readonly engine: GameEngine,
-    options: { events?: EventBus; sound?: SoundEngine } = {}
+    options: { events?: EventBus; sound?: GameSound } = {}
   ) {
     this.events = options.events ?? AppEvents;
     this.sound = options.sound ?? appSound;
@@ -138,8 +137,7 @@ export class GameRunner {
 
   public stop(): void {
     this.loop.stop();
-    this.sound.stopSiren();
-    this.sound.stopIntermissionTune();
+    this.sound.quiet();
   }
 
   /**
@@ -212,30 +210,30 @@ export class GameRunner {
     return true;
   }
 
-  /** Dispatches queued sim events and syncs the siren. Also call after engine calls made between ticks. */
+  /** Dispatches queued sim events and syncs the sound. Also call after engine calls made between ticks. */
   public flush(): void {
     const events = this.engine.drainEvents();
+    this.sound.setEnabled(this.engine.settings.soundEnabled);
     // The attract loop's demo is silent and tells the UI nothing (no score, no game over); only
     // the fruit points still float up on the board
     if (this.cabinet.inDemo) {
       this.popups.onEvents(events);
-      this.sound.stopSiren();
-      this.sound.stopIntermissionTune();
+      this.syncSound();
       return;
     }
     for (const event of events) {
       // Two players: one player's game over isn't the game's (the other plays on), so the UI
       // (the Restart panel, the high-score offer) hears only the last one
       if (event.type === "GAME_OVER" && !this.cabinet.gameOverIsFinal) continue;
-      dispatchSimEvent(event, this.events, this.sound);
+      this.sound.happened(event.type);
+      dispatchSimEvent(event, this.events);
     }
     if (events.length > 0) {
       this.practice.onEvents(this.engine, events);
       this.popups.onEvents(events);
       this.onEvents?.(events);
     }
-    this.syncSiren();
-    this.syncIntermissionTune();
+    this.syncSound();
   }
 
   /**
@@ -253,40 +251,34 @@ export class GameRunner {
     this.events.emit("UI_SYNC");
   }
 
-  /** The intermission's tune plays while its scene runs, from wherever the scene is. */
-  private syncIntermissionTune(): void {
-    const { engine } = this;
+  /**
+   * Brings the sound in line with the game now: the sound option, the siren, and the tune of an
+   * intermission, from wherever its scene is.
+   */
+  private syncSound(): void {
+    const { engine, sound } = this;
+    sound.setEnabled(engine.settings.soundEnabled);
+    if (this.cabinet.inDemo || !engine.settings.soundEnabled) {
+      sound.quiet();
+      return;
+    }
     const scene = engine.intermission;
     const held = this.pauses.size > 0 || this.stepping || engine.rewindIndex !== -1;
-    if (!scene || held || this.cabinet.inDemo || !engine.settings.soundEnabled) {
-      this.sound.stopIntermissionTune();
-      return;
-    }
-    this.sound.updateIntermissionTune(
-      scene.number,
-      engine.intermissionFrame / ARCADE_REFRESH_HZ,
-      this.ticksPerSecond / ARCADE_REFRESH_HZ
+    sound.follow(
+      engine.getSirenState(),
+      scene && !held
+        ? {
+            number: scene.number,
+            atSec: engine.intermissionFrame / ARCADE_REFRESH_HZ,
+            rate: this.ticksPerSecond / ARCADE_REFRESH_HZ,
+          }
+        : null
     );
-  }
-
-  private syncSiren(): void {
-    if (this.cabinet.inDemo) {
-      this.sound.stopSiren();
-      return;
-    }
-    const siren = this.engine.getSirenState();
-    if (!this.engine.settings.soundEnabled || siren.kind === "OFF") {
-      this.sound.stopSiren();
-    } else if (siren.kind === "NORMAL") {
-      this.sound.updateSiren("NORMAL", siren.stage);
-    } else {
-      this.sound.updateSiren(siren.kind);
-    }
   }
 }
 
-/** Maps one sim event to its sounds and UI bus notifications. */
-function dispatchSimEvent(event: SimEvent, events: EventBus, sound: SoundEngine): void {
+/** Tells the UI bus of one sim event (its sound: `sound/soundTable.ts`). */
+function dispatchSimEvent(event: SimEvent, events: EventBus): void {
   switch (event.type) {
     case "SCORE_CHANGED":
       events.emit("SCORE_CHANGED", { score: event.score, highScore: event.highScore });
@@ -307,36 +299,17 @@ function dispatchSimEvent(event: SimEvent, events: EventBus, sound: SoundEngine)
     case "LEVEL_CLEARED":
       events.emit("LEVEL_CLEARED", event.level);
       break;
-    case "DOT_EATEN":
-      sound.playWaka();
-      break;
     case "ENERGIZER_EATEN":
-      sound.playWaka();
       events.emit("ENERGIZER_EATEN", { level: event.level });
       break;
     case "ENEMY_EATEN":
-      sound.playEatEnemy();
       events.emit("ENEMY_EATEN", { type: event.enemy, points: event.points });
       break;
     case "FRUIT_EATEN":
-      sound.playEatFruit();
       events.emit("FRUIT_EATEN", event.points);
       break;
     case "REWOUND":
       events.emit("REWOUND", event.playState);
-      break;
-    case "EXTRA_LIFE":
-      sound.playExtraLife();
-      break;
-    case "INTRO":
-      sound.playIntro().catch(() => {
-        /* audio may be blocked until the first user gesture */
-      });
-      break;
-    case "NIBBLE_DIED":
-      sound.playDeath().catch(() => {
-        /* audio may be blocked until the first user gesture */
-      });
       break;
   }
 }

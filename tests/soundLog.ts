@@ -1,10 +1,11 @@
 import { vi } from "vite-plus/test";
 import { SoundEngine } from "../src/audio/SoundEngine";
-import { onSoundSaved, reloadSounds } from "../src/audio/gameSounds";
+import { onSoundSaved, reloadSounds } from "../src/audio/soundFiles";
 import { AgentDriver } from "../src/agent/AgentDriver";
 import { EventBus } from "../src/core/EventBus";
 import GameEngine from "../src/game/GameEngine";
 import { GameRunner } from "../src/game/GameRunner";
+import { GameSound } from "../src/game/sound/GameSound";
 
 /**
  * A game whose every note is written down: a stand-in for the browser's audio notes each
@@ -122,11 +123,11 @@ class AudioLog {
 /** A game played with its sounds written down. */
 export function soundLog() {
   const audio = new AudioLog();
-  const sound = new SoundEngine(() => audio.context);
+  const sound = new GameSound(new SoundEngine(() => audio.context));
   const engine = new GameEngine(0);
   const runner = new GameRunner(engine, { events: new EventBus(), sound });
   const agent = new AgentDriver(engine, runner);
-  onSoundSaved((saved) => sound.playSaved(saved));
+  onSoundSaved((saved) => sound.saved(saved));
 
   const lines: string[] = [];
   let frame = 0;
@@ -166,10 +167,10 @@ export function soundLog() {
       sound.setEnabled(!muted);
     },
     coin() {
-      if (runner.cabinet.insertCoin()) sound.playCoin();
+      if (runner.cabinet.insertCoin()) sound.happened("COIN");
       runner.flush();
     },
-    chooseSet: (name: string | null) => sound.setSoundSet(name),
+    chooseSet: (name: string | null) => sound.chooseSet(name),
     /** A sound's file is written, or taken away (null). The game takes it up a moment later. */
     async save(path: string, file: unknown) {
       write();

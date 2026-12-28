@@ -58,8 +58,13 @@ export const PHASE_FRAMES: Record<RoundPhase, number> = {
 /** The READY after PLAYER_ONE, with the actors: 1.9 s, a little longer than the others. */
 export const READY_FRAMES_GAME_START = 117;
 
-/** A new game's whole start, PLAYER_ONE then READY: the start tune's length. */
+/** A new game's whole start, PLAYER_ONE then READY. */
 export const GAME_START_FRAMES = PHASE_FRAMES.PLAYER_ONE + READY_FRAMES_GAME_START;
+
+/** The start tune ends this long before play begins. */
+const START_TUNE_ENDS_EARLY_SEC = 0.15;
+/** The start tune's length. */
+export const START_TUNE_SEC = GAME_START_FRAMES / SIM_FPS - START_TUNE_ENDS_EARLY_SEC;
 
 /** The coarse state the UI sees for each phase. */
 export const PHASE_PLAY_STATE: Record<RoundPhase, PlayState> = {

@@ -218,7 +218,7 @@ export class GameCommands {
   private insertCoin(): boolean {
     const runner = this.runner();
     if (!runner?.cabinet.insertCoin()) return false;
-    runner.sound.playCoin();
+    runner.sound.happened("COIN");
     runner.flush();
     this.page().refresh();
     return true;
