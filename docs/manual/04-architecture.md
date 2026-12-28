@@ -457,7 +457,8 @@ takes the skin's if it has one, else its own. A skin that redraws an enemy shoul
 5. `colors` in `skin.json` may set any name in [colors.ts](../../src/assets/colors.ts), as `"#rrggbb"`.
 
 In the Studio, open the skin's folder as a game: it has its own `gs2d.json`, so what the Studio
-writes lands in the skin.
+writes lands in the skin. The Studio can't run the game from there; to see the changes, keep the dev
+server running and the game open with the skin.
 
 [skinLibrary.ts](../../src/game/skinLibrary.ts) reads the folders. A skin's sheets are loaded when it
 is chosen; its sounds and colors come with the game. Mazes aren't part of a skin: they change the
