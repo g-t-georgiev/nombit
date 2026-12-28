@@ -1,4 +1,4 @@
-0: cut siren-normal-4, play siren-normal-4 #1a1c0d22 on siren
+0: follow 60.6061 frames a second, cut siren-normal-4, play siren-normal-4 #1a1c0d22 on siren
 347: play siren-normal-0 #775f1024 on siren
 355: play waka-wa #b4980dbe on waka
 364: play waka-ka #43e7cd71 on waka

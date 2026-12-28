@@ -442,7 +442,7 @@ Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
   `package.json`; its README describes every call), so a sound is the same here as in the Studio.
   [SoundPlayer.ts](../../src/audio/SoundPlayer.ts) stands before it: sounds are loaded under a
   key, a file's name in `src/audio/sounds/`, and
-  `player.play("coin", { channel, replace, from, rate, seconds })` plays one.
+  `player.play("coin", { channel, replace, from })` plays one.
   [soundFiles.ts](../../src/audio/soundFiles.ts) reads the files, and
   [SoundBank.ts](../../src/audio/SoundBank.ts) keeps the right sound loaded under each key.
 - **`src/game/sound/` decides what is heard.** [soundTable.ts](../../src/game/sound/soundTable.ts)
@@ -458,13 +458,21 @@ Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
 To give something else a sound, add its file and a line to the table. The sound option belongs to
 the game's settings (`settings.soundEnabled`); the player only has a switch that follows it.
 
-An intermission's tune is a `.sound.json` as long as its scene. Every frame it is given the scene's
-place and speed, so it stops with a pause, goes on from where the scene is, and is put back in step
-after a rewind.
+**The game's speed.** Every tick the runner tells the engine how many frames the game runs a second
+(`ticksPerSecond`: the refresh rate times the practice speed). The sounds that belong to a picture,
+which are the start tune, the death, an enemy or a fruit eaten and the intermissions' tunes, have a
+`timing` in their file, and last as many of the game's frames at any speed, at the same pitch. The
+others play as they are: the sirens, which are loops (`lockToFps: false`), and the chomp, the coin
+and the extra life, which have no `timing`. When the speed changes, what plays goes on from where it
+is.
 
-The engine turns notes into samples when they are loaded, so a sound starts at once. Notes keep
-their pitch at another speed, which has to be made ready for itself: the start tune's length when
-it is loaded, an intermission's tune when the level before it is cleared.
+The engine turns notes into samples when they are loaded, so a sound starts at once. Another speed
+has to be made ready for itself, which the engine does as soon as the speed changes; a sound begun
+before that is heard at the closest speed there is, and then goes on where it should be.
+
+An intermission's tune is a `.sound.json` as long as its scene. Every frame it is given the scene's
+place, so it stops with a pause, goes on from where the scene is, and is put back in step after a
+rewind or a hidden tab.
 
 **Sound sets**: another version of the game's sounds, to switch to while the game runs. Each folder
 in `src/audio/sets/` is one, named after the folder, and holds only the sounds that are different in

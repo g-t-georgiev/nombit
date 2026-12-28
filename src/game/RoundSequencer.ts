@@ -1,5 +1,5 @@
 import type { EnemyType, PlayState } from "../types";
-import { ARCADE_REFRESH_HZ, SIM_FPS } from "./constants";
+import { SIM_FPS } from "./constants";
 
 /**
  * The timed phases of a round (plan A2). The engine runs the simulation only in `PLAYING`;
@@ -60,9 +60,6 @@ export const READY_FRAMES_GAME_START = 117;
 
 /** A new game's whole start, PLAYER_ONE then READY. */
 export const GAME_START_FRAMES = PHASE_FRAMES.PLAYER_ONE + READY_FRAMES_GAME_START;
-
-/** The start tune's length: its last note ends as play begins. */
-export const START_TUNE_SEC = GAME_START_FRAMES / ARCADE_REFRESH_HZ;
 
 /** The coarse state the UI sees for each phase. */
 export const PHASE_PLAY_STATE: Record<RoundPhase, PlayState> = {

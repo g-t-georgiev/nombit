@@ -1,5 +1,4 @@
 import { soundFor } from "../../audio/soundFiles";
-import { START_TUNE_SEC } from "../RoundSequencer";
 import type { SimEvent, SirenState } from "../simEvents";
 
 /**
@@ -7,6 +6,10 @@ import type { SimEvent, SirenState } from "../simEvents";
  * file in `src/audio/sounds/` (or a sound set's); a channel is what a sound shares with those it
  * may replace. The sounds of the original (sirens, chomp, eating, death, extra life) were measured
  * on footage of it; the start tune and the intermissions' are our own.
+ *
+ * Whether a sound follows the game's speed is in its file: the start tune, the death, an enemy or
+ * a fruit eaten and the intermissions' tunes belong to a picture shown for some of the game's
+ * frames, and have a `timing` in them.
  */
 
 /** A short sound for something that happens. */
@@ -18,8 +21,6 @@ export interface Cue {
   replace: boolean;
   /** Not again within this long, in seconds of the audio's clock. */
   minGapSec?: number;
-  /** Stretched to this length. */
-  seconds?: number;
 }
 
 /** What can be heard once: the simulation's events, and a coin (the cabinet's, not the game's). */
@@ -41,7 +42,7 @@ export const CUES: Partial<Record<SoundEvent, Cue>> = {
   EXTRA_LIFE: { keys: ["extra-life"], channel: "extra-life", replace: true },
   NIBBLE_DIED: { keys: ["death"], channel: "death", replace: true },
   /** A new start cuts off a tune still playing. */
-  INTRO: { keys: ["intro"], channel: "intro", replace: true, seconds: START_TUNE_SEC },
+  INTRO: { keys: ["intro"], channel: "intro", replace: true },
   COIN: { keys: ["coin"], channel: "coin", replace: false },
 };
 
@@ -73,13 +74,6 @@ export const TUNES = {
     Record<number, string | undefined>
   >,
 } as const;
-
-/** The sounds stretched to a length, by key: made ready at it beforehand, to start on time. */
-export const STRETCHED: ReadonlyMap<string, number> = new Map(
-  Object.values(CUES).flatMap(({ keys, seconds }) =>
-    seconds === undefined ? [] : keys.map((key): [string, number] => [key, seconds])
-  )
-);
 
 /** The volume the game starts with. */
 export const START_VOLUME = 0.5;

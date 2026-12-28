@@ -5,7 +5,7 @@ import type { SirenState } from "../simEvents";
 import { CuePlayer } from "./CuePlayer";
 import { IntermissionTune, type TunePlace } from "./IntermissionTune";
 import { SirenController } from "./SirenController";
-import { START_VOLUME, STRETCHED, type SoundEvent } from "./soundTable";
+import { START_VOLUME, type SoundEvent } from "./soundTable";
 
 /** The key and channel a saved sound is tried out on, and how long a loop is heard. */
 const SAVED = "saved";
@@ -29,7 +29,7 @@ export class GameSound {
     this.cues = new CuePlayer(player);
     this.siren = new SirenController(player);
     this.tune = new IntermissionTune(player);
-    this.bank = new SoundBank(player, STRETCHED, (key) => {
+    this.bank = new SoundBank(player, (key) => {
       this.siren.soundChanged(key);
       this.tune.soundChanged(key);
     });
@@ -50,6 +50,11 @@ export class GameSound {
   public quiet(): void {
     this.siren.stop();
     this.tune.stop();
+  }
+
+  /** How many frames the game runs a second: the sounds that belong to a picture keep to it. */
+  public setFrameRate(framesPerSecond: number): void {
+    this.player.setFrameRate(framesPerSecond);
   }
 
   /** The player's sound option, which the game's settings own (`settings.soundEnabled`). */

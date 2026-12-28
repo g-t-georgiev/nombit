@@ -24,6 +24,6 @@ export class CuePlayer {
     }
     const key = cue.keys[turn.next];
     turn.next = (turn.next + 1) % cue.keys.length;
-    this.player.play(key, { channel: cue.channel, replace: cue.replace, seconds: cue.seconds });
+    this.player.play(key, { channel: cue.channel, replace: cue.replace });
   }
 }
