@@ -1,0 +1,47 @@
+0: start 52 hz=293.66@0 (d48553e6)
+1512: -- a coin ends the demo
+1512: start 1 hz=300@0 (ca3169ed)
+1542: -- start
+1542: start 52 hz=293.66@0 (d48553e6)
+1642: -- a new game cuts the tune off
+1642: stop 52 (9d175c1f), start 52 hz=293.66@0 (d48553e6)
+1893: start 2 hz=720@0 (2195eb54)
+1902: start 1 hz=1090@0 (0d8b2a35)
+1911: start 1 hz=410@0 (69306451)
+1920: start 1 hz=1090@0 (0d8b2a35)
+1929: start 1 hz=410@0 (69306451)
+1938: start 1 hz=1090@0 (0d8b2a35)
+1947: start 1 hz=410@0 (69306451)
+1956: start 1 hz=1090@0 (0d8b2a35)
+2045: start 1 hz=410@0 (69306451)
+2054: start 1 hz=1090@0 (0d8b2a35)
+2063: start 1 hz=410@0 (69306451)
+2241: start 1 hz=1090@0 (0d8b2a35)
+2242: -- pause
+2242: stop 2 (f71b0836)
+2272: -- three frames by hand
+2272: start 2 hz=720@0 (2195eb54)
+2272: -- play on
+2313: start 1 hz=410@0 (69306451)
+2322: start 1 hz=1090@0 (0d8b2a35)
+2331: start 1 hz=410@0 (69306451)
+2340: start 1 hz=1090@0 (0d8b2a35)
+2344: start 1 hz=410@0 (69306451)
+2372: -- half speed
+2398: start 1 hz=1090@0 (0d8b2a35)
+2407: start 1 hz=410@0 (69306451)
+2420: start 1 hz=1090@0 (0d8b2a35)
+2429: start 1 hz=410@0 (69306451)
+2438: start 1 hz=1090@0 (0d8b2a35)
+2447: start 1 hz=410@0 (69306451)
+2456: start 1 hz=1090@0 (0d8b2a35)
+2472: -- three times the speed
+2572: -- the usual speed
+2572: -- sound off
+2572: stop 2 (4ef0d3f8)
+2672: -- sound on
+2730: start 3 hz=780@0 (fbeca6db)
+2772: -- rewind
+2772: start 2 hz=720@0 (2195eb54)
+2792: -- the runner stops
+2792: stop 2 (22c568d2)
