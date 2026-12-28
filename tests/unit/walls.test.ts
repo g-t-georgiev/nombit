@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { SpriteSheet } from "../../src/assets/SpriteSheet";
-import type { SpriteSheetAsset } from "../../src/assets/contracts";
+import type { SpriteSheetAsset } from "@gs2d/contracts";
 import { getMazeData } from "../../src/game/mazes";
 import {
   type Plan,

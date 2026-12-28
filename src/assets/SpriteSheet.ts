@@ -1,4 +1,4 @@
-import type { SpriteFrame, SpriteSheetAsset } from "./contracts";
+import type { SpriteFrame, SpriteSheetAsset } from "@gs2d/contracts";
 
 /** What a sheet's image can be once loaded. */
 export type SheetImage = CanvasImageSource;

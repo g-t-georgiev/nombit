@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import type { SpriteSheetAsset } from "../../src/assets/contracts";
+import type { SpriteSheetAsset } from "@gs2d/contracts";
 import { clipsFromSpriteNames } from "../../src/assets/Clip";
 import { CLIP } from "../../src/assets/skin";
 import { FRUIT_CYCLE_FRAMES } from "../../src/game/constants";

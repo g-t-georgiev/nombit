@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { lanQrPluginInit } from "./lanQrPlugin.ts";
-import { gs2dStudioLink } from "./gs2dStudioLink.ts";
+import { gs2dStudioLink } from "@gs2d/contracts/vite";
 import { gs2dPack } from "./gs2dPack.js";
 import { assetHotUpdate } from "./assetHotUpdate.ts";
 import { lazyPlugins } from "vite-plus";

@@ -1,13 +1,14 @@
 /**
- * The game's end of the link with Game Studio 2D, in dev builds (assets/studioLink.ts, and the
- * dev-server plugin gs2dStudioLink.ts): the Studio shows which maze is played, and its Play
- * button starts a level of an LDtk file here. A sound it writes is read again and played.
+ * The game's end of the link with Game Studio 2D, in dev builds (`connectStudio`, and the
+ * dev-server plugin `gs2dStudioLink`, both of `@gs2d/contracts`): the Studio shows which maze is
+ * played, and its Play button starts a level of an LDtk file here. A sound it writes is read again
+ * and played.
  *
  * The link is made once, when this module loads; the page puts its game behind it. So a page that
  * mounts again (React, hot updates) never listens twice, and Vite drops this module's listeners
  * when the module itself is replaced.
  */
-import { type LevelRef, connectStudio } from "../assets/studioLink";
+import { type LevelRef, connectStudio } from "@gs2d/contracts";
 import { reloadSounds } from "../audio/soundFiles";
 import { GAME_TITLE } from "../brand";
 

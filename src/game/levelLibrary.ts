@@ -1,5 +1,4 @@
-import { levelsFromLdtk } from "../assets/ldtk";
-import type { LevelRef } from "../assets/studioLink";
+import { type LevelRef, levelsFromLdtk } from "@gs2d/contracts";
 import type { MazeData } from "../types";
 import { CLASSIC_LEVEL_ID, mazeFromLevel } from "./levels";
 

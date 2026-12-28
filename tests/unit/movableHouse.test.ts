@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { LevelAsset } from "../../src/assets/contracts";
+import type { LevelAsset } from "@gs2d/contracts";
 import { getMazeData } from "../../src/game/mazes";
 import { levelFromMaze, mazeFromLevel } from "../../src/game/levels";
 import { houseOf } from "../../src/game/enemyHouse";

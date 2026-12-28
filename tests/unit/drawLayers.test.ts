@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { getMazeData } from "../../src/game/mazes";
 import { levelFromMaze, mazeFromLevel } from "../../src/game/levels";
 import { defaultDrawLayers, drawLayersOf, drawPasses } from "../../src/game/drawLayers";
-import type { LevelAsset } from "../../src/assets/contracts";
+import type { LevelAsset } from "@gs2d/contracts";
 
 const classic = () => levelFromMaze(getMazeData(), "classic", "Classic");
 const read = (level: LevelAsset) => {

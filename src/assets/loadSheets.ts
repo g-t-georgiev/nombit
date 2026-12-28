@@ -1,4 +1,4 @@
-import type { AnimationAsset, SpriteSheetAsset } from "./contracts";
+import type { AnimationAsset, SpriteSheetAsset } from "@gs2d/contracts";
 import { AssetError, type SkinRegistry } from "./SkinRegistry";
 import { isTexturePackerJson, sheetFromTexturePacker } from "./texturePacker";
 

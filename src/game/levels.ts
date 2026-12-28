@@ -28,7 +28,7 @@ import {
   type LevelGrid,
   cellName,
   validateLevel,
-} from "../assets/contracts";
+} from "@gs2d/contracts";
 import type { Direction, DualTileCoord, EnemyType, MazeData, TileCoord, TileType } from "../types";
 import { DOT_POINTS, MAZE_COLS, MAZE_ROWS, TILE_SIZE } from "./constants";
 import { dotPointsAt, getMazeData, seamPx } from "./mazes";

@@ -1,4 +1,4 @@
-import type { SpriteFrame, SpriteSheetAsset } from "./contracts";
+import type { SpriteFrame, SpriteSheetAsset } from "@gs2d/contracts";
 
 /**
  * TexturePacker's JSON (Hash or Array), the format Packer writes by default and most packers

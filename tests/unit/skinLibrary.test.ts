@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import * as packer from "../../gs2dPack.js";
 import { artProblems } from "../../src/assets/artProblems";
 import { colorOf } from "../../src/assets/colors";
-import type { SpriteSheetAsset } from "../../src/assets/contracts";
+import type { SpriteSheetAsset } from "@gs2d/contracts";
 import { skin } from "../../src/assets/skin";
 import { SkinRegistry } from "../../src/assets/SkinRegistry";
 import { type SkinFiles, SkinLibrary, readSkin } from "../../src/game/skinLibrary";
