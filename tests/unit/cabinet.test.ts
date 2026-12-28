@@ -102,16 +102,16 @@ describe("The cabinet (attract loop)", () => {
   it("recorded on an edited maze, the demo carries it and plays on it", () => {
     const maze = getMazeData();
     maze.tiles[4][1] = "ENERGIZER"; // a dot on the arcade's
-    maze.wallColor = "#00aa00";
+    maze.bgColor = "#00aa00";
     const { replay } = recordDemo(maze);
-    expect(replay.maze?.data.wallColor).toBe("#00aa00");
+    expect(replay.maze?.data.bgColor).toBe("#00aa00");
     const engine = new GameEngine(0);
     const cabinet = new Cabinet(engine, replay);
     cabinet.enterAttract();
     for (let i = 0; i < cabinet.screens[0].frames; i++) frame(cabinet, engine);
     expect(cabinet.inDemo).toBe(true);
     expect(engine.maze.tiles[4][1]).toBe("ENERGIZER");
-    expect(engine.maze.wallColor).toBe("#00aa00");
+    expect(engine.maze.bgColor).toBe("#00aa00");
     expect(playReplay(new GameEngine(0), replay).matched).toBe(true);
   });
 

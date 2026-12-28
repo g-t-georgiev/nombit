@@ -1,11 +1,12 @@
+import { colorOf } from "../assets/colors";
 import { renderFruit, renderEnemies, renderNibble } from "./render/actors";
 import { drawDotAt, drawEnergizerAt } from "./render/sprites";
-import { WallPictures } from "./render/walls";
+import { WALLS, WallPictures } from "./render/walls";
 import { renderPlayerOverlay } from "./render/playerOverlay";
 import type { ScorePopups } from "./scorePopups";
 import type { LatencyMeter } from "./latencyMeter";
 import type { PracticeTools } from "./practiceTools";
-import { mazeFlashWallColor } from "./accessibility";
+import { mazeFlash } from "./accessibility";
 import type GameEngine from "./GameEngine";
 import {
   CANVAS_HEIGHT,
@@ -160,12 +161,19 @@ export default class GameRenderer {
   /** The walls and the gate (the collision grid). */
   private renderWalls(engine: GameEngine) {
     const maze = engine.maze;
-    const wallColor = mazeFlashWallColor(engine) ?? maze.wallColor;
+    const flash = mazeFlash(engine);
     const ctx = this.ctx;
     ctx.save();
     ctx.imageSmoothingEnabled = false; // pixel art: sharp squares at any size
-    const picture = this.walls.get(maze, wallColor);
-    ctx.drawImage(picture, 0, 0, maze.width * TILE_SIZE, maze.height * TILE_SIZE);
+    const draw = (drawing: number) => {
+      const picture = this.walls.get(maze, drawing);
+      ctx.drawImage(picture, 0, 0, maze.width * TILE_SIZE, maze.height * TILE_SIZE);
+    };
+    if (flash < 1) draw(WALLS.plain);
+    if (flash > 0) {
+      ctx.globalAlpha = flash;
+      draw(WALLS.flash);
+    }
     ctx.restore();
   }
 
@@ -207,28 +215,29 @@ export default class GameRenderer {
     // (the original shows "GAME OVER" there all along; this one says what it is)
     if (this.cabinet?.inDemo) {
       const ready = engine.playState === "READY";
-      if (ready) say("READY!", "message", "#ffff00");
-      else say("DEMO PLAY", "message", "#ff0000");
+      if (ready) say("READY!", "message", colorOf("ready"));
+      else say("DEMO PLAY", "message", colorOf("gameOver"));
       return;
     }
 
     // Watching a replay (T12): a marker between the lives and the fruit in the bottom rows
     if (engine.watchingReplay) {
-      say("● REPLAY", "replay", "#ff3b3b", "small");
+      say("● REPLAY", "replay", colorOf("replay"), "small");
     }
 
     if (engine.playState === "READY") {
       // A new game (or turn) first shows "PLAYER ONE" (or TWO), before the actors appear
       if (engine.phase === "PLAYER_ONE") {
-        say(this.cabinet?.playerLabel ?? "PLAYER ONE", "playerLabel", "#00ffff");
+        say(this.cabinet?.playerLabel ?? "PLAYER ONE", "playerLabel", colorOf("player"));
       }
-      say("READY!", "message", "#ffff00");
+      say("READY!", "message", colorOf("ready"));
     } else if (engine.playState === "GAME_OVER") {
       // Two players: whose game is over
-      if (this.cabinet?.players === 2) say(this.cabinet.playerLabel, "playerLabel", "#00ffff");
-      say("GAME OVER", "message", "#ff0000");
+      if (this.cabinet?.players === 2)
+        say(this.cabinet.playerLabel, "playerLabel", colorOf("player"));
+      say("GAME OVER", "message", colorOf("gameOver"));
     } else if (engine.playState === "LEVEL_CLEAR") {
-      say("LEVEL CLEARED!", "message", "#00ff88");
+      say("LEVEL CLEARED!", "message", colorOf("cleared"));
     }
   }
 

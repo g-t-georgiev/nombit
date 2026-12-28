@@ -13,8 +13,8 @@ import { SkinRegistry } from "./SkinRegistry";
 /**
  * The game's one skin registry: every actor, bonus item and pellet on the canvas is drawn from
  * it, by clip name. The sheets in `assets/sprites/` go in it when the page loads
- * (game/assetFolders.ts); `window.gameAssets` in dev builds can replace any clip while the game
- * runs.
+ * (game/assetFolders.ts), and the chosen skin over them (game/skinLibrary.ts).
+ * `window.gameAssets` in dev builds can replace any clip while the game runs.
  */
 export const skin = new SkinRegistry();
 
@@ -54,17 +54,12 @@ export const CLIP = {
   /** What there is to eat in the maze (and in the attract screen's points table). */
   dot: "pellet.dot",
   energizer: "pellet.energizer",
-  /** The walls, made from quarters of these (game/render/walls.ts), and the enemies' door. */
-  wall: {
-    /** Nothing beside it: its quarters are a wall's outer corners. */
-    single: "maze.wall.single",
-    vertical: "maze.wall.vertical",
-    horizontal: "maze.wall.horizontal",
-    /** Walls on every side but not diagonally: its quarters are the inner corners. */
-    inner: "maze.wall.inner",
-    /** The inside of a thick wall. */
-    full: "maze.wall.full",
-  },
+  /**
+   * The walls: a picture of a small maze, which every wall takes its part from
+   * (game/render/wallPlan.ts). Its second drawing is the flash when a level is cleared.
+   */
+  walls: "maze.walls",
+  /** The door of the enemies' house. */
   gate: "maze.gate",
   /** A spare life in the HUD. */
   life: "life",
@@ -141,7 +136,7 @@ export const REQUIRED_CLIPS: readonly string[] = [
   CLIP.vexPatched,
   CLIP.vexBare,
   ...FRUIT.map(CLIP.fruit),
-  ...Object.values(CLIP.wall),
+  CLIP.walls,
   CLIP.gate,
   CLIP.dot,
   CLIP.energizer,

@@ -85,7 +85,7 @@ describe("Levels (the Studio's level contract)", () => {
     // Vex's corner moves
     const corner = level.entities!.find((e) => e.id === "vex-corner")!;
     corner.x = 4;
-    level.fields = { ...level.fields, wallColor: "#ff00ff" };
+    level.background = "#ff00ff";
 
     const { maze, errors } = mazeFromLevel(level);
     expect(errors).toBeUndefined();
@@ -100,7 +100,7 @@ describe("Levels (the Studio's level contract)", () => {
       ],
     });
     expect(maze!.scatterTargets.VEX).toEqual({ col: 0, row: 0 });
-    expect(maze!.wallColor).toBe("#ff00ff");
+    expect(maze!.bgColor).toBe("#ff00ff");
   });
 
   it("dots and energizers are entities, with the points the level's enum gives them", () => {

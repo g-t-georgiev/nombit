@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "game": "Nombit: Moss",
+  "contracts": {
+    "spritesheet": 1,
+    "sound": {
+      "version": 1,
+      "features": ["harmonicWaves", "envelope", "noise"]
+    }
+  },
+  "assets": {
+    "spritesheet": {
+      "dir": "sprites",
+      "tools": ["packer", "pixel"]
+    },
+    "sound": "sounds"
+  },
+  "workFiles": "art"
+}

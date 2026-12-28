@@ -1,4 +1,4 @@
-import "./game/assetFolders"; // reads assets/levels and assets/sprites as the page loads
+import "./game/assetFolders"; // reads the mazes, the drawings and the skins as the page loads
 import { ArcadeCabinet } from "./components/ArcadeCabinet";
 import { AssetNotices } from "./components/AssetNotice";
 import { CLASSIC_LEVEL_ID } from "./game/levels";

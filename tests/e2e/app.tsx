@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { createRoot, type Root } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/transitions.css";
 import App from "../../src/App";
 import type { AgentDriver } from "../../src/agent/AgentDriver";
 

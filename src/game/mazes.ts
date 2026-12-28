@@ -153,10 +153,7 @@ function buildMaze(): MazeData {
     tunnels: [{ y: 17, leftExit: 0, rightExit: 27 }],
     hud: structuredClone(ARCADE_HUD),
     drawLayers: defaultDrawLayers(),
-    wallColor: "#2121ff", // Iconic arcade blue neon
-    dotColor: "#ffb8ae", // Arcade warm peach/yellow dots
     bgColor: "#000000",
-    gateColor: "#ffb8ff",
     specialNoUpTiles: [
       { col: 12, row: 14 },
       { col: 15, row: 14 },

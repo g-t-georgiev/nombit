@@ -123,7 +123,7 @@ so its grid lock lands them on the seam between two tiles. What a level holds:
 - 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up), read by
   its values' names; entities `Dot` and `Energizer` (`points`), `Nibble` (`dir`), four `Enemy`
   (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by their pivot in
-  pixels; optional level fields `wallColor`, `dotColor`, `gateColor`.
+  pixels. The level's background color is the screen's; every other color is the drawings'.
 - **Dots and energizers** stand in the middle of a free tile, all on one layer (`collectibles`).
   Their `points` name a value of the project's `Points` enum, a `P` and the number: `P10` for a
   dot and `P50` for an energizer, as on the arcade (`DOT_POINTS` in
@@ -213,7 +213,7 @@ through the game's dev server (`gs2dStudioLink.ts`, which answers only pages on 
 [studio.ts](../../src/game/studio.ts). Play reads the file again first, so it plays what LDtk
 saved a moment ago, and a level that can't be played sends its reasons back.
 
-**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a sound set's, is saved, by the Studio
+**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a skin's, is saved, by the Studio
 or any editor, the running game takes the new sound without a reload and plays it once, a loop for
 two seconds; the siren or intermission tune playing at that moment just changes. A file that can't
 be used leaves the old sound, and the reason goes to the console and to the Studio. A browser plays
@@ -325,7 +325,7 @@ door.
   | `enemy-frightened`              | Blue and white, with a face of its own                                                            |
   | `bonus-items`, `pellets`        | The fruit; the dots and energizers                                                                |
   | `font`, `font-small`            | The letters and digits, in two sizes                                                              |
-  | `maze`                          | The walls and the door                                                                            |
+  | `maze`, `maze-door`             | The walls (a small maze they are all cut from), plain and for the flash; the door                 |
   | `vex-torn`, `snag`, `vex-bare`  | The second and third intermissions: Vex torn and sewn up, its flame on the thorn, Vex dragging it |
   | `nibble-crash`                  | Not used yet (nor is the clip `enemy.eyes.ahead`)                                                 |
 
@@ -333,8 +333,8 @@ door.
   eaten one is the eyes alone. Points are written with the small font's digits. Nibble is a
   whole drawing, eyes and all; of Vex's drawings for the intermissions, `vex-torn` is without eyes.
 - **Sizes:** an actor is drawn in 16 × 16 pixels, a pellet in 8 × 8, one pixel of the drawing to
-  one pixel of the game. Between the wall lines there are 14 pixels, so the characters keep to the
-  middle 14 × 14 of their drawing.
+  one pixel of the game. Between the wall lines there are 16 pixels; the characters keep to the
+  middle 14 × 14 of their drawing, so they don't touch them.
   - A **tag is a clip**, by the names below; its frames are the clip's drawings, in order. A new
     frame in a tag is used at once: more mouth or death drawings are spread over the same time.
     The death's last three (broken apart, a pile, fragments) stay the last three: they go with its
@@ -388,14 +388,14 @@ door.
   - everything else is one drawing.
 - **The skin** (`skin` in skin.ts, a [SkinRegistry](../../src/assets/SkinRegistry.ts)) holds the
   loaded sheets and animation files and finds a clip by name. Assets stack: a later one wins for
-  the clips it has, so a skin may replace only some (Nibble, say) and keep the rest.
+  the clips it has. The skin chosen in Options goes over them all (`wear`), as a registry of its
+  own: see [Making a skin](#making-a-skin).
 - **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `nibble.move.left`,
   `nibble.death`, `enemy.VEX.body`, `enemy.frightened`, `enemy.frightened.flash`,
   `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and the optional
   `nibble.giant.move.right`, which has a fallback.
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
-  (the enemies' drawings have them), then the plain clip. The pellets have the color they are drawn
-  in: a level's `dotColor` no longer changes them.
+  (the enemies' drawings have them), then the plain clip.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
   pixels make one. A sprite is placed by its `pivot` (the centre by default). A
   1× sheet is pixel art and keeps sharp pixels when drawn larger.
@@ -407,23 +407,19 @@ door.
   The Learn and debug overlays keep the browser's own font: they are notes over the game.
 - **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
   [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
-- **The maze is drawn from six pieces** in `art/sprites/maze.aseprite` (8 × 8, a tag each): five for
-  the walls and `maze.gate`, the door. A wall tile is put together from four quarters, each taken
-  from the same quarter of the piece that fits its neighbors
-  ([render/walls.ts](../../src/game/render/walls.ts)), so any maze gets its walls by itself, and
-  redrawing the five redraws them all:
-
-  | Piece                  | Where its quarters are used                          |
-  | :--------------------- | :--------------------------------------------------- |
-  | `maze.wall.single`     | Outer corners (no wall beside the quarter)           |
-  | `maze.wall.vertical`   | Sides (a wall above or below it only)                |
-  | `maze.wall.horizontal` | Tops and bottoms (a wall left or right of it only)   |
-  | `maze.wall.inner`      | Inner corners (walls on both sides, none diagonally) |
-  | `maze.wall.full`       | The inside of a thick wall                           |
-
-  They are drawn in white and greys and tinted: the maze's `wallColor` and `gateColor`, and white
-  for the flash when a level is cleared.
-
+- **The walls are cut from one picture**, `maze.walls` in `art/sprites/maze.aseprite`: a small maze
+  of 18 × 25 tiles with every turn a wall can take. Each quarter of a wall tile looks for the quarter
+  in the picture with the same around it, and is drawn from there
+  ([render/wallPlan.ts](../../src/game/render/wallPlan.ts)). So any maze gets its walls by itself,
+  and repainting that picture repaints them all. Paint over what is there and keep each wall in its
+  place: the game knows the small maze by heart (`SAMPLE`).
+  - A wall keeps 4 pixels from a corridor. Where its other side is the outside or the enemies'
+    house, it has a second line there: the double wall around the maze and the house.
+  - The first drawing is the walls as they are, the second the flash when a level is cleared. With
+    reduced flashing the second shows over the first, half clear, all the while.
+  - `maze.gate` in `maze-door.aseprite` is one tile of the door (8 × 8).
+- **The colors of texts** are in one table, [colors.ts](../../src/assets/colors.ts), by what they are
+  for (`ready`, `title`, `enemyPoints`), with each enemy's color for its name and its marks.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or
@@ -432,6 +428,40 @@ door.
   tools. How the Studio will send them (its "Send to") is still to be decided on its side.
 
 The drawing never touches the simulation: skins change nothing in replays or hashes.
+
+### Making a skin
+
+A skin is the same game with other drawings, sounds and colors. It is a folder in `skins/`, and the
+folder's name is its id: what `?skin=` in the address and the saved choice name.
+
+```
+skins/moss/
+  skin.json     its name, and any colors of its own
+  gs2d.json     for the Studio: where this skin's drawings and sounds go
+  art/          its Aseprite drawings, and the .gs2dpack that packs them
+  sprites/      the packed sheets (written, not edited)
+  sounds/       its sounds, in files named as the game's own
+```
+
+**It holds only what is different.** The game asks for a drawing, a sound or a color by name, and
+takes the skin's if it has one, else its own. A skin that redraws an enemy should redraw its
+`.colorblind` clip too, or the game's own shows with colorblind-safe colors on.
+
+1. Copy `skins/moss/` under a new name, and set the name in `skin.json` and in the `.gs2dpack`.
+2. Copy the drawings to change from `art/sprites/` to the skin's `art/`, and take away the ones it
+   won't change. Keep the tags' names and **the number of frames in each**: the game times a clip by
+   its drawings. One with another number is left out, and a notice on the page says so.
+3. Start the dev server (again, for a new folder): it packs the drawings and shows every save at once.
+4. For other sounds, copy files from `src/audio/sounds/` to the skin's `sounds/`. One that goes with
+   a picture has a `timing`; keep its length.
+5. `colors` in `skin.json` may set any name in [colors.ts](../../src/assets/colors.ts), as `"#rrggbb"`.
+
+In the Studio, open the skin's folder as a game: it has its own `gs2d.json`, so what the Studio
+writes lands in the skin.
+
+[skinLibrary.ts](../../src/game/skinLibrary.ts) reads the folders. A skin's sheets are loaded when it
+is chosen; its sounds and colors come with the game. Mazes aren't part of a skin: they change the
+game itself, and all of them share one list of high scores.
 
 ### Sound
 
@@ -474,16 +504,11 @@ An intermission's tune is a `.sound.json` as long as its scene. Every frame it i
 place, so it stops with a pause, goes on from where the scene is, and is put back in step after a
 rewind or a hidden tab.
 
-**Sound sets**: another version of the game's sounds, to switch to while the game runs. Each folder
-in `src/audio/sets/` is one, named after the folder, and holds only the sounds that are different in
-it, in files named as the game's own: `src/audio/sets/<set>/coin.sound.json` replaces the coin.
-`gameSound.chooseSet(name)` chooses one, and `null` the game's own sounds (the default);
-`soundSets()` lists them. The siren and an intermission's tune change over as soon as
-their other sound is ready. A file for a
-sound the game doesn't have, or of the wrong kind, is reported on the console and left out. A set
-changes only what is heard, never the simulation or a replay. `gs2d.json` names the folder for the
-Studio, which writes the sets. Options offers them when
-there are any; the game ships none yet.
+**A skin's sounds** are in its own folder: `skins/<id>/sounds/coin.sound.json` replaces the coin.
+`gameSound.chooseSet(id)` chooses a skin's sounds, and `null` the game's own (the default);
+`soundSets()` lists the skins that have any. The siren and an intermission's tune change over as soon
+as their other sound is ready. A file for a sound the game doesn't have, or of the wrong kind, is
+reported on the console and left out.
 
 ### The UI
 

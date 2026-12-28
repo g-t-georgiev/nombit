@@ -83,10 +83,7 @@ export interface MazeData {
   };
   scatterTargets: Record<EnemyType, TileCoord>;
   tunnels: Array<{ y: number; leftExit: number; rightExit: number }>;
-  wallColor: string;
-  dotColor: string;
   bgColor: string;
-  gateColor: string;
   specialNoUpTiles?: TileCoord[];
   /** Points of the dots and energizers that don't give the arcade's, by "col,row". */
   dotPoints?: Record<string, number>;

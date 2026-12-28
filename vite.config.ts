@@ -1,5 +1,6 @@
 import { defineConfig } from "vite-plus";
-import { dirname, resolve } from "path";
+import { existsSync, readdirSync } from "fs";
+import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -12,6 +13,11 @@ import { playwright } from "vite-plus/test/browser-playwright";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+/** The skins whose drawings are packed too: each has a gs2d.json of its own, like the game. */
+const skinDirs = readdirSync(resolve(__dirname, "skins"))
+  .map((id) => join("skins", id))
+  .filter((dir) => existsSync(resolve(__dirname, dir, "gs2d.json")));
 
 export default defineConfig({
   staged: {
@@ -32,6 +38,7 @@ export default defineConfig({
       ".cache",
       "coverage",
       "assets/sprites", // the packer writes these; it would write them again
+      "skins/*/sprites",
       "*.png",
       "*.jpg",
       "*.jpeg",
@@ -244,7 +251,7 @@ export default defineConfig({
     tailwindcss(),
     gs2dStudioLink(),
     assetHotUpdate(),
-    ...(process.env.VITEST ? [] : [gs2dPack()]),
+    ...(process.env.VITEST ? [] : [gs2dPack(), ...skinDirs.map((dir) => gs2dPack({ dir }))]),
     ...(process.env.VITEST || process.env.NO_LAN_QR ? [] : [lanQrPluginInit()]),
   ]),
   resolve: {

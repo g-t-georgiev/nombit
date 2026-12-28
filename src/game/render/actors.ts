@@ -3,6 +3,7 @@
  * fruit, from the skin's clips (see assets/skin.ts). Purely visual:
  * reads the engine, never changes it.
  */
+import { colorOf } from "../../assets/colors";
 import type GameEngine from "../GameEngine";
 import type { EnemyType } from "../../types";
 import {
@@ -100,17 +101,13 @@ export function renderEnemies(
   }
 }
 
-/** The colors of the points: an enemy's, and a fruit's. */
-const ENEMY_POINTS_COLOR = "#00ffff";
-export const FRUIT_POINTS_COLOR = "#ffc4e0";
-
 /** Points where something was eaten, in the small font's digits. */
 export function drawPoints(
   ctx: CanvasRenderingContext2D,
   points: number,
   x: number,
   y: number,
-  color: string = ENEMY_POINTS_COLOR
+  color: string = colorOf("enemyPoints")
 ): void {
   drawText(ctx, `${points}`, x, y, color, { align: "center", size: "small" });
 }

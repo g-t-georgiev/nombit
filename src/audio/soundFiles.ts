@@ -2,17 +2,18 @@ import { parseSoundAsset, type SoundAsset } from "@gs2d/sound-engine";
 
 /**
  * The sound files there are, by key: a file's name without its ending ("coin"). The game's own
- * are in `sounds/`; a folder in `sets/` is a sound set, with other sounds under the same keys.
+ * are in `sounds/`; a skin's are in its own folder (`skins/<id>/sounds/`), a sound set with other
+ * sounds under the same keys, named by the skin's id.
  * What each is for is the game's business (`game/sound/soundTable.ts`).
  */
 
-/** A sound's file from the repository's root: the game's own, or a sound set's (its folder). */
-const SOUND_FILE = /^src\/audio\/(?:sounds|sets\/([^/]+))\/([^/]+)\.sound\.json$/;
+/** A sound's file from the repository's root: the game's own, or a skin's (its id). */
+const SOUND_FILE = /^(?:src\/audio|skins\/([^/]+))\/sounds\/([^/]+)\.sound\.json$/;
 
 // The game's own first: a set's sound is checked against the one it replaces
 const files = {
   ...import.meta.glob("./sounds/*.sound.json", { eager: true, import: "default" }),
-  ...import.meta.glob("./sets/*/*.sound.json", { eager: true, import: "default" }),
+  ...import.meta.glob("/skins/*/sounds/*.sound.json", { eager: true, import: "default" }),
 };
 
 type Sounds = Map<string, SoundAsset>;
@@ -67,7 +68,7 @@ function dropFromSet(set: string, key: string): void {
 
 const paths = new Set<string>();
 for (const [file, raw] of Object.entries(files)) {
-  const path = file.replace("./", "src/audio/");
+  const path = file.startsWith("./") ? file.replace("./", "src/audio/") : file.slice(1);
   paths.add(path);
   const [, set, name] = SOUND_FILE.exec(path)!;
   try {
@@ -82,7 +83,7 @@ for (const [file, raw] of Object.entries(files)) {
 // Run again after a set's file was taken away
 for (const [set, own] of sets) {
   for (const name of own.keys()) {
-    if (!paths.has(`src/audio/sets/${set}/${name}.sound.json`)) dropFromSet(set, name);
+    if (!paths.has(`skins/${set}/sounds/${name}.sound.json`)) dropFromSet(set, name);
   }
 }
 

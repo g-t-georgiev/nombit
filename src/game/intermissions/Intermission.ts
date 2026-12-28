@@ -1,3 +1,4 @@
+import { colorOf } from "../../assets/colors";
 import type GameEngine from "../GameEngine";
 import { CANVAS_WIDTH, RENDER_TILE_SIZE as T, SIM_FPS } from "../constants";
 import { drawText } from "../render/text";
@@ -42,8 +43,8 @@ export abstract class Intermission {
    */
   public render(ctx: CanvasRenderingContext2D, _engine: GameEngine, frame: number): void {
     const x = CANVAS_WIDTH / 2;
-    drawText(ctx, this.title, x, 16 * T, "#00ffff", { align: "center" });
+    drawText(ctx, this.title, x, 16 * T, colorOf("player"), { align: "center" });
     const left = String(this.secondsLeft(frame));
-    drawText(ctx, left, x, 20 * T, "#ffffff", { align: "center", scale: 2 });
+    drawText(ctx, left, x, 20 * T, colorOf("text"), { align: "center", scale: 2 });
   }
 }

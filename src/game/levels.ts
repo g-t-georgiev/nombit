@@ -12,7 +12,7 @@
  * - entities: one Nibble (`dir`), four Enemy (`name` VEX/LOOM/DRIFT/MOPE, `inHouse`, `dir`),
  *   one Fruit, four ScatterTarget (`name` of its enemy). An entity's x, y is its pivot in pixels,
  *   so a spawn on the seam between two tiles (as the arcade's) is exact.
- * - optional level fields `wallColor`, `dotColor`, `gateColor` ("#rrggbb"), and `background`.
+ * - an optional `background` colour ("#rrggbb"). Every other colour is the drawings'.
  *
  * Everything is the level's to place: walls, dots, energizers, tunnels, no-up tiles, the spawns,
  * the scatter targets, the enemy house and the fruit's spot. The house is its gate and
@@ -209,7 +209,6 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     // Back to front: the maze, what is to eat, the actors and markers, the HUD over them
     drawOrder: drawLayersOfMaze(maze),
     entities,
-    fields: { wallColor: maze.wallColor, dotColor: maze.dotColor, gateColor: maze.gateColor },
   };
 }
 
@@ -465,10 +464,6 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
       tunnels.push({ y: row, leftExit: 0, rightExit: MAZE_COLS - 1 });
     }
   }
-  const color = (key: string, fallback: string) => {
-    const v = level.fields?.[key];
-    return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
-  };
 
   const maze: MazeData = {
     ...classic,
@@ -488,9 +483,6 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     hud,
     drawLayers,
     bgColor: level.background ?? classic.bgColor,
-    wallColor: color("wallColor", classic.wallColor),
-    dotColor: color("dotColor", classic.dotColor),
-    gateColor: color("gateColor", classic.gateColor),
   };
   if (errors.length > 0) return { errors };
   const problems = validateMaze(maze);
