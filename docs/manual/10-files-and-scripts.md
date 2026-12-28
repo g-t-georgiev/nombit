@@ -110,11 +110,12 @@ The files in `scripts/`:
 
 ### audio/
 
-| File                   | Owns                                                                                             |
-| :--------------------- | :----------------------------------------------------------------------------------------------- |
-| `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers                    |
-| `audio/gameSounds.ts`  | Registry loading the 18 `.sound.json` assets (sounds, tunes and siren stages) and the sound sets |
-| `audio/SoundEngine.ts` | Every sound, made with Web Audio: wavetables, `playAudioData`, siren, effects                    |
+| File                   | Owns                                                                                  |
+| :--------------------- | :------------------------------------------------------------------------------------ |
+| `audio/SoundAsset.ts`  | Portable sound data format (`SoundAsset`), validation, and FPS timing helpers         |
+| `audio/SoundEngine.ts` | Plays sounds by key, on channels, made with Web Audio; knows nothing of the game      |
+| `audio/soundFiles.ts`  | Reads the 18 `.sound.json` files and the sound sets; reads one again when it is saved |
+| `audio/SoundBank.ts`   | Keeps the chosen set's sound, or the game's own, loaded under each key                |
 
 ### components/
 
@@ -235,6 +236,11 @@ The files in `scripts/`:
 | `game/settings.ts`                             | The default rules and settings                                                                                 |
 | `game/gameState.ts`                            | The saved state: shape, hash, capture and restore                                                              |
 | `game/simEvents.ts`                            | The sim event types                                                                                            |
+| `game/sound/GameSound.ts`                      | The game's sound: what happens goes in, the engine is told what to play                                        |
+| `game/sound/soundTable.ts`                     | Which sound is for what, as data: events, siren, tunes, channels                                               |
+| `game/sound/CuePlayer.ts`                      | The short sounds of events, taking turns where there are several                                               |
+| `game/sound/SirenController.ts`                | Keeps the background siren the one the game wants                                                              |
+| `game/sound/IntermissionTune.ts`               | Keeps an intermission's tune in step with its scene                                                            |
 | `game/siren.ts`                                | Which siren plays                                                                                              |
 | `game/replay.ts`                               | Recording, replays, `RULES_VERSION`                                                                            |
 | `game/timeline.ts`                             | Rewind and scrubbing                                                                                           |

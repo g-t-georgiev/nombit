@@ -1,8 +1,6 @@
-import { GAME_START_FRAMES } from "../game/RoundSequencer";
-import { SIM_FPS } from "../game/constants";
-import { GAME_SOUNDS, onSoundSaved, soundInSet } from "./gameSounds";
 import {
   BUILTIN_WAVES,
+  DEFAULT_FPS_BASES,
   SoundAssetModel,
   parseSoundAsset,
   resolveEventDelaySec,
@@ -10,13 +8,13 @@ import {
   resolveSequenceTimeScale,
   type AudioPlaybackHandle,
   type PlayAudioDataOptions,
+  type PlayOptions,
   type SoundAsset,
   type SoundSequenceTrack,
   type WaveRef,
   type WaveTable,
 } from "./SoundAsset";
 
-export { GAME_SOUNDS, soundSets } from "./gameSounds";
 export {
   BUILTIN_WAVES,
   DEFAULT_FPS_BASES,
@@ -33,6 +31,7 @@ export type {
   BuiltinWaveName,
   LfoShape,
   PlayAudioDataOptions,
+  PlayOptions,
   SoundAsset,
   SoundAssetBase,
   SoundAssetValidationResult,
@@ -48,17 +47,6 @@ export type {
   WaveRef,
   WaveTable,
 } from "./SoundAsset";
-
-/**
- * Procedural sounds (S1/S2). The arcade used a 3-voice wavetable chip (32-step, 4-bit waveforms);
- * we approximate its character with our own small wavetables and pitch sweeps, matched by ear to
- * the original's behavior: when each sound plays, its rhythm, pitch range and shape. No samples or
- * data from the original are used. The sirens, the chomp, eating an enemy or a fruit, the death
- * and the extra life were measured on footage of the original; the start tune and
- * the intermission's are our own (the start tune's length is the original's).
- */
-
-type SirenKind = "NORMAL" | "FRIGHTENED" | "EYES" | "NONE";
 
 const WAVES = BUILTIN_WAVES;
 type WaveName = keyof typeof WAVES;
@@ -82,31 +70,33 @@ interface ScheduledToneNodes {
   gain: GainNode;
 }
 
-/** How far an intermission's tune may be off its scene before it is put back in step. */
-const TUNE_DRIFT_SEC = 0.15;
+/** Harmonics of a wave's staircase: well past the table's own 16, where its grit comes from. */
+const WAVE_HARMONICS = 64;
+/** The middle of a 4-bit table's 0-15. */
+const WAVE_MIDDLE = 7.5;
+/** How long a note takes to fade at its end, unless it says so itself: no click. */
+const RELEASE_SEC = 0.01;
+/** A repeating pattern is written this far ahead of the audio's clock, and looked at this often. */
+const PATTERN_AHEAD_SEC = 0.12;
+const PATTERN_CHECK_MS = 25;
 
-/** How long a saved loop is heard (dev builds). */
-const SAVED_LOOP_MS = 2000;
-
+/**
+ * Makes sounds with Web Audio from `SoundAsset` data. The arcade used a 3-voice wavetable chip
+ * (32-step, 4-bit waveforms); this approximates its character with small wavetables and pitch
+ * sweeps. No samples.
+ *
+ * It knows nothing of the game: it loads sounds by key and plays them on channels. Which sound
+ * belongs to what, and when, is decided in `game/sound/`. A test keeps game code out of here.
+ */
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private enabled: boolean = true;
-  private volume: number = 0.5;
+  private volume: number = 1;
   private waves = new Map<string, PeriodicWave>();
   private customWaveTables = new Map<string, WaveTable>();
-  /** The sound set chosen, or null for the game's own sounds. */
-  private chosenSet: string | null = null;
-
-  // Active siren status tracked alongside the `"siren"` playback tag
-  private sirenType: SirenKind = "NONE";
-  private sirenStageNow = -1;
-
-  /** The intermission tune playing: which, its speed, and when its first second was or would be. */
-  private tune: { number: number; rate: number; zeroAt: number } | null = null;
-
-  private wakaFlip: boolean = false;
-  private lastWakaTime: number = 0;
+  /** The sounds to play by key. */
+  private readonly loaded = new Map<string, SoundAsset>();
   private activeAudioData = new Map<string, Set<{ stop: () => void }>>();
 
   constructor(private readonly createAudioContext?: () => AudioContext | null) {}
@@ -165,13 +155,13 @@ export class SoundEngine {
     // The chip plays the table as a staircase (each step held), and the hard steps are where
     // its grit comes from: take the staircase's own Fourier series, well past the table's 16
     // smooth harmonics.
-    const harmonics = 64;
+    const harmonics = WAVE_HARMONICS;
     const real = new Float32Array(harmonics + 1);
     const imag = new Float32Array(harmonics + 1);
     for (let k = 1; k <= harmonics; k++) {
       const w = 2 * Math.PI * k;
       for (let i = 0; i < n; i++) {
-        const v = (table[i] - 7.5) / 7.5;
+        const v = (table[i] - WAVE_MIDDLE) / WAVE_MIDDLE;
         const t0 = i / n;
         const t1 = (i + 1) / n;
         real[k] += (2 * v * (Math.sin(w * t1) - Math.sin(w * t0))) / w;
@@ -188,7 +178,7 @@ export class SoundEngine {
     sweep: Sweep,
     level: number,
     delay = 0,
-    releaseSec = 0.01
+    releaseSec = RELEASE_SEC
   ): ScheduledToneNodes | null {
     if (!this.ctx || !this.masterGain || sweep.length === 0) return null;
     const t0 = this.ctx.currentTime + delay;
@@ -214,14 +204,14 @@ export class SoundEngine {
     return !!this.ctx && this.enabled && !!this.masterGain;
   }
 
+  /** Sound on or off. Off ends everything that plays, so nothing comes back halfway. */
   public setEnabled(enabled: boolean) {
+    if (enabled === this.enabled) return;
     this.enabled = enabled;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(enabled ? this.volume : 0, this.ctx.currentTime);
     }
     if (!enabled) {
-      this.stopSiren();
-      this.stopIntermissionTune();
       this.stopAllAudioData();
     }
   }
@@ -241,181 +231,60 @@ export class SoundEngine {
     return this.volume;
   }
 
-  /** The sound set chosen, or null for the game's own sounds. */
-  public getSoundSet(): string | null {
-    return this.chosenSet;
+  /**
+   * Puts a sound under a key, to be played by it. Under a key in use, the next `play` has the new
+   * sound; what plays already goes on.
+   */
+  public load(key: string, sound: SoundAsset): void {
+    this.loaded.set(key, sound);
+  }
+
+  /** Takes a sound away; what plays of it goes on. */
+  public unload(key: string): void {
+    this.loaded.delete(key);
   }
 
   /**
-   * Chooses a sound set by its name (`soundSets`), or the game's own sounds (null). What a set
-   * lacks, or a set there isn't, is the game's own. The siren and the intermission's tune change
-   * over at once if theirs is another now; a short sound already playing plays out.
+   * Plays the sound loaded under `key`. While the sound is off, or can't be had, the playback
+   * returned isn't `active`. Throws when nothing is loaded there: that is a mistake in the game.
    */
-  public setSoundSet(name: string | null): void {
-    const { sirenType: siren, sirenStageNow: stage, tune } = this;
-    const sirenWas = siren === "NONE" ? null : this.sirenAsset(siren, stage);
-    const tuneWas = tune && this.tuneAsset(tune.number);
-    this.chosenSet = name;
-    if (siren !== "NONE" && this.sirenAsset(siren, stage) !== sirenWas) this.restartSiren();
-    // The scene's next frame starts its tune again, at its place
-    if (tune && this.tuneAsset(tune.number) !== tuneWas) this.stopIntermissionTune();
-  }
-
-  /** What is heard for one of the game's sounds: the chosen set's, if it has it. */
-  private heard<T extends SoundAsset>(own: T): T {
-    return soundInSet(own, this.chosenSet);
-  }
-
-  private tuneAsset(number: number): SoundAsset | undefined {
-    const own = GAME_SOUNDS.intermissions[number];
-    return own && this.heard(own);
-  }
-
-  private restartSiren(): void {
-    const { sirenType: siren, sirenStageNow: stage } = this;
-    this.stopSiren();
-    this.updateSiren(siren, stage);
-  }
-
-  /** Which siren is playing (for the agent driver and debugging). */
-  public get sirenStatus(): { kind: SirenKind; stage: number } {
-    return { kind: this.sirenType, stage: this.sirenStageNow };
-  }
-
-  /**
-   * The start tune, our own, in three voices (melody, harmony and bass) from `intro.sound.json`,
-   * stretched to end just before READY does. A new start cuts off a tune still playing.
-   */
-  public playIntro(): Promise<void> {
-    this.stopAudioData("intro");
-    if (!this.ready()) return Promise.resolve();
-    const length = GAME_START_FRAMES / SIM_FPS - 0.15;
-    return this.playAudioData(this.heard(GAME_SOUNDS.intro), {
-      tag: "intro",
-      targetDurationSec: length,
-    }).finished;
-  }
-
-  /**
-   * Keeps an intermission's tune in step with its scene: called on every frame of one, with how
-   * far the scene is (`atSec`, at the arcade's speed) and how fast it runs. It starts the tune
-   * there, and starts it again from the scene's place when the two drift apart (a pause, a
-   * rewind, another game speed).
-   */
-  public updateIntermissionTune(number: number, atSec: number, rate = 1): void {
-    const asset = this.tuneAsset(number);
-    if (!asset || !this.ready()) return;
-    const now = this.ctx!.currentTime;
-    const { tune } = this;
-    if (tune?.number === number && tune.rate === rate) {
-      // While the browser holds the sound back, its clock stands still: nothing to compare
-      if (this.ctx!.state !== "running") return;
-      if (Math.abs((now - tune.zeroAt) * rate - atSec) < TUNE_DRIFT_SEC * Math.max(1, rate)) return;
-    }
-    this.playAudioData(asset, { tag: "intermission", startAtSec: atSec, playbackRate: rate });
-    this.tune = { number, rate, zeroAt: now - atSec / rate };
-  }
-
-  public stopIntermissionTune(): void {
-    if (!this.tune) return;
-    this.tune = null;
-    this.stopAudioData("intermission");
-  }
-
-  /** The number of the intermission whose tune is playing, or null (for tests and debugging). */
-  public get intermissionTune(): number | null {
-    return this.tune?.number ?? null;
-  }
-
-  /**
-   * One half of the chomp per dot, alternating falling ("wa") and rising ("ka") data files.
-   */
-  public playWaka() {
-    if (!this.ready()) return;
-    const now = this.ctx!.currentTime;
-    if (now - this.lastWakaTime < 0.06) return; // turbo: don't pile up
-    this.lastWakaTime = now;
-    this.wakaFlip = !this.wakaFlip;
-    this.playAudioData(this.heard(this.wakaFlip ? GAME_SOUNDS.wakaWa : GAME_SOUNDS.wakaKa), {
-      tag: "waka",
-      replaceTag: false,
+  public play(key: string, options: PlayOptions = {}): AudioPlaybackHandle {
+    const sound = this.loaded.get(key);
+    if (!sound) throw new Error(`No sound is loaded as "${key}".`);
+    const { channel = key, replace = false, from = 0, rate, seconds, level } = options;
+    const speed: PlayAudioDataOptions =
+      seconds === undefined ? { playbackRate: rate } : { targetDurationSec: seconds };
+    // `startAtSec` counts in the sound's own seconds, `from` in seconds as heard
+    const stretch = sound.kind === "sequence" ? resolveSequenceTimeScale(sound, speed) : 1;
+    return this.playAudioData(sound, {
+      tag: channel,
+      replaceTag: replace,
+      startAtSec: from / stretch,
+      level,
+      ...speed,
     });
   }
 
-  /** Eating an enemy: rising sweep loaded from `eat-enemy.sound.json`. */
-  public playEatEnemy() {
-    this.playAudioData(this.heard(GAME_SOUNDS.eatEnemy), { tag: "eat-enemy", replaceTag: false });
-  }
-
-  /** Eating the fruit: dip and rise loaded from `eat-fruit.sound.json`. */
-  public playEatFruit() {
-    this.playAudioData(this.heard(GAME_SOUNDS.eatFruit), { tag: "eat-fruit", replaceTag: false });
-  }
-
-  /** The death sound: stops the siren and plays `death.sound.json` (wobble + rising chirps). */
-  public playDeath(): Promise<void> {
-    this.stopSiren();
-    if (!this.ready()) return Promise.resolve();
-    return this.playAudioData(this.heard(GAME_SOUNDS.death), { tag: "death" }).finished;
-  }
-
-  /** Coin insert sound loaded from `coin.sound.json`. */
-  public playCoin() {
-    this.playAudioData(this.heard(GAME_SOUNDS.coin), { tag: "coin", replaceTag: false });
-  }
-
-  /** Extra life dual-voice fanfare loaded from `extra-life.sound.json`. */
-  public playExtraLife() {
-    this.playAudioData(this.heard(GAME_SOUNDS.extraLife), { tag: "extra-life" });
+  /** Ends what plays on a channel, or everything. */
+  public stop(channel?: string): void {
+    this.stopAudioData(channel);
   }
 
   /**
-   * The background siren: switches at once to the requested `.sound.json` loop asset
-   * (`siren-normal-0..4`, `siren-frightened`, or `siren-eyes`). `stage` is 0-4.
+   * Gets the audio going: makes it when there is none yet, and asks the browser to let it run,
+   * which it does only after the first click or key on the page. Cheap, so ask again whenever
+   * something should be heard. Returns whether sounds can be played (false: off, or no audio).
    */
-  public updateSiren(mode: SirenKind, stage: number = 0) {
-    if (!this.enabled || mode === "NONE") {
-      this.stopSiren();
-      return;
-    }
-    this.initCtx();
-    if (!this.ctx || !this.masterGain) return;
-    if (mode === this.sirenType && (mode !== "NORMAL" || stage === this.sirenStageNow)) return;
-
-    this.playAudioData(this.sirenAsset(mode, stage), { tag: "siren" });
-    this.sirenType = mode;
-    this.sirenStageNow = mode === "NORMAL" ? stage : -1;
-  }
-
-  private sirenAsset(mode: Exclude<SirenKind, "NONE">, stage: number): SoundAsset {
-    if (mode === "FRIGHTENED") return this.heard(GAME_SOUNDS.sirenFrightened);
-    if (mode === "EYES") return this.heard(GAME_SOUNDS.sirenEyes);
-    const { sirenNormal } = GAME_SOUNDS;
-    return this.heard(sirenNormal[Math.max(0, Math.min(sirenNormal.length - 1, stage))]);
-  }
-
-  public stopSiren() {
-    this.stopAudioData("siren");
-    this.sirenType = "NONE";
-    this.sirenStageNow = -1;
+  public wake(): boolean {
+    return this.ready();
   }
 
   /**
-   * Lets a sound be heard whose file was just saved (dev builds): once, a loop for two seconds.
-   * The siren or the intermission's tune playing now changes to its new sound instead.
+   * The audio's own clock: its seconds, and whether it runs (a browser holds it at 0 before the
+   * first click). At 0 while there is no audio.
    */
-  public playSaved(sound: SoundAsset): void {
-    const { sirenType: siren, sirenStageNow: stage, tune } = this;
-    if (siren !== "NONE" && this.sirenAsset(siren, stage) === sound) {
-      this.restartSiren();
-      return;
-    }
-    if (tune && this.tuneAsset(tune.number) === sound) {
-      this.stopIntermissionTune(); // the scene's next frame starts it again, at its place
-      return;
-    }
-    const { stop } = this.playAudioData(sound, { tag: "saved" });
-    if (sound.kind === "loop") setTimeout(stop, SAVED_LOOP_MS);
+  public get clock(): { time: number; running: boolean } {
+    return { time: this.ctx?.currentTime ?? 0, running: this.ctx?.state === "running" };
   }
 
   /**
@@ -509,7 +378,7 @@ export class SoundEngine {
         const scaledSweep = from < 0 ? cutSweep(whole, -from) : whole;
         if (scaledSweep.length === 0) continue;
         const level = Math.max(0, Math.min(1, (evt.level ?? track.level) * levelScale));
-        const releaseSec = (evt.releaseSec ?? 0.01) * timeScale;
+        const releaseSec = (evt.releaseSec ?? RELEASE_SEC) * timeScale;
         const nodes = this.scheduleToneNodes(
           this.wave(evt.wave ?? track.wave, waves),
           scaledSweep,
@@ -554,7 +423,7 @@ export class SoundEngine {
     const timeScale = resolveSequenceTimeScale(asset, options);
     const levelScale = options.level ?? 1;
     const skippedSec = Math.max(0, options.startAtSec ?? 0) * timeScale;
-    const fpsBasis = asset.timing?.fpsBasis ?? SIM_FPS;
+    const fpsBasis = asset.timing?.fpsBasis ?? DEFAULT_FPS_BASES.sim;
     const activeNodes = new Set<ScheduledToneNodes>();
 
     const eventsEndSec = this.scheduleTracks(
@@ -701,7 +570,7 @@ export class SoundEngine {
 
     // Pattern loop: sample-accurate Web Audio lookahead scheduler
     const pattern = asset.pattern!;
-    const fpsBasis = asset.timing?.fpsBasis ?? SIM_FPS;
+    const fpsBasis = asset.timing?.fpsBasis ?? DEFAULT_FPS_BASES.sim;
     const rawPeriodSec =
       pattern.periodSec ?? (pattern.framesPerCycle ? pattern.framesPerCycle / fpsBasis : periodSec);
     const timeScale = rawPeriodSec > 0 ? periodSec / rawPeriodSec : 1;
@@ -727,11 +596,11 @@ export class SoundEngine {
 
     const lookaheadTimer = setInterval(() => {
       if (settled) return;
-      while (nextCycleTime < ctx.currentTime + 0.12) {
+      while (nextCycleTime < ctx.currentTime + PATTERN_AHEAD_SEC) {
         scheduleCycle(nextCycleTime);
         nextCycleTime += periodSec;
       }
-    }, 25);
+    }, PATTERN_CHECK_MS);
 
     const entry = {
       stop: () => {
@@ -760,8 +629,3 @@ export class SoundEngine {
     };
   }
 }
-
-const soundEngine = new SoundEngine();
-if (import.meta.hot) onSoundSaved((sound) => soundEngine.playSaved(sound));
-
-export default soundEngine;

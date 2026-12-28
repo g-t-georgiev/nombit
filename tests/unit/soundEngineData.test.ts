@@ -2,25 +2,34 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ARCADE_REFRESH_HZ, SIM_FPS } from "../../src/game/constants";
-import { onSoundSaved, reloadSounds } from "../../src/audio/gameSounds";
+import {
+  onSoundSaved,
+  reloadSounds,
+  soundFor,
+  soundSets,
+  type SavedSound,
+} from "../../src/audio/soundFiles";
+import { GameSound } from "../../src/game/sound/GameSound";
+import { SIRENS, TUNES } from "../../src/game/sound/soundTable";
 import { IntermissionController } from "../../src/game/intermissions/IntermissionController";
 import { SECOND_INTERMISSION_SCRIPT } from "../../src/game/intermissions/SecondIntermission";
 import { FirstIntermission } from "../../src/game/intermissions/FirstIntermission";
 import {
   BUILTIN_WAVES,
-  GAME_SOUNDS,
   SoundAssetModel,
   SoundEngine,
   isSoundAsset,
   parseSoundAsset,
   resolveLoopTiming,
   resolveSequenceTimeScale,
-  soundSets,
   validateSoundAsset,
-  type SoundAsset,
   type SoundLoopAsset,
   type SoundSequenceAsset,
 } from "../../src/audio/SoundEngine";
+
+/** One of the game's own sounds that is a tune or an effect, not a loop. */
+const sequence = (key: string) => soundFor(key) as SoundSequenceAsset;
+const tuneOf = (number: number) => sequence(TUNES.keys[number]!);
 
 interface RecordedOsc {
   type: OscillatorType;
@@ -427,6 +436,81 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
     await expect(handle.finished).resolves.toBeUndefined();
   });
 
+  it("plays a loaded sound by its key: channels, replacing, speed and place", () => {
+    vi.useFakeTimers();
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    const tone = (hz: number): SoundSequenceAsset => ({
+      ...INTRO_FIXTURE,
+      durationSec: 2,
+      timing: undefined,
+      tracks: [
+        {
+          id: "a",
+          wave: "soft",
+          level: 0.1,
+          events: [
+            {
+              sweep: [
+                [0, hz],
+                [2, hz + 200],
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const heard = () => mock.oscs.at(-1)!.freqSet[0].value;
+    expect(() => engine.play("a")).toThrow('"a"');
+    engine.load("a", tone(100));
+    engine.load("b", tone(500));
+
+    const first = engine.play("a", { channel: "x" });
+    const second = engine.play("b", { channel: "x" });
+    expect([first.active, second.active]).toEqual([true, true]); // together
+    const other = engine.play("a");
+    engine.play("b", { channel: "x", replace: true });
+    expect([first.active, second.active, other.active]).toEqual([false, false, true]);
+    engine.stop("x");
+    expect(other.active).toBe(true); // on its own channel, named after its key
+    engine.stop();
+    expect(other.active).toBe(false);
+
+    // Half a second as heard is a second of a sound played twice as fast, or squeezed into one
+    engine.play("a", { rate: 2, from: 0.5 });
+    expect(heard()).toBeCloseTo(200);
+    engine.play("a", { seconds: 1, from: 0.5 });
+    expect(heard()).toBeCloseTo(200);
+    expect(mock.oscs.at(-1)!.freqRamps[0].time).toBeCloseTo(mock.ctx.currentTime + 0.5);
+
+    // Loaded again: what plays goes on, the next one is the new sound
+    const old = engine.play("a");
+    engine.load("a", tone(900));
+    expect(old.active).toBe(true);
+    engine.play("a");
+    expect(heard()).toBe(900);
+
+    engine.setEnabled(false);
+    expect(old.active).toBe(false);
+    expect(engine.wake()).toBe(false);
+    expect(engine.play("a").active).toBe(false);
+    engine.unload("a");
+    expect(() => engine.play("a")).toThrow();
+  });
+
+  it("tells its clock, which stands still until the browser lets it run", () => {
+    const mock = createMockAudioContext();
+    const engine = new SoundEngine(() => mock.ctx);
+    expect(engine.clock).toEqual({ time: 0, running: false });
+    (mock.ctx as { state: AudioContextState }).state = "suspended";
+    expect(engine.wake()).toBe(true);
+    expect(mock.ctx.resume).toHaveBeenCalledTimes(1);
+    expect(engine.clock).toEqual({ time: mock.ctx.currentTime, running: false });
+    (mock.ctx as { state: AudioContextState }).state = "running";
+    expect(engine.clock.running).toBe(true);
+    expect(new SoundEngine(() => null).wake()).toBe(false);
+  });
+
   it("keeps docs/sound-asset.schema.json, docs/SOUND_ASSET_SPEC.md, and BUILTIN_WAVES in sync", () => {
     const schema = JSON.parse(readFileSync("docs/sound-asset.schema.json", "utf8")) as {
       $defs?: Record<string, unknown>;
@@ -451,69 +535,68 @@ describe("SoundAsset & SoundEngine.playAudioData", () => {
 
   it("loads the game's .sound.json files and routes SoundEngine cues and sirens through playAudioData", async () => {
     vi.useFakeTimers();
-    expect(GAME_SOUNDS.sirenNormal).toHaveLength(5);
-    expect(GAME_SOUNDS.intro.tracks).toHaveLength(3);
-    expect(GAME_SOUNDS.death.tracks).toHaveLength(2);
-    expect(GAME_SOUNDS.extraLife.tracks[0].events).toHaveLength(22);
+    expect(SIRENS.NORMAL).toHaveLength(5);
+    expect(sequence("intro").tracks).toHaveLength(3);
+    expect(sequence("death").tracks).toHaveLength(2);
+    expect(sequence("extra-life").tracks[0].events).toHaveLength(22);
 
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
 
     // Intro: a note is an oscillator (21 melody + 8 harmony + 23 bass)
-    const notes = GAME_SOUNDS.intro.tracks.reduce((n, track) => n + track.events.length, 0);
+    const notes = sequence("intro").tracks.reduce((n, track) => n + track.events.length, 0);
     expect(notes).toBe(52);
-    const introPromise = engine.playIntro();
+    sound.happened("INTRO");
     expect(mock.oscs).toHaveLength(notes);
     await vi.advanceTimersByTimeAsync(4100);
-    await introPromise;
 
     // Alternating waka with 0.06s debounce
-    engine.playWaka();
+    sound.happened("DOT_EATEN");
     expect(mock.oscs).toHaveLength(notes + 1);
     expect(mock.oscs[notes].freqSet[0].value).toBe(1090);
-    engine.playWaka(); // ignored within 0.06s
+    sound.happened("DOT_EATEN"); // ignored within 0.06s
     expect(mock.oscs).toHaveLength(notes + 1);
     mock.advanceTime(0.08);
-    engine.playWaka();
+    sound.happened("DOT_EATEN");
     expect(mock.oscs).toHaveLength(notes + 2);
     expect(mock.oscs[notes + 1].freqSet[0].value).toBe(410);
 
     // Siren stages 0 -> 4 -> FRIGHTENED -> EYES -> NONE
-    engine.updateSiren("NORMAL", 0);
-    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 0 });
+    sound.siren.follow({ kind: "NORMAL", stage: 0 });
+    expect(sound.siren.state).toEqual({ kind: "NORMAL", stage: 0 });
     expect(mock.oscs).toHaveLength(notes + 4); // +2 (carrier + triangle LFO)
     expect(mock.oscs[notes + 3].type).toBe("triangle");
     expect(mock.oscs[notes + 3].freqSet[0].value).toBeCloseTo(1 / 0.42, 5);
 
-    engine.updateSiren("NORMAL", 4);
-    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 4 });
+    sound.siren.follow({ kind: "NORMAL", stage: 4 });
+    expect(sound.siren.state).toEqual({ kind: "NORMAL", stage: 4 });
     // Previous stage0 carrier+LFO stopped
     expect(mock.oscs[notes + 2].stoppedCount).toBe(1);
     expect(mock.oscs[notes + 3].stoppedCount).toBe(1);
     expect(mock.oscs[notes + 5].freqSet[0].value).toBeCloseTo(1 / 0.27, 5);
 
-    engine.updateSiren("FRIGHTENED");
-    expect(engine.sirenStatus).toEqual({ kind: "FRIGHTENED", stage: -1 });
+    sound.siren.follow({ kind: "FRIGHTENED" });
+    expect(sound.siren.state).toEqual({ kind: "FRIGHTENED" });
     expect(mock.oscs[notes + 7].type).toBe("sawtooth");
     expect(mock.oscs[notes + 7].freqSet[0].value).toBeCloseTo(7.5, 5);
 
-    engine.updateSiren("EYES");
-    expect(engine.sirenStatus).toEqual({ kind: "EYES", stage: -1 });
+    sound.siren.follow({ kind: "EYES" });
+    expect(sound.siren.state).toEqual({ kind: "EYES" });
 
-    // Death stops active siren and plays wobble + 2 chirps (3 oscillators)
+    // Death: the siren has ended, wobble + 2 chirps (3 oscillators)
     const beforeDeathCount = mock.oscs.length;
-    const deathPromise = engine.playDeath();
-    expect(engine.sirenStatus).toEqual({ kind: "NONE", stage: -1 });
+    sound.siren.follow({ kind: "OFF" }); // as the runner does when the enemies freeze
+    sound.happened("NIBBLE_DIED");
+    expect(sound.siren.state).toEqual({ kind: "OFF" });
     expect(mock.oscs).toHaveLength(beforeDeathCount + 3);
     await vi.advanceTimersByTimeAsync(1500);
-    await deathPromise;
 
     // Remaining cues
-    engine.playEatEnemy();
-    engine.playEatFruit();
-    engine.playCoin();
+    sound.happened("ENEMY_EATEN");
+    sound.happened("FRUIT_EATEN");
+    sound.happened("COIN");
     const beforeExtra = mock.oscs.length;
-    engine.playExtraLife();
+    sound.happened("EXTRA_LIFE");
     expect(mock.oscs).toHaveLength(beforeExtra + 44);
   });
 });
@@ -523,7 +606,7 @@ describe("The intermission's tune", () => {
     vi.useRealTimers();
   });
 
-  const tune = GAME_SOUNDS.intermissions[1]!;
+  const tune = tuneOf(1);
   const scene = new FirstIntermission();
   const notesOf = (sound: SoundSequenceAsset) =>
     sound.tracks.flatMap((t) =>
@@ -540,7 +623,7 @@ describe("The intermission's tune", () => {
     [2, 5],
     [3, 9],
   ])("#%i is as long as its scene, on the arcade chip's three voices", (number, level) => {
-    const tune = GAME_SOUNDS.intermissions[number]!;
+    const tune = tuneOf(number);
     const scene = new IntermissionController().after(level)!;
     const notes = notesOf(tune);
     expect(scene.number).toBe(number);
@@ -570,12 +653,12 @@ describe("The intermission's tune", () => {
 
   it("#2 and #3 are the same tune, with their own endings", () => {
     const opening = (n: number) =>
-      GAME_SOUNDS.intermissions[n]!.tracks.map((t) => t.events.filter((e) => e.delaySec! < 5.2));
+      tuneOf(n).tracks.map((t) => t.events.filter((e) => e.delaySec! < 5.2));
     expect(opening(2)).toEqual(opening(1));
     expect(opening(3)).toEqual(opening(1));
     // The second one falls as the flame tears, and moves with Vex's looks
     for (const { at } of SECOND_INTERMISSION_SCRIPT.looks) {
-      const near = notesOf(GAME_SOUNDS.intermissions[2]!).some((n) => Math.abs(n.from - at) < 0.05);
+      const near = notesOf(tuneOf(2)).some((n) => Math.abs(n.from - at) < 0.05);
       expect(near, `${at}`).toBe(true);
     }
   });
@@ -584,17 +667,17 @@ describe("The intermission's tune", () => {
     vi.useFakeTimers();
     const mock = createMockAudioContext();
     const start = mock.ctx.currentTime;
-    const engine = new SoundEngine(() => mock.ctx);
-    engine.updateIntermissionTune(1, 0);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    sound.tune.follow({ number: 1, atSec: 0, rate: 1 });
     expect(mock.oscs).toHaveLength(notes.length);
     for (let i = 1; i <= 60; i++) {
       mock.advanceTime(1 / 60);
-      engine.updateIntermissionTune(1, i / 60);
+      sound.tune.follow({ number: 1, atSec: i / 60, rate: 1 });
     }
     expect(mock.oscs).toHaveLength(notes.length); // in step: left alone
 
     // The scene jumped (a rewind, a hidden tab): only what is left of the tune plays
-    engine.updateIntermissionTune(1, 6);
+    sound.tune.follow({ number: 1, atSec: 6, rate: 1 });
     const later = notes.filter((n) => n.to > 6);
     expect(mock.oscs).toHaveLength(notes.length + later.length);
     expect(Math.min(...mock.oscs.slice(notes.length).map((o) => o.startedAt[0]))).toBeCloseTo(
@@ -604,11 +687,11 @@ describe("The intermission's tune", () => {
 
     // Twice the speed: started again, twice as fast
     const before = mock.oscs.length;
-    engine.updateIntermissionTune(1, 0, 2);
+    sound.tune.follow({ number: 1, atSec: 0, rate: 2 });
     expect(mock.oscs[before + 1].startedAt[0]).toBeCloseTo(start + 1 + notes[1].from / 2, 3);
 
-    engine.stopIntermissionTune();
-    expect(engine.intermissionTune).toBeNull();
+    sound.tune.stop();
+    expect(sound.tune.playing).toBeNull();
     expect(mock.oscs.slice(before).every((o) => o.stoppedCount === 2)).toBe(true);
   });
 
@@ -651,10 +734,21 @@ describe("A sound saved while the game runs (dev builds)", () => {
       vi.fn(() => Promise.resolve(Response.json(body)))
     );
 
+  const SIREN = "src/audio/sounds/siren-normal-2.sound.json";
+  const EYES = "src/audio/sounds/siren-eyes.sound.json";
+  const TUNE = "src/audio/sounds/intermission-1.sound.json";
+  /** Saves a file with something else in it. */
+  const save = (path: string) => {
+    serve({ ...read(path), label: "saved again" });
+    return reloadSounds([path]);
+  };
+
   afterEach(async () => {
-    serve(read(COIN));
-    await reloadSounds([COIN]);
     onSoundSaved(() => {});
+    for (const path of [COIN, SIREN, EYES, TUNE]) {
+      serve(read(path));
+      await reloadSounds([path]);
+    }
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -662,14 +756,13 @@ describe("A sound saved while the game runs (dev builds)", () => {
   it("takes the place of the old one and is heard once, however often it is announced", async () => {
     const heard = vi.fn();
     onSoundSaved(heard);
-    const { coin } = GAME_SOUNDS;
     const label = "saved again";
     serve({ ...read(COIN), label });
     await reloadSounds([COIN]);
     await reloadSounds([COIN]);
-    expect(GAME_SOUNDS.coin).toBe(coin);
-    expect(coin).toEqual({ ...read(COIN), label });
-    expect(heard.mock.calls).toEqual([[coin]]);
+    const saved = { ...read(COIN), label };
+    expect(sequence("coin")).toEqual(saved);
+    expect(heard.mock.calls).toEqual([[{ key: "coin", set: null, sound: saved }]]);
   });
 
   it("says why a file can't be used and keeps the old sound; other files are not its business", async () => {
@@ -679,7 +772,7 @@ describe("A sound saved while the game runs (dev builds)", () => {
     await expect(reloadSounds([COIN])).rejects.toThrow(COIN);
     serve(read("src/audio/sounds/siren-eyes.sound.json"));
     await expect(reloadSounds([COIN])).rejects.toThrow("needs a sequence");
-    expect(GAME_SOUNDS.coin).toEqual(read(COIN));
+    expect(sequence("coin")).toEqual(read(COIN));
     expect(heard).not.toHaveBeenCalled();
 
     serve({});
@@ -687,11 +780,12 @@ describe("A sound saved while the game runs (dev builds)", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("plays a loop for two seconds, but changes the siren that is playing", () => {
+  it("plays a loop for two seconds, but changes the siren that is playing", async () => {
     vi.useFakeTimers();
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
-    engine.playSaved(GAME_SOUNDS.sirenEyes);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    onSoundSaved((saved) => sound.saved(saved));
+    await save(EYES);
     const preview = mock.oscs.length;
     expect(preview).toBeGreaterThan(0);
     vi.advanceTimersByTime(1900);
@@ -699,25 +793,26 @@ describe("A sound saved while the game runs (dev builds)", () => {
     vi.advanceTimersByTime(200);
     expect(mock.oscs.every((o) => o.stoppedCount > 0)).toBe(true);
 
-    engine.updateSiren("NORMAL", 2);
+    sound.siren.follow({ kind: "NORMAL", stage: 2 });
     const first = mock.oscs.slice(preview);
-    engine.playSaved(GAME_SOUNDS.sirenNormal[2]);
+    await save(SIREN);
     expect(first.every((o) => o.stoppedCount > 0)).toBe(true);
-    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 2 });
+    expect(sound.siren.state).toEqual({ kind: "NORMAL", stage: 2 });
     vi.advanceTimersByTime(5000);
     expect(mock.oscs.slice(preview + first.length).every((o) => o.stoppedCount === 0)).toBe(true);
   });
 
-  it("starts the intermission's tune again in its scene, not over it", () => {
+  it("starts the intermission's tune again in its scene, not over it", async () => {
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
-    engine.updateIntermissionTune(1, 0);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    sound.tune.follow({ number: 1, atSec: 0, rate: 1 });
     const notes = mock.oscs.length;
-    engine.playSaved(GAME_SOUNDS.intermissions[1]!);
-    expect(engine.intermissionTune).toBeNull();
+    onSoundSaved((saved) => sound.saved(saved));
+    await save(TUNE);
+    expect(sound.tune.playing).toBeNull();
     expect(mock.oscs).toHaveLength(notes);
-    engine.updateIntermissionTune(1, 1);
-    expect(engine.intermissionTune).toBe(1);
+    sound.tune.follow({ number: 1, atSec: 1, rate: 1 });
+    expect(sound.tune.playing).toBe(1);
   });
 });
 
@@ -777,61 +872,61 @@ describe("Sound sets", () => {
     expect(soundSets()).toContain("test-a");
 
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
     const first = (play: () => void) => {
       const from = mock.oscs.length;
       play();
       return mock.oscs[from].freqSet[0].value;
     };
-    const ownCoin = first(() => engine.playCoin());
-    const ownFruit = first(() => engine.playEatFruit());
+    const ownCoin = first(() => sound.happened("COIN"));
+    const ownFruit = first(() => sound.happened("FRUIT_EATEN"));
     expect(ownCoin).not.toBe(123);
 
-    engine.setSoundSet("test-a");
-    expect(engine.getSoundSet()).toBe("test-a");
-    expect(first(() => engine.playCoin())).toBe(123);
-    expect(first(() => engine.playEatFruit())).toBe(ownFruit);
+    sound.chooseSet("test-a");
+    expect(sound.soundSet).toBe("test-a");
+    expect(first(() => sound.happened("COIN"))).toBe(123);
+    expect(first(() => sound.happened("FRUIT_EATEN"))).toBe(ownFruit);
 
-    engine.setSoundSet("no such set");
-    expect(first(() => engine.playCoin())).toBe(ownCoin);
-    engine.setSoundSet(null);
-    expect(first(() => engine.playCoin())).toBe(ownCoin);
+    sound.chooseSet("no such set");
+    expect(first(() => sound.happened("COIN"))).toBe(ownCoin);
+    sound.chooseSet(null);
+    expect(first(() => sound.happened("COIN"))).toBe(ownCoin);
   });
 
   it("changes the siren over at once, and leaves alone one that is the same in both", async () => {
     await put("test-a", "siren-normal-2", { ...read("siren-normal-2"), level: 0.01 });
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
-    engine.setSoundSet("test-a");
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    sound.chooseSet("test-a");
     expect(mock.oscs).toHaveLength(0); // nothing was playing: nothing starts
 
-    engine.updateSiren("NORMAL", 1);
+    sound.siren.follow({ kind: "NORMAL", stage: 1 });
     const same = mock.oscs.length;
-    engine.setSoundSet(null);
+    sound.chooseSet(null);
     expect(mock.oscs).toHaveLength(same);
 
-    engine.updateSiren("NORMAL", 2);
+    sound.siren.follow({ kind: "NORMAL", stage: 2 });
     const before = mock.oscs.length;
-    engine.setSoundSet("test-a");
+    sound.chooseSet("test-a");
     expect(mock.oscs.slice(0, before).every((o) => o.stoppedCount > 0)).toBe(true);
     expect(mock.oscs.slice(before)).toHaveLength(before - same);
     expect(mock.oscs.slice(before).every((o) => o.stoppedCount === 0)).toBe(true);
-    expect(engine.sirenStatus).toEqual({ kind: "NORMAL", stage: 2 });
+    expect(sound.siren.state).toEqual({ kind: "NORMAL", stage: 2 });
   });
 
   it("starts an intermission's tune again in its scene when the set has another", async () => {
     await put("test-a", "intermission-1", { ...read("intermission-1"), name: "Another" });
     vi.useFakeTimers();
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
-    engine.updateIntermissionTune(2, 0);
-    engine.setSoundSet("test-a");
-    expect(engine.intermissionTune).toBe(2);
-    engine.updateIntermissionTune(1, 0);
-    engine.setSoundSet(null);
-    expect(engine.intermissionTune).toBeNull();
-    engine.updateIntermissionTune(1, 1);
-    expect(engine.intermissionTune).toBe(1);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    sound.tune.follow({ number: 2, atSec: 0, rate: 1 });
+    sound.chooseSet("test-a");
+    expect(sound.tune.playing).toBe(2);
+    sound.tune.follow({ number: 1, atSec: 0, rate: 1 });
+    sound.chooseSet(null);
+    expect(sound.tune.playing).toBeNull();
+    sound.tune.follow({ number: 1, atSec: 1, rate: 1 });
+    expect(sound.tune.playing).toBe(1);
   });
 
   it("keeps a sound's own waves to itself, even under a built-in wave's name", async () => {
@@ -839,16 +934,16 @@ describe("Sound sets", () => {
     const waves = { soft: square, buzz: square, rasp: square, pulse: square };
     await put("test-a", "coin", { ...read("coin"), customWaves: waves });
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
     const wave = () => {
       const from = mock.oscs.length;
-      engine.playCoin();
+      sound.happened("COIN");
       return mock.oscs[from].wave;
     };
     const own = wave();
-    engine.setSoundSet("test-a");
+    sound.chooseSet("test-a");
     expect(wave()).not.toBe(own);
-    engine.setSoundSet(null);
+    sound.chooseSet(null);
     expect(wave()).toBe(own);
   });
 
@@ -857,17 +952,17 @@ describe("Sound sets", () => {
     await expect(put("test-a", "coin", read("siren-eyes"))).rejects.toThrow("needs a sequence");
     await expect(put("test-a", "coin", {})).rejects.toThrow("sets/test-a/coin");
     expect(soundSets()).not.toContain("test-a");
-    expect(GAME_SOUNDS.coin).toEqual(read("coin"));
+    expect(sequence("coin")).toEqual(read("coin"));
   });
 
   it("a saved set's file is heard once, or changes the siren playing if its set is chosen", async () => {
     vi.useFakeTimers();
     const mock = createMockAudioContext();
-    const engine = new SoundEngine(() => mock.ctx);
-    const heard = vi.fn((sound: SoundAsset) => engine.playSaved(sound));
+    const sound = new GameSound(new SoundEngine(() => mock.ctx));
+    const heard = vi.fn((saved: SavedSound) => sound.saved(saved));
     onSoundSaved(heard);
-    engine.setSoundSet("test-a");
-    engine.updateSiren("EYES");
+    sound.chooseSet("test-a");
+    sound.siren.follow({ kind: "EYES" });
     const before = mock.oscs.length;
     const eyes = { ...read("siren-eyes"), level: 0.01 };
     await put("test-a", "siren-eyes", eyes);

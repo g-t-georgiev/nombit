@@ -1,0 +1,9 @@
+0: start 54 hz=293.66@0 (0a0b0eb1), ask to run
+1: ask to run
+200: -- the first click
+400: -- to an intermission, held again
+400: stop 4 (dad60ee1), start 55 hz=293.66@0 (1858c290), ask to run
+637: start 101 hz=587.33@0 (1f7deccb), ask to run
+638: ask to run
+698: -- the click
+698: stop 101 (5bf9d683), start 92 hz=880@0 (1e4cfa83)

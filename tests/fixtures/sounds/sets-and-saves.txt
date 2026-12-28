@@ -1,0 +1,59 @@
+0: start 54 hz=293.66@0 (0a0b0eb1)
+8: start 1 hz=1090@0 (0d8b2a35)
+17: start 1 hz=410@0 (69306451)
+26: start 1 hz=1090@0 (0d8b2a35)
+30: -- save src/audio/sets/test-log/siren-normal-0.sound.json
+30: start 2 hz=720@0 (b5cfe416)
+30: -- save src/audio/sets/test-log/coin.sound.json
+30: stop 2 (1cc75ca6), start 44 hz=375@0 (6cca717f)
+30: -- save src/audio/sets/test-log/intermission-1.sound.json
+30: stop 44 (0cffe689), start 56 hz=587.33@0 (f0db0c78)
+30: -- save src/audio/sets/test-log/waka-wa.sound.json
+30: stop 56 (cb1b00dc), start 1 hz=410@0 (69306451)
+35: start 1 hz=410@0 (69306451)
+44: start 1 hz=1090@0 (0d8b2a35)
+53: start 1 hz=410@0 (69306451)
+62: start 1 hz=1090@0 (0d8b2a35)
+180: -- choose the set
+180: stop 2 (2ad770e6), start 2 hz=720@0 (b5cfe416)
+240: -- save src/audio/sets/test-log/siren-normal-0.sound.json
+240: stop 2 (bcedccb4), start 2 hz=720@0 (5841c269)
+270: -- save src/audio/sets/test-other/siren-normal-0.sound.json
+270: start 2 hz=720@0 (b5cfe416)
+392: stop 2 (d3495c34)
+420: -- save src/audio/sounds/siren-normal-0.sound.json
+420: start 2 hz=720@0 (a5053a88)
+542: stop 2 (4ef0d3f8)
+570: -- save src/audio/sounds/siren-normal-0.sound.json
+570: start 2 hz=720@0 (2195eb54)
+692: stop 2 (1e22676c)
+720: -- the game's own
+720: stop 2 (aaf96aec), start 2 hz=720@0 (2195eb54)
+769: stop 2 (2ad98e68)
+780: -- save src/audio/sounds/siren-normal-0.sound.json
+780: start 2 hz=720@0 (b5cfe416)
+829: start 3 hz=780@0 (fbeca6db)
+840: -- save src/audio/sounds/siren-normal-0.sound.json
+840: stop 2 (196c5ea4), start 2 hz=720@0 (2195eb54)
+900: -- the set again
+900: stop 2 (9f5573ca), start 55 hz=293.66@0 (bbec4b08)
+962: stop 2 (8d53308e)
+1137: start 56 hz=587.33@0 (f0db0c78)
+1198: -- save src/audio/sets/test-log/intermission-1.sound.json
+1198: stop 56 (b885e193)
+1198: start 74 hz=880@0 (b0f45629)
+1228: -- the game's own
+1228: stop 74 (6dd535a0)
+1228: start 88 hz=783.99@0 (94faef38)
+1258: -- a set there isn't
+1288: -- the set, whose siren is taken away
+1288: stop 88 (d8391737)
+1288: start 54 hz=293.66@0 (bbfe80fc)
+1296: start 1 hz=410@0 (69306451)
+1318: -- take away src/audio/sets/test-log/siren-normal-0.sound.json
+1323: start 1 hz=410@0 (69306451)
+1348: -- pause
+1348: stop 2 (f1855918)
+1348: -- play on
+1348: start 2 hz=720@0 (2195eb54)
+1350: start 1 hz=410@0 (69306451)

@@ -44,6 +44,13 @@ Shared set-up is in `tests/helpers.ts`: `playing(level)` (a game in play, READY 
 `playingInvincible`, `live` (with the real-time shell), `faceVex`, `randomInput(seed, every)`
 and `playHashes`.
 
+## Sound recordings
+
+`tests/fixtures/sounds/` holds what the game plays, note by note, in replays, a whole game, the
+intermissions, and while sets and saved files change; `soundRecordings.test.ts` compares. After a
+sound is changed on purpose, write them again with `vp test --project unit soundRecordings -u`
+and look at what changed.
+
 ## Golden replays
 
 A golden replay is a recorded game that must play back **hash for hash**. If any behavior

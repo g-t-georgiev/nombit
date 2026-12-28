@@ -1,0 +1,40 @@
+import type { SoundEngine } from "../../audio/SoundEngine";
+import type { SirenState } from "../simEvents";
+import { SIRENS, sirenKey } from "./soundTable";
+
+/** Keeps the background siren the one the game wants (`siren.ts` says which that is). */
+export class SirenController {
+  private playing: { key: string; state: SirenState } | null = null;
+
+  constructor(private readonly engine: SoundEngine) {}
+
+  /** The siren playing now (for tests and debugging). */
+  public get state(): SirenState {
+    return this.playing?.state ?? { kind: "OFF" };
+  }
+
+  /** Called every frame: switches at once to another siren, and leaves the same one alone. */
+  public follow(state: SirenState): void {
+    const key = sirenKey(state);
+    if (key === null) return this.stop();
+    if (!this.engine.wake() || key === this.playing?.key) return;
+    this.start(key, state);
+  }
+
+  public stop(): void {
+    this.playing = null;
+    this.engine.stop(SIRENS.channel);
+  }
+
+  /** Other sounds are loaded under these keys: starts the siren again if its is one of them. */
+  public soundsChanged(keys: ReadonlySet<string>): boolean {
+    if (!this.playing || !keys.has(this.playing.key)) return false;
+    this.start(this.playing.key, this.playing.state);
+    return true;
+  }
+
+  private start(key: string, state: SirenState): void {
+    const { active } = this.engine.play(key, { channel: SIRENS.channel, replace: true });
+    this.playing = active ? { key, state } : null;
+  }
+}

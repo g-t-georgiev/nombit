@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
-import soundEngine from "../../src/audio/SoundEngine";
+import gameSound from "../../src/game/sound/GameSound";
 import type { Scenario } from "../../src/agent/AgentDriver";
 import { framesOver, freshBrowser, mountApp, playingApp, unmountApp, wait } from "./app";
 
@@ -124,15 +124,14 @@ describe("e2e: the game loads and plays", () => {
 
   it("the siren follows the game", async () => {
     const agent = await mountApp();
-    soundEngine.setEnabled(true);
-    expect(soundEngine.sirenStatus.kind).toBe("NONE"); // READY: the start tune, no siren
+    expect(gameSound.siren.state.kind).toBe("OFF"); // READY: the start tune, no siren
     agent.scenario({ phase: "PLAYING" });
-    await expect.poll(() => soundEngine.sirenStatus.kind).toBe("NORMAL");
+    await expect.poll(() => gameSound.siren.state.kind).toBe("NORMAL");
     agent.scenario({ phase: "PLAYING", frightened: true });
-    await expect.poll(() => soundEngine.sirenStatus.kind).toBe("FRIGHTENED");
+    await expect.poll(() => gameSound.siren.state.kind).toBe("FRIGHTENED");
     await userEvent.keyboard(" ");
-    await expect.poll(() => soundEngine.sirenStatus.kind).toBe("NONE"); // paused
+    await expect.poll(() => gameSound.siren.state.kind).toBe("OFF"); // paused
     await userEvent.keyboard(" ");
-    await expect.poll(() => soundEngine.sirenStatus.kind).toBe("FRIGHTENED");
+    await expect.poll(() => gameSound.siren.state.kind).toBe("FRIGHTENED");
   });
 });

@@ -8,7 +8,7 @@
  * when the module itself is replaced.
  */
 import { type LevelRef, connectStudio } from "../assets/studioLink";
-import { reloadSounds } from "../audio/gameSounds";
+import { reloadSounds } from "../audio/soundFiles";
 import { GAME_TITLE } from "../brand";
 
 /** What the page does for the Studio. */
