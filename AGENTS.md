@@ -50,3 +50,15 @@ These are the repository's own rules for the skills in `.claude/skills/` and `.a
 ## Reviews
 
 Write review comments as Conventional Comments, e.g. `issue (blocking): ...` or `suggestion: ...`.
+
+# UI Quality Rules (`deslop-ui`)
+
+Strip visual noise and AI clichés from UI code so that content and user actions take priority. Follow the canonical specification in `.claude/skills/deslop-ui/SKILL.md`.
+
+## Quick Checklist
+
+- **Write less:** Literal labels, explicit action buttons (`Create X`), no cute headers, no zero-padded numbers (`01`), no `·` separators, no leaked internal jargon.
+- **Design less:** No glowing borders, gradients, pulsing dots, KPI tiles, nested cards, left accent borders, or noisy default badges.
+- **Space matters:** Proximity grouping, clear group gaps, controls adjacent to targets, one primary filled button per view.
+- **Make it easy to use:** Full-row click targets visible before hover, `Show more.` caps, URL-persisted tabs/filters, no nested modals, no layout shift on hover.
+- **Be consistent:** Reuse sibling components; reserve monospace strictly for machine-readable text (code, IDs).
