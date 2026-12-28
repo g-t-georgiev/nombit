@@ -32,7 +32,7 @@
 769: cut siren-normal-0
 780: -- save src/audio/sounds/siren-normal-0.sound.json
 780: play saved #38f43c30 on saved
-829: play death #e597fcfd on death
+829: play death #09c63b01 on death
 840: -- save src/audio/sounds/siren-normal-0.sound.json
 840: cut saved, play saved #775f1024 on saved
 900: -- the set again

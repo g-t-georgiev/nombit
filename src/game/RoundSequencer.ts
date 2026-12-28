@@ -45,7 +45,7 @@ export const PHASE_FRAMES: Record<RoundPhase, number> = {
   PLAYING: UNTIMED,
   ENEMY_EATEN_PAUSE: SIM_FPS,
   DEATH_FREEZE: SIM_FPS,
-  DEATH_ANIM: 110, // 1.8 s: Nibble folds up, then the burst
+  DEATH_ANIM: 110, // 1.8 s: Nibble turns to stone and breaks apart (DEATH_BREAK_FRAMES)
   DEATH_WAIT: 52, // 0.85 s of empty maze
   LEVEL_CLEAR_FREEZE: 115, // 1.9 s, the enemies still shown
   MAZE_FLASH: 8 * MAZE_FLASH_TOGGLE_FRAMES, // four white flashes
