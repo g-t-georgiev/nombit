@@ -12,10 +12,9 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                                             |
 | `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                                         |
 | `skins/`                                   | The skins, a folder each: `skin.json`, `gs2d.json`, `art/`, `sprites/`, `sounds/`                                                                                                                   |
-| `package.json`                             | Dependencies and the scripts below; the package manager is bun, through Vite+                                                                                                                       |
+| `package.json`                             | Dependencies (`@gs2d/contracts` and `@gs2d/sound-engine` are files of the Studio's releases) and the scripts below; the package manager is bun, through Vite+                                       |
 | `vite.config.ts`                           | Vite+ config: formatter, linter rules, the two test projects (unit, e2e), plugins, the dev server                                                                                                   |
 | `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                                               |
-| `gs2dStudioLink.ts`                        | A dev-server plugin (copied from the Studio) that passes messages between the Studio and the running game                                                                                           |
 | `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings beside a `.gs2dpack` that asks for it into the sheets the game loads: `art/`, and each skin's |
 | `assetHotUpdate.ts`                        | A dev-server plugin that keeps the page when an asset's file is deleted or written again                                                                                                            |
 | `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                                           |
@@ -98,11 +97,8 @@ The files in `scripts/`:
 
 | File                      | Owns                                                                                                                                       |
 | :------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `assets/ldtk.ts`          | LDtk projects read as levels, copied from `@gs2d/contracts`                                                                                |
-| `assets/contracts.ts`     | The Studio's sprite sheet and animation contracts (types and validators), copied from `@gs2d/contracts`                                    |
 | `assets/SpriteSheet.ts`   | A loaded sheet: draws a sprite by name (pivot, trim, rotated storage, scale)                                                               |
 | `assets/font.ts`          | The game's letters: which characters have a drawing, their clips and sizes                                                                 |
-| `assets/studioLink.ts`    | The messages between the Studio and the game (copied from the Studio)                                                                      |
 | `assets/texturePacker.ts` | TexturePacker JSON (Hash or Array) read into the Studio's sheet contract                                                                   |
 | `assets/Clip.ts`          | One clip and its drawing per counted step (loop, once, pingpong); clips from the art tools' frame names                                    |
 | `assets/SkinRegistry.ts`  | The stack of loaded sheets (and optional animation files) with the chosen skin over it, clip lookup with variants, `replace` while running |

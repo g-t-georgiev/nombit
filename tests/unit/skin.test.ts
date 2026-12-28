@@ -8,11 +8,7 @@ import { Clip, clipsFromSpriteNames } from "../../src/assets/Clip";
 import { AssetError, SkinRegistry } from "../../src/assets/SkinRegistry";
 import { SpriteSheet } from "../../src/assets/SpriteSheet";
 import { CLIP, REQUIRED_CLIPS } from "../../src/assets/skin";
-import {
-  type AnimationAsset,
-  type SpriteSheetAsset,
-  validateSpriteSheet,
-} from "../../src/assets/contracts";
+import { type AnimationAsset, type SpriteSheetAsset, validateSpriteSheet } from "@gs2d/contracts";
 import { isTexturePackerJson, sheetFromTexturePacker } from "../../src/assets/texturePacker";
 import { frameFor } from "../../src/game/render/skinDraw";
 import { DEATH_BREAK_FRAMES, ENEMY_BODY_FRAMES } from "../../src/game/constants";
