@@ -1,24 +1,24 @@
-0: cut intro siren-normal-4, play intro #e3233acf on intro in 4.158 s, play intro #e3233acf on intro in 4.158 s, play siren-normal-4 #1a1c0d22 on siren
-237: play intermission-1 #02ce0bd0 on intermission
+0: follow 60.6061 frames a second, cut intro siren-normal-4, play intro #e3233acf on intro, play intro #e3233acf on intro, play siren-normal-4 #1a1c0d22 on siren
+237: play intermission-1 #dd68f17a on intermission
 338: -- pause
 338: cut intermission-1
 398: -- play on
-398: play intermission-1 #02ce0bd0 on intermission from 1.65
+398: play intermission-1 #dd68f17a on intermission from 1.65
 458: -- speed 0.5
-458: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 5.313 rate 0.5
+458: follow 30.303 frames a second
 498: -- speed 2
-498: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 1.6583 rate 2
+498: follow 121.2121 frames a second
 538: -- speed 1
-538: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 3.9765
+538: follow 60.6061 frames a second
 578: -- sound off
 578: cut intermission-1
 598: -- sound on
-598: play intermission-1 #02ce0bd0 on intermission from 4.9665
+598: play intermission-1 #dd68f17a on intermission from 4.9665
 618: -- the page was hidden for a second
-618: cut intermission-1, play intermission-1 #02ce0bd0 on intermission from 5.2965
+618: cut intermission-1, play intermission-1 #dd68f17a on intermission from 5.2965
 638: -- rewind
 638: cut intermission-1
 648: -- play on from there
-648: play intermission-1 #02ce0bd0 on intermission from 4.62
+648: play intermission-1 #dd68f17a on intermission from 4.62
 678: -- skip
 678: cut intermission-1

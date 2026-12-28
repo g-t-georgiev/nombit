@@ -213,7 +213,7 @@ export class GameRunner {
   /** Dispatches queued sim events and syncs the sound. Also call after engine calls made between ticks. */
   public flush(): void {
     const events = this.engine.drainEvents();
-    this.sound.setEnabled(this.engine.settings.soundEnabled);
+    this.syncSoundSettings();
     // The attract loop's demo is silent and tells the UI nothing (no score, no game over); only
     // the fruit points still float up on the board
     if (this.cabinet.inDemo) {
@@ -226,7 +226,6 @@ export class GameRunner {
       // (the Restart panel, the high-score offer) hears only the last one
       if (event.type === "GAME_OVER" && !this.cabinet.gameOverIsFinal) continue;
       this.sound.happened(event.type);
-      if (event.type === "LEVEL_CLEARED") this.prepareIntermission(event.level);
       dispatchSimEvent(event, this.events);
     }
     if (events.length > 0) {
@@ -252,19 +251,19 @@ export class GameRunner {
     this.events.emit("UI_SYNC");
   }
 
-  /** The tune of the intermission after a level is made ready while the maze still flashes. */
-  private prepareIntermission(level: number): void {
-    const next = this.engine.intermissions.after(level);
-    if (next) this.sound.tune.prepare(next.number, this.ticksPerSecond / ARCADE_REFRESH_HZ);
+  /** The sound option, and the game's speed, which the sounds that belong to a picture follow. */
+  private syncSoundSettings(): void {
+    this.sound.setEnabled(this.engine.settings.soundEnabled);
+    this.sound.setFrameRate(this.ticksPerSecond);
   }
 
   /**
-   * Brings the sound in line with the game now: the sound option, the siren, and the tune of an
+   * Brings the sound in line with the game now: its settings, the siren, and the tune of an
    * intermission, from wherever its scene is.
    */
   private syncSound(): void {
     const { engine, sound } = this;
-    sound.setEnabled(engine.settings.soundEnabled);
+    this.syncSoundSettings();
     if (this.cabinet.inDemo || !engine.settings.soundEnabled) {
       sound.quiet();
       return;

@@ -3,39 +3,37 @@ import { SoundEngine, type Playback, type PlayOptions, type SoundAsset } from "@
 export type { PlayOptions, SoundAsset };
 
 /** A sound being played, as far as the game looks at it. */
-export type Playing = Pick<Playback, "state" | "position" | "stop">;
+export type Playing = Pick<Playback, "state" | "stop">;
 
-/** The page's audio: the browser's clock, and the engine that plays on it. */
-export interface PageAudio {
-  context: Pick<AudioContext, "currentTime" | "state">;
-  engine: Pick<SoundEngine, "load" | "prepare" | "stop" | "unlock" | "volume"> & {
-    play(key: string, options?: PlayOptions): Playing;
-  };
-}
+/** What is used of the shared engine. */
+export type Engine = Pick<
+  SoundEngine,
+  "load" | "stop" | "unlock" | "volume" | "frameRate" | "clock"
+> & { play(key: string, options?: PlayOptions): Playing };
 
-/** The page's own audio, or null where there is none (tests, a server). */
-function pageAudio(): PageAudio | null {
+/** The engine on the page's audio, or null where there is none (tests, a server). */
+function pageEngine(): Engine | null {
   if (typeof AudioContext === "undefined") return null;
-  const context = new AudioContext();
-  return { context, engine: new SoundEngine({ context }) };
+  // Made now, and not with the first sound, which would be late by it
+  return new SoundEngine({ context: new AudioContext() });
 }
 
 /**
- * Plays loaded sounds by key: `play("coin", { channel, replace, from, rate, seconds })`. The sound
- * itself is made by the engine Game Studio 2D shares with its games (`@gs2d/sound-engine`), so it
- * is what was heard in the Studio. This adds what a game needs around it: a switch that also ends
- * what plays, an error for a key that was never loaded, and the audio's clock.
+ * Plays loaded sounds by key: `play("coin", { channel, replace, from })`. The sound itself is made
+ * by the engine Game Studio 2D shares with its games (`@gs2d/sound-engine`), so it is what was heard
+ * in the Studio. This adds what a game needs around it: a switch that also ends what plays, and an
+ * error for a key that was never loaded.
  *
  * It knows nothing of this game. Which sound belongs to what, and when, is decided in
  * `game/sound/`. A test keeps game code out of here.
  */
 export class SoundPlayer {
-  private readonly audio: PageAudio | null;
+  private readonly engine: Engine | null;
   private readonly keys = new Set<string>();
   private enabled = true;
 
-  constructor(audio: () => PageAudio | null = pageAudio) {
-    this.audio = audio();
+  constructor(engine: () => Engine | null = pageEngine) {
+    this.engine = engine();
   }
 
   /**
@@ -44,12 +42,17 @@ export class SoundPlayer {
    */
   public async load(key: string, sound: SoundAsset): Promise<void> {
     this.keys.add(key);
-    await this.audio?.engine.load(key, sound);
+    await this.engine?.load(key, sound);
   }
 
-  /** Makes a loaded sound ready to start at once at another speed, until it is loaded again. */
-  public async prepare(key: string, speed: Pick<PlayOptions, "rate" | "seconds">): Promise<void> {
-    await this.audio?.engine.prepare(key, speed);
+  /**
+   * How many frames the game runs a second. Sounds made in a game's frames (a `timing`, unless its
+   * `lockToFps` is false) last as many of these, at the same pitch; what plays goes on from where
+   * it is. It may change at any time, and be set again and again; 0, a game that stands still,
+   * changes nothing.
+   */
+  public setFrameRate(framesPerSecond: number): void {
+    if (this.engine && framesPerSecond > 0) this.engine.frameRate = framesPerSecond;
   }
 
   /**
@@ -58,13 +61,13 @@ export class SoundPlayer {
    */
   public play(key: string, options?: PlayOptions): Playing | null {
     if (!this.keys.has(key)) throw new Error(`No sound is loaded as "${key}".`);
-    if (!this.audio || !this.enabled) return null;
-    return this.audio.engine.play(key, options);
+    if (!this.engine || !this.enabled) return null;
+    return this.engine.play(key, options);
   }
 
   /** Ends what plays on a channel, or everything. */
   public stop(channel?: string): void {
-    this.audio?.engine.stop(channel);
+    this.engine?.stop(channel);
   }
 
   /** Sound on or off. Off ends everything that plays, so nothing comes back halfway. */
@@ -76,7 +79,7 @@ export class SoundPlayer {
 
   /** The volume of everything, from 0 to 1. */
   public setVolume(volume: number): void {
-    if (this.audio) this.audio.engine.volume = volume;
+    if (this.engine) this.engine.volume = volume;
   }
 
   /**
@@ -85,14 +88,13 @@ export class SoundPlayer {
    * can be played (false: off, or no audio).
    */
   public wake(): boolean {
-    if (!this.audio || !this.enabled) return false;
-    if (!this.clock.running) this.audio.engine.unlock().catch(() => {});
+    if (!this.engine || !this.enabled) return false;
+    if (!this.clock.running) this.engine.unlock().catch(() => {});
     return true;
   }
 
   /** The audio's own clock: its seconds, and whether it runs (held, it stands still at 0). */
   public get clock(): { time: number; running: boolean } {
-    const context = this.audio?.context;
-    return { time: context?.currentTime ?? 0, running: context?.state === "running" };
+    return this.engine?.clock ?? { time: 0, running: false };
   }
 }

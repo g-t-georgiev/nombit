@@ -1,4 +1,4 @@
-0: play siren-frightened #26005ba1 on siren
+0: follow 60.6061 frames a second, play siren-frightened #26005ba1 on siren
 4: play waka-wa #b4980dbe on waka
 12: play waka-ka #43e7cd71 on waka
 20: play waka-wa #b4980dbe on waka

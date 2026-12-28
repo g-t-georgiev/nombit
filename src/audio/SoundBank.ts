@@ -12,8 +12,6 @@ export class SoundBank {
 
   constructor(
     private readonly player: SoundPlayer,
-    /** The keys always played stretched to a length, which is then made ready with the sound. */
-    private readonly lengths: ReadonlyMap<string, number>,
     /** Another sound is ready under a key. What plays goes on: start it again if it should change. */
     private readonly changed: (key: string) => void
   ) {
@@ -45,8 +43,6 @@ export class SoundBank {
   private async load(key: string, sound: SoundAsset, tell: boolean): Promise<void> {
     try {
       await this.player.load(key, sound);
-      const seconds = this.lengths.get(key);
-      if (seconds !== undefined) await this.player.prepare(key, { seconds });
       // Of two sounds loaded one after the other, only the later one counts
       if (tell && this.loaded.get(key) === sound) this.changed(key);
     } catch (error) {

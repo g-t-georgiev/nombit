@@ -7,8 +7,7 @@
   "scalable": true,
   "timing": {
     "fpsBasis": 60.606,
-    "durationFrames": 509,
-    "lockToFps": false
+    "durationFrames": 509
   },
   "tracks": [
     {

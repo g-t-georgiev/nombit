@@ -62,6 +62,14 @@ describe("The table of the game's sounds", () => {
     expect(ends).toBeCloseTo(GAME_START_FRAMES / ARCADE_REFRESH_HZ, 3);
   });
 
+  it("what belongs to a picture follows the game's speed; the siren and the short sounds don't", () => {
+    const follows = [...soundKeys()].filter((key) => {
+      const { timing } = soundFor(key)!;
+      return timing && timing.lockToFps !== false;
+    });
+    expect(follows.sort()).toEqual(["death", ...Object.values(TUNES.keys), "intro"]);
+  });
+
   it("Nibble breaks apart on the death's first burst, is a pile on the second, then fragments", () => {
     const [, first, second] = notesOf("death");
     const heard = [first[0], second[0], second[1]].map((sec) => sec * ARCADE_REFRESH_HZ);
