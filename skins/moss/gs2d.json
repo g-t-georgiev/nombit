@@ -1,6 +1,7 @@
 {
   "version": 1,
   "game": "Nombit: Moss",
+  "skin": true,
   "contracts": {
     "spritesheet": 1,
     "level": 2,

@@ -176,6 +176,7 @@ describe("The skins the game ships", () => {
 
   it.each(ids)("%s: its gs2d.json names the folders the game reads", (id) => {
     expect(json(`skins/${id}/gs2d.json`)).toMatchObject({
+      skin: true, // the Studio's check doesn't ask for what a skin leaves to the game
       contracts: { level: 2 }, // LDtk projects
       assets: {
         spritesheet: { dir: "assets/sprites" },
