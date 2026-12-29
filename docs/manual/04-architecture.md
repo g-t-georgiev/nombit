@@ -410,10 +410,31 @@ door.
   loaded sheets and animation files and finds a clip by name. Assets stack: a later one wins for
   the clips it has. The skin chosen in Options goes over them all (`wear`), as a registry of its
   own: see [Making a skin](#making-a-skin).
-- **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts): `nibble.move.left`,
-  `nibble.death`, `enemy.VEX.body`, `enemy.frightened`, `enemy.frightened.flash`,
-  `enemy.eyes.left`, `fruit.Cherry`, `pellet.dot`, `pellet.energizer`, `life`, and the optional
-  `nibble.giant.move.right`, which has a fallback.
+- **Clip names** are in `CLIP` and `REQUIRED_CLIPS` (skin.ts), with the number of drawings each has
+  in the game's own art:
+
+  | Clip                                          | What it shows                                                                       | Drawings |
+  | :-------------------------------------------- | :---------------------------------------------------------------------------------- | -------: |
+  | `nibble.move.left`, `.right`, `.up`, `.down`  | Nibble moving                                                                       |        3 |
+  | `nibble.death`                                | Nibble caught                                                                       |       12 |
+  | `nibble.giant.move.left`, `.right`            | The first intermission's giant; optional, else `nibble.move` drawn larger           |        3 |
+  | `enemy.VEX.body`, and `LOOM`, `DRIFT`, `MOPE` | An enemy, without eyes                                                              |        2 |
+  | `enemy.frightened`, `enemy.frightened.flash`  | Any enemy, frightened: blue, and the white flash near the end                       |        2 |
+  | `enemy.eyes.left`, `.right`, `.up`, `.down`   | The eyes over a body, or alone when it is eaten                                     |        1 |
+  | `enemy.eyes.downright`                        | The second intermission: the eyes looking at the torn flame                         |        1 |
+  | `enemy.VEX.torn`                              | The second intermission: Vex's torn body, without eyes                              |        1 |
+  | `scene.thorn`, `scene.scrap`                  | The second intermission: the thorn, bare and with the scrap of flame on it          |        1 |
+  | `scene.snag`                                  | The second intermission: the flame caught on the thorn, stretching                  |        3 |
+  | `enemy.VEX.patched`                           | The third intermission: Vex sewn up, without eyes                                   |        2 |
+  | `enemy.VEX.bare`                              | The third intermission: Vex dragging its flame, eyes and all                        |        2 |
+  | `fruit.Cherry` and the other seven            | The bonus fruit: `Strawberry`, `Peach`, `Apple`, `Melon`, `Galaxian`, `Bell`, `Key` |        4 |
+  | `pellet.dot`                                  | A dot                                                                               |        1 |
+  | `pellet.energizer`                            | An energizer, lit and blank                                                         |        2 |
+  | `maze.walls`                                  | The walls, plain and for the flash                                                  |        2 |
+  | `maze.gate`                                   | One tile of the house's door                                                        |        1 |
+  | `life`                                        | A spare life                                                                        |        1 |
+  | `font.A`, `font.small.A` and the rest         | A character, in two sizes                                                           |        1 |
+
 - **Variants:** with colorblind-safe colors on, the renderer asks for `<clip>.colorblind` first
   (the enemies' drawings have them), then the plain clip.
 - **Size:** an art pixel is a sim pixel (2 canvas units); a sheet's `scale` says how many of its
