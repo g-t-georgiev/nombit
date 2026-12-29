@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { type LevelAsset, validateLevel } from "@gs2d/contracts";
+import { type LevelAsset, type LevelEntity, validateLevel } from "@gs2d/contracts";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import GameEngine from "../../src/game/GameEngine";
 import { getMazeData } from "../../src/game/mazes";
 import {
   CLASSIC_LEVEL_ID,
+  ENEMY_ENTITIES,
   LEVEL_REQUIREMENTS,
   levelFromMaze,
   mazeFromLevel,
@@ -50,19 +51,19 @@ describe("Levels (the Studio's level contract)", () => {
     expect(read.maze).toEqual(getMazeData());
   });
 
-  it("the classic level lists its layers back to front: the maze, what is to eat, actors, the HUD", () => {
+  it("the classic level lists its layers back to front: the maze, what is to eat, targets, actors, the HUD", () => {
     const level = classicLevel();
-    expect(level.drawOrder).toEqual(["collision", "collectibles", "entities", "hud"]);
+    expect(level.drawOrder).toEqual(["collision", "collectibles", "targets", "actors", "hud"]);
     expect(validateLevel(level).valid).toBe(true);
   });
 
   it("drawOrder (the Studio's contract): each layer once, none missing; without it, the game's order", () => {
     const twice = {
       ...classicLevel(),
-      drawOrder: ["collision", "collision", "collectibles", "entities", "hud"],
+      drawOrder: ["collision", "collision", "collectibles", "targets", "actors", "hud"],
     };
     expect(validateLevel(twice).errors).toContain("drawOrder must name each layer once.");
-    const short = { ...classicLevel(), drawOrder: ["collision", "entities"] };
+    const short = { ...classicLevel(), drawOrder: ["collision", "targets", "actors"] };
     expect(validateLevel(short).errors).toContain(
       "drawOrder must list every layer; missing: collectibles, hud."
     );
@@ -148,6 +149,29 @@ describe("Levels (the Studio's level contract)", () => {
     ).toMatch(/something to eat|drawOrder/);
   });
 
+  it("each enemy is an entity of its own type, once; its target names it", () => {
+    const errorsOf = (change: (entities: LevelEntity[]) => void) => {
+      const level = classicLevel();
+      change(level.entities!);
+      return mazeFromLevel(level).errors?.join(" ");
+    };
+    const find = (list: LevelEntity[], id: string) => list.find((e) => e.id === id)!;
+    const types = classicLevel().entities!.map((e) => e.type);
+    for (const type of Object.values(ENEMY_ENTITIES)) {
+      expect(types.filter((t) => t === type)).toHaveLength(1);
+    }
+    expect(errorsOf((l) => l.push({ ...find(l, "vex"), id: "vex-2" }))).toMatch(
+      /exactly one Vex \(it has 2\)/
+    );
+    expect(errorsOf((l) => (find(l, "vex").type = "Enemy"))).toMatch(/Unknown entity types: Enemy/);
+    expect(errorsOf((l) => (find(l, "mope-corner").fields = { name: "DRIFT" }))).toMatch(
+      /More than one ScatterTarget named DRIFT.*needs a ScatterTarget for: MOPE/
+    );
+    expect(errorsOf((l) => (find(l, "mope-corner").fields = { name: "Mope" }))).toMatch(
+      /name must be one of VEX, LOOM, DRIFT, MOPE/
+    );
+  });
+
   it("says why it can't play a level: size, grids, entities, the house, a broken maze", () => {
     const sized = { ...classicLevel(), columns: 20 };
     expect(mazeFromLevel(sized).errors!.join(" ")).toMatch(/cells must hold|28 × 36/);
@@ -159,7 +183,7 @@ describe("Levels (the Studio's level contract)", () => {
 
     const noLoom = classicLevel();
     noLoom.entities = noLoom.entities!.filter((e) => e.id !== "loom");
-    expect(mazeFromLevel(noLoom).errors!.join(" ")).toMatch(/needs a Enemy for: LOOM/);
+    expect(mazeFromLevel(noLoom).errors!.join(" ")).toMatch(/exactly one Loom \(it has 0\)/);
 
     const halfDoor = classicLevel();
     setCollision(halfDoor, 13, 15, "wall"); // half the door (the house's rules: movableHouse.test.ts)
