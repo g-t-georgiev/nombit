@@ -26,22 +26,25 @@ export interface DrawLayers {
 
 export const COLLISION_LAYER = "collision";
 export const COLLECTIBLES_LAYER = "collectibles";
-export const ENTITY_LAYER = "entities";
+/** The scatter targets: marks for the game, not drawn with the layers. */
+export const TARGETS_LAYER = "targets";
+export const ACTORS_LAYER = "actors";
 export const HUD_LAYER = "hud";
 
 const ENEMIES: EnemyType[] = ["VEX", "LOOM", "DRIFT", "MOPE"];
 
-/** The game's own layers: the arcade's look (the maze, what is to eat, the actors, the HUD). */
+/** The game's own layers, as in its maze file: the maze, what is to eat, the actors, the HUD. */
 export function defaultDrawLayers(): DrawLayers {
   const parts = {
     walls: COLLISION_LAYER,
     dots: COLLECTIBLES_LAYER,
-    fruit: ENTITY_LAYER,
-    nibble: ENTITY_LAYER,
+    fruit: ACTORS_LAYER,
+    nibble: ACTORS_LAYER,
   } as Record<DrawPart, string>;
-  for (const type of ENEMIES) parts[type] = ENTITY_LAYER;
+  for (const type of ENEMIES) parts[type] = ACTORS_LAYER;
   for (const name of HUD_ANCHORS) parts[name] = HUD_LAYER;
-  return { order: [COLLISION_LAYER, COLLECTIBLES_LAYER, ENTITY_LAYER, HUD_LAYER], parts };
+  const order = [COLLISION_LAYER, COLLECTIBLES_LAYER, TARGETS_LAYER, ACTORS_LAYER, HUD_LAYER];
+  return { order, parts };
 }
 
 const DEFAULT = defaultDrawLayers();

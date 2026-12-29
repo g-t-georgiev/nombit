@@ -223,13 +223,15 @@ describe("The level lays out the HUD (its anchor entities)", () => {
     }
   });
 
-  it("the actors and markers stay on the entities layer", () => {
+  it("the actors and the scatter targets each have a layer of their own", () => {
     const level = levelFromMaze(getMazeData(), "classic", "Classic");
     const others = level.entities!.filter(
       (e) => e.layer !== "collectibles" && !HUD_ANCHORS.some((n) => HUD_ENTITIES[n].type === e.type)
     );
+    const on = (layer: string) => others.filter((e) => e.layer === layer).map((e) => e.type);
+    expect(on("actors")).toEqual(["Nibble", "Vex", "Loom", "Drift", "Mope", "Fruit"]);
+    expect(on("targets")).toEqual(Array(4).fill("ScatterTarget"));
     expect(others).toHaveLength(10);
-    expect(new Set(others.map((e) => e.layer))).toEqual(new Set(["entities"]));
   });
 
   it("refuses two anchors of one type, or one off the level", () => {

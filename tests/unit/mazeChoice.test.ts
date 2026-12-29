@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import GameEngine from "../../src/game/GameEngine";
 import { AgentDriver } from "../../src/agent/AgentDriver";
 import { getMazeData, isBuiltInMaze } from "../../src/game/mazes";
+import { defaultDrawLayers } from "../../src/game/drawLayers";
 import { LEVEL_REQUIREMENTS, levelFromMaze, mazeFromLevel } from "../../src/game/levels";
 import { LevelLibrary, levelRef, pickMaze } from "../../src/game/levelLibrary";
 import { GAME_TITLE } from "../../src/brand";
@@ -182,9 +183,8 @@ describe("LDtk projects", () => {
     expect(maze.dotPoints).toBeUndefined(); // its Points enum gives the arcade's 10 and 50
     expect(maze.enemySpawns).toEqual(classic.enemySpawns);
     expect(maze.scatterTargets).toEqual(classic.scatterTargets);
-    // The characters have a layer of their own there, under the HUD's
-    expect(drawLayers!.parts.nibble).toBe("actors");
-    expect(drawLayers!.order.at(-1)).toBe("hud");
+    // Its layers are the game's own: the characters on theirs, under the HUD's
+    expect(drawLayers).toEqual(defaultDrawLayers());
   });
 
   it("a project that can't be read is listed with the reason", () => {

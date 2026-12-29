@@ -9,9 +9,9 @@
  * - what is to eat: `Dot` and `Energizer` entities in the middle of their tiles, all on one layer,
  *   with their `points` (an enum of the level's, `P10`, `P50`...; without it the arcade's 10 and
  *   50). Levels made before 2026-12-25 have a `collectibles` grid (dot, energizer) instead;
- * - entities: one Nibble (`dir`), four Enemy (`name` VEX/LOOM/DRIFT/MOPE, `inHouse`, `dir`),
- *   one Fruit, four ScatterTarget (`name` of its enemy). An entity's x, y is its pivot in pixels,
- *   so a spawn on the seam between two tiles (as the arcade's) is exact.
+ * - entities: one Nibble (`dir`), one each of Vex, Loom, Drift and Mope (`inHouse`, `dir`), one
+ *   Fruit, four ScatterTarget (`name` of its enemy: VEX/LOOM/DRIFT/MOPE). An entity's x, y is its
+ *   pivot in pixels, so a spawn on the seam between two tiles (as the arcade's) is exact.
  * - an optional `background` colour ("#rrggbb"). Every other colour is the drawings'.
  *
  * Everything is the level's to place: walls, dots, energizers, tunnels, no-up tiles, the spawns,
@@ -38,9 +38,17 @@ import {
   COLLECTIBLES_LAYER,
   COLLISION_LAYER,
   type DrawLayers,
-  ENTITY_LAYER,
+  TARGETS_LAYER,
   defaultDrawLayers,
 } from "./drawLayers";
+
+/** Each enemy's entity type in a level. */
+export const ENEMY_ENTITIES: Record<EnemyType, string> = {
+  VEX: "Vex",
+  LOOM: "Loom",
+  DRIFT: "Drift",
+  MOPE: "Mope",
+};
 
 /** What the game needs in a level (also its gs2d.json `requires.level`). */
 export const LEVEL_REQUIREMENTS = {
@@ -48,14 +56,14 @@ export const LEVEL_REQUIREMENTS = {
     collision: ["wall", "gate", "enemy_house", "tunnel", "no_up"],
   },
   /**
-   * What is to eat, the four actors and markers the game needs, then the optional HUD anchors
-   * (one type each, hudAnchors.ts).
+   * What is to eat, the actors and targets the game needs, then the optional HUD anchors (one
+   * type each, hudAnchors.ts).
    */
   entities: [
     "Dot",
     "Energizer",
     "Nibble",
-    "Enemy",
+    ...Object.values(ENEMY_ENTITIES),
     "Fruit",
     "ScatterTarget",
     ...HUD_ANCHORS.map((name) => HUD_ENTITIES[name].type),
@@ -95,7 +103,7 @@ const valuesOf = (names: readonly string[]) =>
 function drawLayersOfMaze(maze: MazeData): string[] {
   const layers = maze.drawLayers ?? defaultDrawLayers();
   // The grid, the scatter targets' layer, and every part's
-  const used = new Set([COLLISION_LAYER, ENTITY_LAYER, ...Object.values(layers.parts)]);
+  const used = new Set([COLLISION_LAYER, TARGETS_LAYER, ...Object.values(layers.parts)]);
   return [
     ...layers.order.filter((l) => used.has(l)),
     ...[...used].filter((l) => !layers.order.includes(l)),
@@ -121,7 +129,7 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     at: { x: number; y: number },
     fields?: LevelEntity["fields"],
     size = { width: 16, height: 16 },
-    layer = ENTITY_LAYER
+    layer = TARGETS_LAYER
   ): LevelEntity => ({
     type,
     id: entityId,
@@ -159,14 +167,10 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     ),
     ...ENEMIES.map((type) =>
       entity(
-        "Enemy",
+        ENEMY_ENTITIES[type],
         type.toLowerCase(),
         seam(maze.enemySpawns[type].candidates),
-        {
-          name: type,
-          inHouse: maze.enemySpawns[type].inHouse,
-          dir: maze.enemySpawns[type].initialDir,
-        },
+        { inHouse: maze.enemySpawns[type].inHouse, dir: maze.enemySpawns[type].initialDir },
         undefined,
         parts[type]
       )
@@ -206,7 +210,7 @@ export function levelFromMaze(maze: MazeData, id: string, name: string): LevelAs
     grids: {
       collision: { values: collisionValues, cells: collision },
     },
-    // Back to front: the maze, what is to eat, the actors and markers, the HUD over them
+    // Back to front: the maze, what is to eat, the targets, the actors, the HUD over them
     drawOrder: drawLayersOfMaze(maze),
     entities,
   };
@@ -357,26 +361,31 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
       errors.push(`The level needs exactly one ${type} (it has ${list.length}).`);
     return list[0] ?? null;
   };
-  const byName = (type: string): Partial<Record<EnemyType, LevelEntity>> => {
+  /** Each enemy's scatter target, by the name it holds. */
+  const targetsByName = (): Partial<Record<EnemyType, LevelEntity>> => {
     const found: Partial<Record<EnemyType, LevelEntity>> = {};
-    for (const e of ofType(type)) {
+    for (const e of ofType("ScatterTarget")) {
       const name = e.fields?.name;
       if (typeof name !== "string" || !(ENEMIES as string[]).includes(name)) {
-        errors.push(`${type} "${e.id}": name must be one of ${ENEMIES.join(", ")}.`);
+        errors.push(`ScatterTarget "${e.id}": name must be one of ${ENEMIES.join(", ")}.`);
       } else if (found[name as EnemyType]) {
-        errors.push(`More than one ${type} named ${name}.`);
+        errors.push(`More than one ScatterTarget named ${name}.`);
       } else found[name as EnemyType] = e;
     }
     const missing = ENEMIES.filter((n) => !found[n]);
-    if (missing.length > 0) errors.push(`The level needs a ${type} for: ${missing.join(", ")}.`);
+    if (missing.length > 0) {
+      errors.push(`The level needs a ScatterTarget for: ${missing.join(", ")}.`);
+    }
     return found;
   };
 
   const classic = getMazeData();
   const nibble = one("Nibble");
   const fruit = one("Fruit");
-  const enemies = byName("Enemy");
-  const corners = byName("ScatterTarget");
+  const enemies = Object.fromEntries(
+    ENEMIES.map((type) => [type, one(ENEMY_ENTITIES[type])])
+  ) as Record<EnemyType, LevelEntity | null>;
+  const corners = targetsByName();
 
   // The enemies: each on a seam; Vex starts outside, the other three wait in the house (the
   // arcade's release rules count on it). Where the house is comes from its cells and these seats
@@ -389,7 +398,7 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
     const inHouse = type !== "VEX";
     if (e.fields?.inHouse !== undefined && e.fields.inHouse !== inHouse) {
       errors.push(
-        `${type} ${inHouse ? "must start in" : "must start outside"} the enemy house: on the arcade, Vex starts outside and Loom, Drift and Mope wait inside, and their release rules count on it.`
+        `${ENEMY_ENTITIES[type]} ${inHouse ? "must start in" : "must start outside"} the enemy house: on the arcade, Vex starts outside and Loom, Drift and Mope wait inside, and their release rules count on it.`
       );
     }
     if (!pair) continue;
@@ -439,7 +448,10 @@ export function mazeFromLevel(raw: unknown): MazeFromLevel {
   for (const layer of eatLayers) drawLayers.parts.dots = layer;
   if (nibble) drawLayers.parts.nibble = nibble.layer;
   if (fruit) drawLayers.parts.fruit = fruit.layer;
-  for (const type of ENEMIES) if (enemies[type]) drawLayers.parts[type] = enemies[type].layer;
+  for (const type of ENEMIES) {
+    const enemy = enemies[type];
+    if (enemy) drawLayers.parts[type] = enemy.layer;
+  }
   for (const name of HUD_ANCHORS) {
     const at = ofType(HUD_ENTITIES[name].type)[0];
     if (at) drawLayers.parts[name] = at.layer;
