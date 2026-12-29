@@ -213,7 +213,8 @@ The files live in `assets/levels/` (sprite sheets in `assets/sprites/`, sounds i
 reads them when the page loads, and again in dev builds when the Studio writes one. Options →
 Maze lists every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)), the ones that can't be
 played with their reason. The first is the game's own (key `classic`): the level called `classic`
-in `maze.ldtk`, else that file's first one. The choice applies from the next level, new game or
+in `maze.ldtk`, else that file's first one. With a skin that has a `maze.ldtk`, the skin's comes
+before it and is played by default ([Making a skin](#making-a-skin)). The choice applies from the next level, new game or
 restart (`engine.setMaze`); the attract demo plays the game's own maze, as it
 was when the demo was recorded (`vp run demo:record`; a test fails when the file has changed since).
 
@@ -449,7 +450,7 @@ The drawing never touches the simulation: skins change nothing in replays or has
 
 ### Making a skin
 
-A skin is the same game with other drawings, sounds and colors. It is a folder in `skins/`, and the
+A skin is the same game with other drawings, sounds, colors and mazes. It is a folder in `skins/`, and the
 folder's name is its id: what `?skin=` in the address and the saved choice name.
 
 ```
@@ -459,6 +460,7 @@ skins/moss/
   assets/       what the game reads
     sprites/    the packed sheets (written, not edited)
     sounds/     its sounds, in files named as the game's own
+    levels/     its maze, maze.ldtk (Moss has none)
   workFiles/    what you edit
     sprites/    its Aseprite drawings, and the .gs2dpack that packs them
 ```
@@ -479,14 +481,18 @@ takes the skin's if it has one, else its own. A skin that redraws an enemy shoul
 4. For other sounds, copy files from `assets/sounds/` to the skin's own. One that goes with
    a picture has a `timing`; keep its length.
 5. `colors` in `skin.json` may set any name in [colors.ts](../../src/assets/colors.ts), as `"#rrggbb"`.
+6. For a maze of its own, copy `assets/levels/maze.ldtk` to the skin's own and edit it in LDtk. It is
+   played in place of the game's while the skin is on. The name counts: levels in files with other
+   names (the Studio's **New…** calls one `level_1.ldtk`) are only offered in Options → Maze.
 
 In the Studio, open the skin's folder as a game: it has its own `gs2d.json`, so what the Studio
 writes lands in the skin. The Studio can't run the game from there; to see the changes, keep the dev
 server running and the game open with the skin.
 
-[skinLibrary.ts](../../src/game/skinLibrary.ts) reads the folders. A skin's sheets are loaded when it
-is chosen; its sounds and colors come with the game. Mazes aren't part of a skin: they change the
-game itself, and all of them share one list of high scores.
+[skinLibrary.ts](../../src/game/skinLibrary.ts) reads the folders. A skin's sheets and mazes are loaded when it
+is chosen; its sounds and colors come with the game. The drawings change at once, the maze from the
+next level, new game or restart, as any choice of maze. Nothing else in the game itself changes: a
+replay carries the maze it was made on, and all mazes share one list of high scores.
 
 ### Sound
 

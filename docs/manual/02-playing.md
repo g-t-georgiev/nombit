@@ -127,8 +127,12 @@ had until it is fixed.
 ## Skins
 
 **⚙️ Options → Skin** changes how the game looks and sounds, at once, and is saved in this browser.
-The rules, the maze and the scores stay as they are. The game ships one besides its own look: Moss,
-with green walls and lower chomps.
+The rules and the scores stay as they are. The game ships one besides its own look: Moss, with green
+walls and lower chomps.
+
+A skin may have a maze of its own (Moss has none). It is played in place of the game's from the next
+level, new game or restart, unless you chose another in Options → Maze, where the game's own is
+listed too.
 
 A skin can also be named in the page's address: `?skin=moss` opens the game with it for that visit,
 whatever was chosen before. Choosing one in Options puts it there, so the address can be shared.

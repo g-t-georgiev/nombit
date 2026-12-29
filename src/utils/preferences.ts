@@ -9,7 +9,7 @@ export const PREF_REDUCED_FLASH = "game.reducedFlash";
 export const PREF_COLORBLIND = "game.colorblindPalette";
 /** Coin mode (credits, the start screen) instead of free play. */
 export const PREF_COIN_MODE = "game.coinMode";
-/** The maze chosen in Options ("classic", the game's own, or "file:<level id>"). */
+/** The maze chosen in Options (LevelLibrary.choiceOf: "classic" is the one played by default). */
 export const PREF_MAZE = "game.maze";
 /** The skin chosen in Options (its id), or null for the game's own look and sounds. */
 export const PREF_SKIN = "game.skin";

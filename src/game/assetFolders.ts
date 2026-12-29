@@ -8,7 +8,7 @@
  * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
  *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
  * - `skins/<id>/`: the skins (skinLibrary.ts), each with a `skin.json` and its own
- *   `assets/sprites/`. Its sheets are loaded when it is chosen.
+ *   `assets/sprites/` and `assets/levels/`, which are loaded when it is chosen.
  *
  * The sounds, in `assets/sounds/` and a skin's own, are read by audio/soundFiles.ts.
  *
@@ -47,6 +47,10 @@ const skinImages = import.meta.glob<string>("/skins/*/assets/sprites/*.{png,webp
   query: "?url",
   import: "default",
 });
+const skinLevels = import.meta.glob("/skins/*/assets/levels/*.ldtk", {
+  query: "?raw",
+  import: "default",
+});
 
 /** Kept in dev builds when Vite runs this module again: the id each file put in the skin (so files
  * taken away go too), which are there once it has run. */
@@ -66,6 +70,7 @@ async function loadAssetFolders(): Promise<void> {
     about: aboutSkins,
     sheets: skinSheets,
     images: Object.fromEntries(Object.entries(skinImages).map(([p, url]) => [p, url + fresh])),
+    levels: skinLevels,
   });
   const isFirst = kept.spriteIds === undefined;
   const chosen = isFirst ? skinToOpen((id) => skinLibrary.has(id)) : skinLibrary.chosen;
