@@ -25,7 +25,7 @@ describe("Drawing in the level's drawOrder (its layers, back to front)", () => {
 
   it("a level that puts the HUD under the actors gets it drawn under them", () => {
     const level = classic();
-    level.drawOrder = ["collision", "collectibles", "hud", "entities"];
+    level.drawOrder = ["collision", "collectibles", "targets", "hud", "actors"];
     const passes = drawPasses(read(level));
     const at = (part: string) => passes.findIndex((p) => p.has(part as never));
     expect(at("message")).toBeLessThan(at("nibble"));
@@ -35,14 +35,15 @@ describe("Drawing in the level's drawOrder (its layers, back to front)", () => {
   it("each part takes its entity's layer: Vex on a layer of his own, over the HUD", () => {
     const level = classic();
     level.entities!.find((e) => e.id === "vex")!.layer = "boss";
-    level.drawOrder = ["collision", "collectibles", "entities", "hud", "boss"];
+    const order = ["collision", "collectibles", "targets", "actors", "hud", "boss"];
+    level.drawOrder = order;
     const layers = read(level);
     expect(layers.parts.VEX).toBe("boss");
     const passes = drawPasses(layers);
     expect(passes.at(-1)).toEqual(new Set(["VEX"]));
     // Written back out, the level keeps its layers
     const again = levelFromMaze(mazeFromLevel(level).maze!, "again", "Again");
-    expect(again.drawOrder).toEqual(["collision", "collectibles", "entities", "hud", "boss"]);
+    expect(again.drawOrder).toEqual(order);
     expect(again.entities!.find((e) => e.id === "vex")!.layer).toBe("boss");
   });
 
@@ -50,7 +51,7 @@ describe("Drawing in the level's drawOrder (its layers, back to front)", () => {
     const level = classic();
     delete level.drawOrder;
     for (const e of level.entities!) if (e.layer === "hud") e.layer = "texts";
-    expect(read(level).order).toEqual(["collision", "collectibles", "entities", "texts"]);
+    expect(read(level).order).toEqual(["collision", "collectibles", "actors", "texts"]);
   });
 
   it("a part on a layer the order doesn't name is drawn last, over the rest", () => {

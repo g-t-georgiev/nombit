@@ -196,11 +196,11 @@ describe("A level's house and fruit must follow the arcade's rules", () => {
   });
 
   it("Vex starts outside, the other three inside", () => {
-    expect(errors((l) => (entity(l, "vex").fields = { name: "VEX", inHouse: true }))).toMatch(
-      /VEX must start outside the enemy house/
+    expect(errors((l) => (entity(l, "vex").fields = { inHouse: true }))).toMatch(
+      /Vex must start outside the enemy house/
     );
-    expect(errors((l) => (entity(l, "mope").fields = { name: "MOPE", inHouse: false }))).toMatch(
-      /MOPE must start in the enemy house/
+    expect(errors((l) => (entity(l, "mope").fields = { inHouse: false }))).toMatch(
+      /Mope must start in the enemy house/
     );
   });
 

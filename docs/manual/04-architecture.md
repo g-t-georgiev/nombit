@@ -132,13 +132,16 @@ Mazes are drawn in [LDtk](https://ldtk.io): each level of a `.ldtk` file in `ass
 one. The package the Studio shares with its games, `@gs2d/contracts` (a file of its releases, see
 `package.json`; its README lists what is in it), reads it into the Studio's `level` contract, and
 [levels.ts](../../src/game/levels.ts) reads that into a maze. The Studio's older `.level.json`
-files are read too. In LDtk, the characters and the fruit are on a layer of their own moved right
-by half a cell, so its grid lock lands them on the seam between two tiles. What a level holds:
+files are read too. In LDtk, the characters and the fruit are on a layer of their own, `actors`,
+moved right by half a cell, so its grid lock lands them on the seam between two tiles. The scatter
+targets stand in the middle of a tile, so they are on another one, `targets`. What a level holds:
 
 - 28 × 36 cells of 8 pixels; a `collision` grid (wall, gate, enemy_house, tunnel, no_up), read by
-  its values' names; entities `Dot` and `Energizer` (`points`), `Nibble` (`dir`), four `Enemy`
-  (`name`, `inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`), placed by their pivot in
-  pixels. The level's background color is the screen's; every other color is the drawings'.
+  its values' names; entities `Dot` and `Energizer` (`points`), `Nibble` (`dir`), `Vex`, `Loom`,
+  `Drift` and `Mope` (`inHouse`, `dir`), `Fruit` and four `ScatterTarget` (`name`, whose target it
+  is), placed by their pivot in pixels. The level's background color is the screen's; every other
+  color is the drawings'. Each enemy is a type of its own, so one of them can get a field the others
+  don't have; the field does nothing until [levels.ts](../../src/game/levels.ts) reads it.
 - **Dots and energizers** stand in the middle of a free tile, all on one layer (`collectibles`).
   Their `points` name a value of the project's `Points` enum, a `P` and the number: `P10` for a
   dot and `P50` for an energizer, as on the arcade (`DOT_POINTS` in
@@ -189,14 +192,13 @@ by half a cell, so its grid lock lands them on the seam between two tiles. What 
   | `Replay`           | The marker while a replay is watched      | 112, 280    | center      |     8 |
 
   A second entity of one type, or one off the level, is refused. `vp run level:export` writes
-  all fourteen at the arcade's places, on their own layer, `hud`, above the actors and markers
-  (layer `entities`).
+  all fourteen at the arcade's places, on their own layer, `hud`, above the `actors`.
 
 - **Draw order comes from layers**, never from the order of entities within one, as in LDtk and
   the engines its importers target (Unity, Godot, Bevy...): they take an entity's position, pivot
   and size as they are, and stack by layer. A level lists its layers back to front in
   `drawOrder` (the Studio's contract: every grid, tile layer and entity layer once; the classic
-  level's is collision, collectibles, entities, hud). The game draws in that order
+  level's is collision, collectibles, targets, actors, hud). The game draws in that order
   ([drawLayers.ts](../../src/game/drawLayers.ts)): the walls and gate with the `collision` grid,
   the dots with the layer they are on, and Nibble, each enemy, the fruit and each HUD spot with the
   layer its entity is on, so a level can, say, put Vex on a layer of his own over the HUD. A

@@ -11,7 +11,7 @@
 	"iid": "7525771e-8e62-43c0-897c-1913c9a09e8b",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473702,
-	"nextUid": 1000,
+	"nextUid": 1009,
 	"identifierStyle": "Free",
 	"toc": [],
 	"worldLayout": "Free",
@@ -114,7 +114,7 @@
 			},
 			{
 				"__type": "Entities",
-				"identifier": "entities",
+				"identifier": "targets",
 				"type": "Entities",
 				"uid": 12,
 				"doc": null,
@@ -490,7 +490,7 @@
 				]
 			},
 			{
-				"identifier": "Enemy",
+				"identifier": "Vex",
 				"uid": 7,
 				"tags": [],
 				"exportToToc": false,
@@ -517,54 +517,12 @@
 				"tileRect": null,
 				"uiTileRect": null,
 				"nineSliceBorders": [],
-				"maxCount": 4,
+				"maxCount": 1,
 				"limitScope": "PerLevel",
 				"limitBehavior": "MoveLastOne",
 				"pivotX": 0.5,
 				"pivotY": 0.5,
 				"fieldDefs": [
-					{
-						"identifier": "name",
-						"doc": null,
-						"__type": "LocalEnum.EnemyName",
-						"uid": 8,
-						"type": "F_Enum(5)",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorDisplayColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": true,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": {
-							"id": "V_String",
-							"params": [
-								"VEX"
-							]
-						},
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
 					{
 						"identifier": "inHouse",
 						"doc": null,
@@ -638,6 +596,366 @@
 							"id": "V_String",
 							"params": [
 								"LEFT"
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					}
+				]
+			},
+			{
+				"identifier": "Loom",
+				"uid": 1000,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 16,
+				"height": 16,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.4,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#FFB8FF",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 1,
+				"limitScope": "PerLevel",
+				"limitBehavior": "MoveLastOne",
+				"pivotX": 0.5,
+				"pivotY": 0.5,
+				"fieldDefs": [
+					{
+						"identifier": "inHouse",
+						"doc": null,
+						"__type": "Bool",
+						"uid": 1001,
+						"type": "F_Bool",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": false,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_Bool",
+							"params": [
+								true
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					},
+					{
+						"identifier": "dir",
+						"doc": null,
+						"__type": "LocalEnum.Dir",
+						"uid": 1002,
+						"type": "F_Enum(16)",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": true,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_String",
+							"params": [
+								"DOWN"
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					}
+				]
+			},
+			{
+				"identifier": "Drift",
+				"uid": 1003,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 16,
+				"height": 16,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.4,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#00FFFF",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 1,
+				"limitScope": "PerLevel",
+				"limitBehavior": "MoveLastOne",
+				"pivotX": 0.5,
+				"pivotY": 0.5,
+				"fieldDefs": [
+					{
+						"identifier": "inHouse",
+						"doc": null,
+						"__type": "Bool",
+						"uid": 1004,
+						"type": "F_Bool",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": false,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_Bool",
+							"params": [
+								true
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					},
+					{
+						"identifier": "dir",
+						"doc": null,
+						"__type": "LocalEnum.Dir",
+						"uid": 1005,
+						"type": "F_Enum(16)",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": true,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_String",
+							"params": [
+								"UP"
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					}
+				]
+			},
+			{
+				"identifier": "Mope",
+				"uid": 1006,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 16,
+				"height": 16,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.4,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#FFB852",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 1,
+				"limitScope": "PerLevel",
+				"limitBehavior": "MoveLastOne",
+				"pivotX": 0.5,
+				"pivotY": 0.5,
+				"fieldDefs": [
+					{
+						"identifier": "inHouse",
+						"doc": null,
+						"__type": "Bool",
+						"uid": 1007,
+						"type": "F_Bool",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": false,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_Bool",
+							"params": [
+								true
+							]
+						},
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": true,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					},
+					{
+						"identifier": "dir",
+						"doc": null,
+						"__type": "LocalEnum.Dir",
+						"uid": 1008,
+						"type": "F_Enum(16)",
+						"isArray": false,
+						"canBeNull": false,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "Hidden",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "StraightArrow",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": true,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": {
+							"id": "V_String",
+							"params": [
+								"UP"
 							]
 						},
 						"textLanguageMode": null,
@@ -730,7 +1048,7 @@
 						"canBeNull": false,
 						"arrayMinLength": null,
 						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
+						"editorDisplayMode": "ValueOnly",
 						"editorDisplayScale": 1,
 						"editorDisplayPos": "Above",
 						"editorLinkStyle": "StraightArrow",
@@ -1805,7 +2123,7 @@
 							"__worldY": 212
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Vex",
 							"__grid": [
 								13,
 								14
@@ -1826,21 +2144,6 @@
 								116
 							],
 							"fieldInstances": [
-								{
-									"__identifier": "name",
-									"__type": "LocalEnum.EnemyName",
-									"__value": "VEX",
-									"__tile": null,
-									"defUid": 8,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"VEX"
-											]
-										}
-									]
-								},
 								{
 									"__identifier": "inHouse",
 									"__type": "Bool",
@@ -1876,7 +2179,7 @@
 							"__worldY": 116
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Loom",
 							"__grid": [
 								13,
 								17
@@ -1887,37 +2190,22 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#FF0000",
+							"__smartColor": "#FFB8FF",
 							"iid": "509b6c44-6450-4235-8e19-154df6bfe769",
 							"width": 16,
 							"height": 16,
-							"defUid": 7,
+							"defUid": 1000,
 							"px": [
 								108,
 								140
 							],
 							"fieldInstances": [
 								{
-									"__identifier": "name",
-									"__type": "LocalEnum.EnemyName",
-									"__value": "LOOM",
-									"__tile": null,
-									"defUid": 8,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"LOOM"
-											]
-										}
-									]
-								},
-								{
 									"__identifier": "inHouse",
 									"__type": "Bool",
 									"__value": true,
 									"__tile": null,
-									"defUid": 9,
+									"defUid": 1001,
 									"realEditorValues": [
 										{
 											"id": "V_Bool",
@@ -1932,7 +2220,7 @@
 									"__type": "LocalEnum.Dir",
 									"__value": "DOWN",
 									"__tile": null,
-									"defUid": 11,
+									"defUid": 1002,
 									"realEditorValues": [
 										{
 											"id": "V_String",
@@ -1947,7 +2235,7 @@
 							"__worldY": 140
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Drift",
 							"__grid": [
 								11,
 								17
@@ -1958,37 +2246,22 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#FF0000",
+							"__smartColor": "#00FFFF",
 							"iid": "54879dad-d2e5-4bf6-996b-72e26586bf08",
 							"width": 16,
 							"height": 16,
-							"defUid": 7,
+							"defUid": 1003,
 							"px": [
 								92,
 								140
 							],
 							"fieldInstances": [
 								{
-									"__identifier": "name",
-									"__type": "LocalEnum.EnemyName",
-									"__value": "DRIFT",
-									"__tile": null,
-									"defUid": 8,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"DRIFT"
-											]
-										}
-									]
-								},
-								{
 									"__identifier": "inHouse",
 									"__type": "Bool",
 									"__value": true,
 									"__tile": null,
-									"defUid": 9,
+									"defUid": 1004,
 									"realEditorValues": [
 										{
 											"id": "V_Bool",
@@ -2003,7 +2276,7 @@
 									"__type": "LocalEnum.Dir",
 									"__value": "UP",
 									"__tile": null,
-									"defUid": 11,
+									"defUid": 1005,
 									"realEditorValues": [
 										{
 											"id": "V_String",
@@ -2018,7 +2291,7 @@
 							"__worldY": 140
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Mope",
 							"__grid": [
 								15,
 								17
@@ -2029,37 +2302,22 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#FF0000",
+							"__smartColor": "#FFB852",
 							"iid": "660697e7-9e13-4de8-a942-2233f517f4f7",
 							"width": 16,
 							"height": 16,
-							"defUid": 7,
+							"defUid": 1006,
 							"px": [
 								124,
 								140
 							],
 							"fieldInstances": [
 								{
-									"__identifier": "name",
-									"__type": "LocalEnum.EnemyName",
-									"__value": "MOPE",
-									"__tile": null,
-									"defUid": 8,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"MOPE"
-											]
-										}
-									]
-								},
-								{
 									"__identifier": "inHouse",
 									"__type": "Bool",
 									"__value": true,
 									"__tile": null,
-									"defUid": 9,
+									"defUid": 1007,
 									"realEditorValues": [
 										{
 											"id": "V_Bool",
@@ -2074,7 +2332,7 @@
 									"__type": "LocalEnum.Dir",
 									"__value": "UP",
 									"__tile": null,
-									"defUid": 11,
+									"defUid": 1008,
 									"realEditorValues": [
 										{
 											"id": "V_String",
@@ -2116,7 +2374,7 @@
 					]
 				},
 				{
-					"__identifier": "entities",
+					"__identifier": "targets",
 					"__type": "Entities",
 					"__cWid": 28,
 					"__cHei": 36,
@@ -2151,7 +2409,7 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#8A8A8A",
+							"__smartColor": "#FF0000",
 							"iid": "1aaf22fe-4042-41a0-bbc9-1b7a78164103",
 							"width": 8,
 							"height": 8,
@@ -2192,7 +2450,7 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#8A8A8A",
+							"__smartColor": "#FFB8FF",
 							"iid": "369207cf-f50e-4742-bccd-6f143b2f38f0",
 							"width": 8,
 							"height": 8,
@@ -2233,7 +2491,7 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#8A8A8A",
+							"__smartColor": "#00FFFF",
 							"iid": "97afb1f3-c2f2-4582-a16b-eef4045369e8",
 							"width": 8,
 							"height": 8,
@@ -2274,7 +2532,7 @@
 							],
 							"__tags": [],
 							"__tile": null,
-							"__smartColor": "#8A8A8A",
+							"__smartColor": "#FFB852",
 							"iid": "b2afb722-7814-468d-aefd-6364ffef0907",
 							"width": 8,
 							"height": 8,
