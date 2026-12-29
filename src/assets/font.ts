@@ -1,5 +1,5 @@
 /**
- * The game's own letters: `font` and `font-small` in `art/sprites/`, one clip per character (`font.A`,
+ * The game's own letters: `font` and `font-small` in `workFiles/sprites/`, one clip per character (`font.A`,
  * `font.small.0`). Drawn by drawText (game/render/text.ts).
  */
 

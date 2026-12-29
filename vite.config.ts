@@ -39,7 +39,7 @@ export default defineConfig({
       ".cache",
       "coverage",
       "assets/sprites", // the packer writes these; it would write them again
-      "skins/*/sprites",
+      "skins/*/assets/sprites",
       "*.png",
       "*.jpg",
       "*.jpeg",

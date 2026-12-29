@@ -106,7 +106,7 @@ export class SkinLibrary {
         if (choice === this.choice) this.show(null, {}, "", []);
       };
     }
-    const folder = `/skins/${entry.id}/sprites/`;
+    const folder = `/skins/${entry.id}/assets/sprites/`;
     const paths = Object.keys(this.files.sheets).filter((path) => path.startsWith(folder));
     const drawings = new SkinRegistry();
     const errors = [...entry.errors];

@@ -3,12 +3,14 @@
  *
  * - `assets/sprites/`: sprite sheets (`*.sheet.json`, or TexturePacker JSON) with their images
  *   beside them, and optional `*.animation.json`. Every sheet goes in the skin (a later one wins
- *   per clip). The game's own art is there too: a sheet for each folder of `art/`, packed from
+ *   per clip). The game's own art is there too: a sheet for each pack in `workFiles/`, made from
  *   its Aseprite drawings by the dev server (gs2dPack.js).
  * - `assets/levels/`: LDtk projects (`*.ldtk`, one maze per LDtk level) and levels in the
  *   Studio's older files (`*.level.json`), the mazes the player can choose in Options.
- * - `skins/<id>/`: the skins (skinLibrary.ts), each with a `skin.json` and its own `sprites/`.
- *   Its sheets are loaded when it is chosen. Its `sounds/` are read by audio/soundFiles.ts.
+ * - `skins/<id>/`: the skins (skinLibrary.ts), each with a `skin.json` and its own
+ *   `assets/sprites/`. Its sheets are loaded when it is chosen.
+ *
+ * The sounds, in `assets/sounds/` and a skin's own, are read by audio/soundFiles.ts.
  *
  * The files are bundled at build time. In dev builds, when LDtk saves or the Studio writes a file
  * ("Send to game", or export on save), Vite runs this module again and the new art and levels show at
@@ -39,8 +41,8 @@ const spriteImages = import.meta.glob<string>("/assets/sprites/*.{png,webp,gif,j
 });
 
 const aboutSkins = import.meta.glob("/skins/*/skin.json", { eager: true, import: "default" });
-const skinSheets = import.meta.glob("/skins/*/sprites/*.json", { import: "default" });
-const skinImages = import.meta.glob<string>("/skins/*/sprites/*.{png,webp,gif,jpg,jpeg}", {
+const skinSheets = import.meta.glob("/skins/*/assets/sprites/*.json", { import: "default" });
+const skinImages = import.meta.glob<string>("/skins/*/assets/sprites/*.{png,webp,gif,jpg,jpeg}", {
   eager: true,
   query: "?url",
   import: "default",

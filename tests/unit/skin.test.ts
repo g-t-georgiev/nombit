@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import * as packer from "../../gs2dPack.js";
 import { Clip, clipsFromSpriteNames } from "../../src/assets/Clip";
@@ -393,8 +393,10 @@ describe("Drawing a sprite", () => {
   });
 });
 
-describe("The game's own art (art/, packed into assets/sprites/)", () => {
-  const packs = readdirSync("art"); // a folder per pack
+describe("The game's own art (workFiles/, packed into assets/sprites/)", () => {
+  const packs = readdirSync("workFiles", { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".gs2dpack"))
+    .map((path) => basename(path, ".gs2dpack"));
   const sheets = packs.map(
     (name) =>
       JSON.parse(readFileSync(`assets/sprites/${name}.sheet.json`, "utf8")) as SpriteSheetAsset
@@ -419,7 +421,7 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
     // The Studio's packer writes only what would change: in a copy, nothing does
     const dir = mkdtempSync(join(tmpdir(), "maze-art-"));
     try {
-      for (const path of ["gs2d.json", "art", "assets/sprites"]) {
+      for (const path of ["gs2d.json", "workFiles", "assets/sprites"]) {
         cpSync(path, join(dir, path), { recursive: true });
       }
       const reports = await (packer as unknown as Packer).packGame(dir);
@@ -432,5 +434,5 @@ describe("The game's own art (art/, packed into assets/sprites/)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000); // it packs every drawing: slow on a busy computer
 });

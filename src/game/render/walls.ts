@@ -1,5 +1,5 @@
 /**
- * The maze's walls and the house's door, from the drawings in `art/sprites/`: `maze.walls`, a
+ * The maze's walls and the house's door, from the drawings in `workFiles/sprites/`: `maze.walls`, a
  * picture of a small maze that every wall takes its own part from (wallPlan.ts), and `maze.gate`.
  */
 import { CLIP, skin } from "../../assets/skin";

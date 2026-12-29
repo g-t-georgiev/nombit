@@ -2,13 +2,13 @@
 8: play waka-wa #b4980dbe on waka
 17: play waka-ka #43e7cd71 on waka
 26: play waka-wa #b4980dbe on waka
-30: -- save skins/test-log/sounds/siren-normal-0.sound.json
+30: -- save skins/test-log/assets/sounds/siren-normal-0.sound.json
 30: play saved #38f43c30 on saved
-30: -- save skins/test-log/sounds/coin.sound.json
+30: -- save skins/test-log/assets/sounds/coin.sound.json
 30: cut saved, play saved #94b773ef on saved
-30: -- save skins/test-log/sounds/intermission-1.sound.json
+30: -- save skins/test-log/assets/sounds/intermission-1.sound.json
 30: cut saved, play saved #a32880ab on saved
-30: -- save skins/test-log/sounds/waka-wa.sound.json
+30: -- save skins/test-log/assets/sounds/waka-wa.sound.json
 30: cut saved, play saved #a3951e35 on saved
 35: play waka-ka #43e7cd71 on waka
 44: play waka-wa #b4980dbe on waka
@@ -16,30 +16,30 @@
 62: play waka-wa #b4980dbe on waka
 180: -- choose the set
 180: cut siren-normal-0, play siren-normal-0 #38f43c30 on siren
-240: -- save skins/test-log/sounds/siren-normal-0.sound.json
+240: -- save skins/test-log/assets/sounds/siren-normal-0.sound.json
 240: cut siren-normal-0, play siren-normal-0 #1d34b205 on siren
-270: -- save skins/test-other/sounds/siren-normal-0.sound.json
+270: -- save skins/test-other/assets/sounds/siren-normal-0.sound.json
 270: play saved #38f43c30 on saved
 392: cut saved
-420: -- save src/audio/sounds/siren-normal-0.sound.json
+420: -- save assets/sounds/siren-normal-0.sound.json
 420: play saved #4569bb1e on saved
 542: cut saved
-570: -- save src/audio/sounds/siren-normal-0.sound.json
+570: -- save assets/sounds/siren-normal-0.sound.json
 570: play saved #775f1024 on saved
 692: cut saved
 720: -- the game's own
 720: cut siren-normal-0, play siren-normal-0 #775f1024 on siren
 769: cut siren-normal-0
-780: -- save src/audio/sounds/siren-normal-0.sound.json
+780: -- save assets/sounds/siren-normal-0.sound.json
 780: play saved #38f43c30 on saved
 829: play death #09c63b01 on death
-840: -- save src/audio/sounds/siren-normal-0.sound.json
+840: -- save assets/sounds/siren-normal-0.sound.json
 840: cut saved, play saved #775f1024 on saved
 900: -- the set again
 900: cut death siren-normal-4, play intro #e3233acf on intro, play siren-normal-4 #1a1c0d22 on siren, play waka-ka #43e7cd71 on waka
 962: cut saved
 1137: play intermission-1 #a32880ab on intermission
-1198: -- save skins/test-log/sounds/intermission-1.sound.json
+1198: -- save skins/test-log/assets/sounds/intermission-1.sound.json
 1198: cut intermission-1
 1198: play intermission-1 #8dc85569 on intermission from 1.0065
 1228: -- the game's own
@@ -52,7 +52,7 @@
 1296: play waka-wa #a3951e35 on waka
 1305: play waka-ka #43e7cd71 on waka
 1314: play waka-wa #a3951e35 on waka
-1318: -- take away skins/test-log/sounds/siren-normal-0.sound.json
+1318: -- take away skins/test-log/assets/sounds/siren-normal-0.sound.json
 1323: play waka-ka #43e7cd71 on waka
 1332: play waka-wa #a3951e35 on waka
 1341: play waka-ka #43e7cd71 on waka

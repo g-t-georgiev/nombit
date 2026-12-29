@@ -10,10 +10,10 @@
   },
   "assets": {
     "spritesheet": {
-      "dir": "sprites",
+      "dir": "assets/sprites",
       "tools": ["packer", "pixel"]
     },
-    "sound": "sounds"
+    "sound": "assets/sounds"
   },
-  "workFiles": "art"
+  "workFiles": "workFiles"
 }
