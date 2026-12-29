@@ -1,4 +1,4 @@
-0: follow 60.6061 frames a second, play intro #e3233acf on intro
+0: follow 60.6061 frames a second, cut intro, play intro #e3233acf on intro
 1512: -- a coin ends the demo
 1512: play coin #96332280 on coin
 1542: -- start

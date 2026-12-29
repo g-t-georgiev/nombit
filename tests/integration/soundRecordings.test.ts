@@ -134,6 +134,15 @@ describe("Sound recordings", () => {
     game.run(60);
     await game.act("back to the game, held", () => game.agent.stopWatching());
     game.run(5);
+    await game.act("a new game", () => {
+      runner.cabinet.newGame();
+      pause(false);
+    });
+    game.run(50);
+    await game.act("pause in the start tune", () => pause(true));
+    await game.act("leave for the title loop", () => runner.cabinet.enterAttract());
+    await game.act("the title loop goes on", () => pause(false));
+    game.run(5);
     await matches("held-sounds");
   });
 
