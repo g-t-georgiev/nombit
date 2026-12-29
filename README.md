@@ -83,7 +83,7 @@ The details are in [Testing and CI](docs/manual/06-testing.md).
 - **Options:** the rules preset, Arcade (the original, quirks included) or Modern (no overflow,
   60 Hz); remappable keys and an optional joystick feel; touch swipes, an on-screen D-pad,
   gamepads; reduced flashing, colorblind-safe colors; coin mode.
-- **Skins:** other drawings, sounds and colors for the same game, chosen in Options or by the
+- **Skins:** other drawings, sounds, colors and mazes for the same game, chosen in Options or by the
   address (`?skin=moss`); each is a folder with only what is different in it.
 - **The Lab:** an enemy AI explainer with the target and path overlays (Learn), rewind, slow
   motion, routes and a death heatmap (Practice), and every debugging and measuring tool (Debug).
@@ -101,7 +101,9 @@ tests/          unit, integration, fidelity, regression, golden replay and e2e (
 scripts/        golden replays (update, check, trace), the attract demo, the Vite+ pins,
                 the commit message check, the branch builds' site
 docs/
-art/            the drawings; assets/ the packed sheets and the maze; skins/ the skins
+assets/         what the game reads: the packed sheets, the maze, the sounds
+workFiles/      what they are made from: the drawings
+skins/          the skins, each with the same two folders
 public/         the icon
 .github/        CI, the branch builds (GitHub Pages), keeping dev in step with main, Dependabot
 ```

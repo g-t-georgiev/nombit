@@ -1,15 +1,17 @@
 /**
- * The game's skins: the same game with other drawings, sounds and colours. Each folder in `skins/`
+ * The game's skins: the same game with other drawings, sounds, colours and mazes. Each folder in `skins/`
  * is one, and its name is the skin's id (game/assetFolders.ts reads them, audio/soundFiles.ts
  * their sounds). A skin holds only what is different in it; the rest is the game's own.
  *
- * A skin changes only what is seen and heard, never the simulation or a replay.
+ * A skin's maze is played from the next level or game on (levelLibrary.ts); replays have the maze
+ * they were made on in them. Nothing else in a skin touches the simulation.
  */
 import { setArtProblems } from "../assets/artProblems";
 import { COLOR_NAMES, type ColorName, type SkinColors, setSkinColors } from "../assets/colors";
 import { loadSheets } from "../assets/loadSheets";
 import { CLIP, skin } from "../assets/skin";
 import { SkinRegistry } from "../assets/SkinRegistry";
+import { levelLibrary } from "./levelLibrary";
 import { samplePlan } from "./render/wallPlan";
 
 export interface SkinEntry {
@@ -30,6 +32,8 @@ export interface SkinFiles {
   sheets: Record<string, () => Promise<unknown>>;
   /** The addresses of the images beside them. */
   images: Record<string, string>;
+  /** The LDtk files in their `levels/`, read when the skin is chosen. */
+  levels?: Record<string, () => Promise<unknown>>;
 }
 
 /** A skin.json as an entry; what can't be used in it is left out, and said in `errors`. */
@@ -103,28 +107,33 @@ export class SkinLibrary {
     this.changed();
     if (!entry) {
       return () => {
-        if (choice === this.choice) this.show(null, {}, "", []);
+        if (choice === this.choice) this.show(null, {}, {}, "", []);
       };
     }
-    const folder = `/skins/${entry.id}/sprites/`;
-    const paths = Object.keys(this.files.sheets).filter((path) => path.startsWith(folder));
+    const folder = `/skins/${entry.id}/assets/`;
     const drawings = new SkinRegistry();
     const errors = [...entry.errors];
-    const sheets: Record<string, unknown> = {};
-    await Promise.all(
-      paths.map(async (path) => {
-        try {
-          sheets[path] = await this.files.sheets[path]();
-        } catch (error) {
-          errors.push(`${path.slice(folder.length)}: ${String(error)}`);
-        }
-      })
-    );
-    const imageUrl = (name: string) => this.files.images[folder + name];
+    const read = async (files: Record<string, () => Promise<unknown>> = {}) => {
+      const contents: Record<string, unknown> = {};
+      await Promise.all(
+        Object.keys(files)
+          .filter((path) => path.startsWith(folder))
+          .map(async (path) => {
+            try {
+              contents[path] = await files[path]();
+            } catch (error) {
+              errors.push(`${path.split("/").pop()}: ${String(error)}`);
+            }
+          })
+      );
+      return contents;
+    };
+    const [sheets, levels] = await Promise.all([read(this.files.sheets), read(this.files.levels)]);
+    const imageUrl = (name: string) => this.files.images[`${folder}sprites/${name}`];
     errors.push(...(await loadSheets(drawings, sheets, imageUrl, [])).problems);
     errors.push(...wallsProblem(drawings));
     return () => {
-      if (choice === this.choice) this.show(drawings, entry.colors, entry.id, errors);
+      if (choice === this.choice) this.show(drawings, entry.colors, levels, entry.id, errors);
     };
   }
 
@@ -136,9 +145,11 @@ export class SkinLibrary {
   private show(
     drawings: SkinRegistry | null,
     colors: SkinColors,
+    levels: Record<string, unknown>,
     id: string,
     errors: string[]
   ): void {
+    levelLibrary.setSkinFiles(levels);
     setSkinColors(colors);
     skin.wear(drawings); // the page draws again
     setArtProblems("skin", `skins/${id}/`, [...errors, ...skin.misfits()]);

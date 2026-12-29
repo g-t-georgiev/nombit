@@ -9,6 +9,7 @@ import { colorOf } from "../../src/assets/colors";
 import type { SpriteSheetAsset } from "@gs2d/contracts";
 import { skin } from "../../src/assets/skin";
 import { SkinRegistry } from "../../src/assets/SkinRegistry";
+import { LevelLibrary, levelLibrary } from "../../src/game/levelLibrary";
 import { type SkinFiles, SkinLibrary, readSkin } from "../../src/game/skinLibrary";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8")) as unknown;
@@ -40,10 +41,13 @@ function twoSkins() {
       "/skins/ash/skin.json": { name: "Ash" },
     },
     sheets: {
-      "/skins/moss/sprites/moss.sheet.json": later("moss"),
-      "/skins/ash/sprites/ash.sheet.json": later("ash"),
+      "/skins/moss/assets/sprites/moss.sheet.json": later("moss"),
+      "/skins/ash/assets/sprites/ash.sheet.json": later("ash"),
     },
-    images: { "/skins/moss/sprites/moss.png": "moss", "/skins/ash/sprites/ash.png": "ash" },
+    images: {
+      "/skins/moss/assets/sprites/moss.png": "moss",
+      "/skins/ash/assets/sprites/ash.png": "ash",
+    },
   };
   const library = new SkinLibrary();
   library.setFiles(files);
@@ -98,13 +102,38 @@ describe("The skin library", () => {
     expect([library.chosen, drawnFrom()]).toEqual(["ash", "ash"]);
   });
 
+  it("brings a skin's mazes with its drawings, and takes them away with it", async () => {
+    images();
+    const { library, give } = twoSkins();
+    const maze = readFileSync("tests/fixtures/maze.ldtk", "utf8");
+    library.setFiles({
+      about: { "/skins/moss/skin.json": { name: "Moss" }, "/skins/ash/skin.json": { name: "Ash" } },
+      sheets: {},
+      images: {},
+      levels: {
+        "/skins/moss/assets/levels/maze.ldtk": () => Promise.resolve(maze),
+        "/skins/ash/assets/levels/maze.ldtk": () => Promise.reject(new Error("no network")),
+      },
+    });
+    expect(Object.keys(give)).toEqual([]);
+    const mazes = () => levelLibrary.entries.map((e) => e.key);
+    await library.choose("moss");
+    expect(mazes()).toEqual(["skin:moss:classic", "classic"]);
+    await library.choose("ash");
+    expect(mazes()).toEqual(["classic"]);
+    expect(artProblems()).toMatchObject([{ errors: ["maze.ldtk: Error: no network"] }]);
+    await library.choose("moss");
+    await library.choose(null);
+    expect(mazes()).toEqual(["classic"]);
+  });
+
   it("says what is wrong with a skin, and goes on with the rest of it", async () => {
     images();
     const library = new SkinLibrary();
     library.setFiles({
       about: { "/skins/bad/skin.json": { colors: { ready: "green", walls: "#000000" } } },
       sheets: {
-        "/skins/bad/sprites/bad.sheet.json": () => Promise.resolve(sheet("bad", ["life"])),
+        "/skins/bad/assets/sprites/bad.sheet.json": () => Promise.resolve(sheet("bad", ["life"])),
       },
       images: {},
     });
@@ -134,9 +163,9 @@ describe("The skins the game ships", () => {
     const own = new SkinRegistry();
     own.addSheet(json("assets/sprites/sprites.sheet.json") as SpriteSheetAsset, IMAGE);
     const over = new SkinRegistry();
-    for (const file of readdirSync(`skins/${id}/sprites`)) {
+    for (const file of readdirSync(`skins/${id}/assets/sprites`)) {
       if (file.endsWith(".json")) {
-        over.addSheet(json(`skins/${id}/sprites/${file}`) as SpriteSheetAsset, IMAGE);
+        over.addSheet(json(`skins/${id}/assets/sprites/${file}`) as SpriteSheetAsset, IMAGE);
       }
     }
     expect(over.missing(own.clipNames()).length).toBeLessThan(own.clipNames().length);
@@ -147,24 +176,48 @@ describe("The skins the game ships", () => {
 
   it.each(ids)("%s: its gs2d.json names the folders the game reads", (id) => {
     expect(json(`skins/${id}/gs2d.json`)).toMatchObject({
-      assets: { spritesheet: { dir: "sprites" }, sound: "sounds" },
-      workFiles: "art",
+      contracts: { level: 2 }, // LDtk projects
+      assets: {
+        spritesheet: { dir: "assets/sprites" },
+        level: "assets/levels",
+        sound: "assets/sounds",
+      },
+      workFiles: "workFiles",
+      // Its mazes have to hold what the game's do
+      requires: { level: (json("gs2d.json") as { requires: { level: unknown } }).requires.level },
     });
   });
 
-  it.each(ids)("%s: is packed from its drawings as they are now", async (id) => {
-    const dir = mkdtempSync(join(tmpdir(), "skin-art-"));
-    try {
-      cpSync(`skins/${id}`, dir, { recursive: true });
-      const { packGame } = packer as unknown as {
-        packGame(dir: string): Promise<Array<{ written: string[]; error?: string }>>;
-      };
-      for (const report of await packGame(dir)) {
-        expect(report).toMatchObject({ written: [] });
-        expect(report.error).toBeUndefined();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it.each(ids)("%s: its mazes, if it has any, can be played", (id) => {
+    const folder = `skins/${id}/assets/levels`;
+    const files = existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith(".ldtk")) : [];
+    const library = new LevelLibrary();
+    library.setSkinFiles(
+      Object.fromEntries(
+        files.map((f) => [`/${folder}/${f}`, readFileSync(`${folder}/${f}`, "utf8")])
+      )
+    );
+    const wrong = library.entries.filter((e) => e !== library.own && e.errors);
+    expect(wrong.map((e) => [e.file, e.errors])).toEqual([]);
   });
+
+  it.each(ids)(
+    "%s: is packed from its drawings as they are now",
+    async (id) => {
+      const dir = mkdtempSync(join(tmpdir(), "skin-art-"));
+      try {
+        cpSync(`skins/${id}`, dir, { recursive: true });
+        const { packGame } = packer as unknown as {
+          packGame(dir: string): Promise<Array<{ written: string[]; error?: string }>>;
+        };
+        for (const report of await packGame(dir)) {
+          expect(report).toMatchObject({ written: [] });
+          expect(report.error).toBeUndefined();
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    30_000
+  ); // it packs every drawing: slow on a busy computer
 });

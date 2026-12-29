@@ -95,6 +95,76 @@ describe("Choosing the maze", () => {
   });
 });
 
+describe("A skin's mazes", () => {
+  const text = readFileSync("tests/fixtures/maze.ldtk", "utf8");
+  const OWN = "assets/levels/maze.ldtk";
+  const MOSS = "skins/moss/assets/levels/maze.ldtk";
+  const other = JSON.stringify(levelFromMaze(otherMaze(), "other", "Other"));
+  const libraryOf = (skinFiles: Record<string, unknown>) => {
+    const library = new LevelLibrary();
+    library.setFiles({ [`/${OWN}`]: text, "/assets/levels/other.level.json": JSON.parse(other) });
+    library.setSkinFiles(skinFiles);
+    return library;
+  };
+  const played = (library: LevelLibrary, choice: string) => {
+    const { id, problem } = pickMaze(library, choice, false);
+    return [id, library.get(id)?.file, problem?.path];
+  };
+
+  it("its maze.ldtk is played in place of the game's own, which can still be chosen", () => {
+    const library = libraryOf({ [`/${MOSS}`]: text });
+    expect(library.entries.map((e) => [e.key, e.file])).toEqual([
+      ["skin:moss:classic", MOSS],
+      ["classic", OWN],
+      ["file:other", "assets/levels/other.level.json"],
+    ]);
+    expect(played(library, "classic")).toEqual(["skin:moss:classic", MOSS, undefined]);
+    // What is kept of each choice, and what it plays with the skin and without
+    const kept = library.entries.map((e) => library.choiceOf(e));
+    expect(kept).toEqual(["classic", "own", "file:other"]);
+    const all = () => kept.map((choice) => played(library, choice)[0]);
+    expect(all()).toEqual(["skin:moss:classic", "classic", "file:other"]);
+    library.setSkinFiles({});
+    expect(all()).toEqual(["classic", "classic", "file:other"]);
+    expect(library.choiceOf(library.own)).toBe("classic");
+  });
+
+  it("one under another name is only offered, while the skin is on", () => {
+    const file = "skins/moss/assets/levels/garden.ldtk";
+    const library = libraryOf({ [`/${file}`]: text });
+    expect(played(library, "classic")).toEqual(["classic", OWN, undefined]);
+    const choice = library.choiceOf(library.find({ file, level: "classic" }));
+    expect(played(library, choice)).toEqual(["skin:moss:classic", file, undefined]);
+    library.setSkinFiles({});
+    expect(played(library, choice)).toEqual(["classic", OWN, undefined]);
+  });
+
+  it("one that can't be played: the game's own is, and the notice names the skin's file", () => {
+    for (const fallback of [true, false]) {
+      const { id, maze, problem } = pickMaze(
+        libraryOf({ [`/${MOSS}`]: "{ nope" }),
+        "classic",
+        fallback
+      );
+      expect([id, maze === null]).toEqual(["classic", false]);
+      expect(problem).toMatchObject({ path: MOSS, instead: "default" });
+    }
+  });
+
+  it("tells who listens when they change, and not when there are none", () => {
+    const library = libraryOf({});
+    let changes = 0;
+    library.onChange(() => changes++);
+    library.setSkinFiles({});
+    expect(changes).toBe(0);
+    library.setSkinFiles({ [`/${MOSS}`]: "{ nope" });
+    library.setFile(MOSS, text); // the skin's file, saved again
+    expect(library.find({ file: MOSS, level: "classic" }).maze).toBeDefined();
+    library.setSkinFiles({});
+    expect([changes, library.entries.length]).toEqual([3, 2]);
+  });
+});
+
 describe("LDtk projects", () => {
   const text = readFileSync("tests/fixtures/maze.ldtk", "utf8");
   const libraryOf = (project: string) => {
@@ -250,7 +320,8 @@ describe("gs2d.json (what the Studio writes, where)", () => {
     expect(manifest.contracts.level).toBe(2); // LDtk projects
     expect(folders).toContain(`"/${dir("spritesheet")}/*.json"`);
     expect(dir("animation")).toBe(dir("spritesheet"));
-    expect(dir("sound")).toBe("src/audio/sounds");
+    const sounds = readFileSync("src/audio/soundFiles.ts", "utf8");
+    expect(sounds).toContain(`"/${dir("sound")}/*.sound.json"`);
   });
 
   it("asks for exactly the clips and the level contents the game needs", () => {

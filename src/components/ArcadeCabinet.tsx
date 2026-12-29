@@ -81,7 +81,8 @@ export const ArcadeCabinet: React.FC<{
   const refresh = () => setUiTick((t) => t + 1);
 
   // UI-only state; everything that is a game setting is read from the engine below (O2)
-  // The maze chosen in Options, and the mazes there are (they change as the Studio writes levels)
+  // The maze chosen in Options, and the mazes there are (they change with the skin, and as the
+  // Studio writes levels)
   const [mazeKey, setMazeKey] = useState<string>(
     () => loadPreference<string>(PREF_MAZE) ?? "classic"
   );
@@ -219,7 +220,7 @@ export const ArcadeCabinet: React.FC<{
     engine.settings.reducedFlash = loadPreference<boolean>(PREF_REDUCED_FLASH) === true;
     engine.settings.colorblindPalette = loadPreference<boolean>(PREF_COLORBLIND) === true;
     // The chosen maze for the games to come (the game's own if it's gone or can't be played), again
-    // whenever the level files change (LDtk saves one); what can't be played is reported
+    // whenever they change (LDtk saves one, another skin is chosen); what can't be played is reported
     const applyMaze = () => {
       const { maze, id, problem } = pickMaze(library, mazeKeyRef.current, fallback);
       engine.setMaze(maze, id);
@@ -335,10 +336,11 @@ export const ArcadeCabinet: React.FC<{
   const handleSelectMaze = (key: string) => {
     const entry = library.get(key);
     if (!entry?.maze) return;
+    const choice = library.choiceOf(entry);
     engineRef.current?.setMaze(entry.maze, entry.key);
     setMazeProblem(null);
-    setMazeKey(key);
-    savePreference(PREF_MAZE, key);
+    setMazeKey(choice);
+    savePreference(PREF_MAZE, choice);
   };
 
   const handleSelectPreset = (preset: RulesPreset) => {
@@ -633,7 +635,7 @@ export const ArcadeCabinet: React.FC<{
           coinMode={coinMode}
           onToggleCoinMode={toggleCoinMode}
           mazes={mazes}
-          mazeKey={mazeKey}
+          mazeKey={library.chosen(mazeKey).key}
           onSelectMaze={handleSelectMaze}
           skins={skins}
           skinId={skinId}

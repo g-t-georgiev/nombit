@@ -4,7 +4,10 @@ import type { Replay } from "../../src/game/replay";
 import { artProblems } from "../../src/assets/artProblems";
 import { colorOf } from "../../src/assets/colors";
 import { skin } from "../../src/assets/skin";
+import { levelLibrary } from "../../src/game/levelLibrary";
 import { skinLibrary } from "../../src/game/skinLibrary";
+import maze from "../../assets/levels/maze.ldtk?raw";
+import { PREF_MAZE, loadPreference } from "../../src/utils/preferences";
 import { skinToOpen } from "../../src/utils/skinChoice";
 import gameSound from "../../src/game/sound/GameSound";
 import { uiConfig } from "../../src/config/ui.config";
@@ -96,6 +99,32 @@ describe("e2e: options, presets and remapped keys", () => {
     await expect
       .poll(() => panel.getBoundingClientRect().bottom)
       .toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it("a skin's maze takes the place of the game's own, which can still be chosen", async () => {
+    const FILE = "skins/moss/assets/levels/maze.ldtk";
+    const own = page.getByRole("button", { name: /^\S+ assets\/levels\/maze\.ldtk/ });
+    const skins = page.getByRole("button", { name: new RegExp(FILE) });
+    const plays = () => window.gameAgent!.engine.mazeId;
+    try {
+      await mountApp();
+      await page.getByRole("button", { name: /Options/ }).click();
+      await expect.element(own).toHaveAttribute("aria-pressed", "true");
+      levelLibrary.setSkinFiles({ [`/${FILE}`]: maze });
+      await expect.element(skins).toHaveAttribute("aria-pressed", "true");
+      await expect.element(own).toHaveAttribute("aria-pressed", "false");
+      expect(plays()).toBe("skin:moss:classic");
+      await own.click();
+      await expect.element(own).toHaveAttribute("aria-pressed", "true");
+      expect([plays(), loadPreference(PREF_MAZE)]).toEqual(["classic", "own"]);
+      await skins.click();
+      expect([plays(), loadPreference(PREF_MAZE)]).toEqual(["skin:moss:classic", "classic"]);
+      levelLibrary.setSkinFiles({}); // the skin is taken off
+      await expect.element(own).toHaveAttribute("aria-pressed", "true");
+      expect(plays()).toBe("classic");
+    } finally {
+      levelLibrary.setSkinFiles({});
+    }
   });
 
   it("a skin chosen in Options changes what is seen and heard, and is kept", async () => {

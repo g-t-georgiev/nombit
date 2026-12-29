@@ -144,8 +144,8 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
               >
                 <div className="font-bold text-xs text-white">{m.name}</div>
                 <div className="text-[10px] text-neutral-400 leading-snug mt-0.5">
-                  assets/levels/{m.file}
-                  {m.key === "classic" && " (the game's default)"}
+                  {m.file}
+                  {m.key === "classic" && " (the game's own)"}
                   {m.errors && (
                     <span className="block text-amber-300">
                       Can't be played: {m.errors[0]}
@@ -158,8 +158,9 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           })}
         </div>
         <p className="text-[10px] text-neutral-500 leading-snug">
-          Mazes drawn in LDtk are the .ldtk files in assets/levels. A new choice applies from the
-          next level, new game or restart; the attract demo always plays the game's own maze.
+          Mazes drawn in LDtk are the .ldtk files in assets/levels, the game's and the skin's. A new
+          choice applies from the next level, new game or restart; the attract demo always plays the
+          game's own maze.
         </p>
       </section>
 
