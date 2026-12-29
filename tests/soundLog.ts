@@ -15,7 +15,7 @@ import { GameSound } from "../src/game/sound/GameSound";
 
 /**
  * A game whose every sound is written down: which, on what channel, from where, what it cuts off,
- * and the frame rate they are to follow. The recordings in `tests/fixtures/sounds/` were made before the shared engine took
+ * or holds, and the frame rate they are to follow. The recordings in `tests/fixtures/sounds/` were made before the shared engine took
  * over from the game's own, so a change that alters a sound's moment or place shows
  * (`soundRecordings.test.ts`). What a sound is like is the engine's business, not theirs.
  */
@@ -34,6 +34,8 @@ export class AudioLog {
   public state: AudioContextState = "running";
   private began: string[] = [];
   private cut: string[] = [];
+  private held: string[] = [];
+  private resumed: string[] = [];
   private frameRate: string | null = null;
   /** Whether the game asked the browser to let its clock run (how often doesn't matter). */
   private asked = false;
@@ -58,6 +60,14 @@ export class AudioLog {
     this.cut.push(key);
   }
 
+  public paused(key: string): void {
+    this.held.push(key);
+  }
+
+  public wentOn(key: string): void {
+    this.resumed.push(key);
+  }
+
   public frames(rate: number): void {
     this.frameRate = short(rate);
   }
@@ -65,11 +75,15 @@ export class AudioLog {
   /** What was heard to begin and end since the last call, in a line, or null. */
   public take(): string | null {
     const parts = [...this.began.sort()];
+    if (this.resumed.length) parts.unshift(`go on with ${this.resumed.sort().join(" ")}`);
+    if (this.held.length) parts.unshift(`hold ${this.held.sort().join(" ")}`);
     if (this.cut.length) parts.unshift(`cut ${this.cut.sort().join(" ")}`);
     if (this.asked) parts.push("ask to run");
     if (this.frameRate !== null) parts.unshift(`follow ${this.frameRate} frames a second`);
     this.began = [];
     this.cut = [];
+    this.held = [];
+    this.resumed = [];
     this.asked = false;
     this.frameRate = null;
     return parts.length ? parts.join(", ") : null;
@@ -82,7 +96,10 @@ export class AudioLog {
  */
 export function loggedEngine(log: AudioLog): Engine {
   const sounds = new Map<string, SoundAsset>();
-  const playing = new Map<Playing, { channel?: string; rebase(): void }>();
+  const playing = new Map<
+    Playing,
+    { channel?: string; rebase(): void; pause(): void; resume(): void }
+  >();
   let frameRate: number | undefined;
   const engine: Engine = {
     volume: 1,
@@ -117,13 +134,15 @@ export function loggedEngine(log: AudioLog): Engine {
         timing && timing.lockToFps !== false && frameRate ? frameRate / timing.fpsBasis : 1;
       const length = sound.kind === "loop" ? Infinity : sound.durationSec;
       let ended = false;
+      let paused = false;
       // Seconds into the sound as it was made, and when it was there
       let last = { at: from * rate(), time: log.now };
-      const place = () => last.at + (log.now - last.time) * rate();
+      const place = () => last.at + (paused ? 0 : (log.now - last.time) * rate());
+      const rebase = () => (last = { at: place(), time: log.now });
       const over = () => ended || place() >= length;
       const playback: Playing = {
         get state() {
-          return over() ? "ended" : "playing";
+          return over() ? "ended" : paused ? "paused" : "playing";
         },
         stop() {
           if (!over()) log.stopped(key);
@@ -133,7 +152,19 @@ export function loggedEngine(log: AudioLog): Engine {
       };
       playing.set(playback, {
         channel,
-        rebase: () => (last = { at: place(), time: log.now }),
+        rebase,
+        pause() {
+          if (paused || over()) return;
+          rebase();
+          paused = true;
+          log.paused(key);
+        },
+        resume() {
+          if (!paused || over()) return;
+          rebase();
+          paused = false;
+          log.wentOn(key);
+        },
       });
       return playback;
     },
@@ -141,6 +172,12 @@ export function loggedEngine(log: AudioLog): Engine {
       for (const [playback, on] of playing) {
         if (channel === undefined || on.channel === channel) playback.stop();
       }
+    },
+    pause(channel) {
+      for (const on of playing.values()) if (on.channel === channel) on.pause();
+    },
+    resume(channel) {
+      for (const on of playing.values()) if (on.channel === channel) on.resume();
     },
   };
   return engine;

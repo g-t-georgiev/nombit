@@ -109,6 +109,39 @@ describe("The game's sound", () => {
     expect(engine.frameRate).toBe(30);
   });
 
+  it("held, the game's short sounds wait where they are; a coin's plays on", async () => {
+    const { log, sound, heard } = await gameSound();
+    sound.happened("NIBBLE_DIED");
+    sound.happened("COIN");
+    log.now += 0.1;
+    heard();
+    sound.hold(true);
+    sound.hold(true); // told on every frame
+    expect(heard().line).toBe("hold death");
+    log.now += 60;
+    sound.happened("FRUIT_EATEN"); // by a frame stepped by hand
+    expect(heard().began).toEqual(["eat-fruit"]);
+    sound.hold(false);
+    expect(heard().line).toBe("go on with death");
+    log.now += 1.3;
+    sound.cutOff();
+    expect(heard().cut).toEqual(["death"]); // it had 0.1 s left
+  });
+
+  it("stepped by hand, only what waited ends", async () => {
+    const { sound, heard } = await gameSound();
+    sound.happened("INTRO");
+    sound.hold(true);
+    heard();
+    sound.stepped();
+    expect(heard().cut).toEqual(["intro"]);
+    sound.happened("NIBBLE_DIED");
+    heard();
+    sound.stepped();
+    sound.hold(false);
+    expect(heard().line).toBe("");
+  });
+
   it("the chomp alternates, and leaves out one that comes too soon", async () => {
     const { log, sound, heard } = await gameSound();
     log.now = 1;

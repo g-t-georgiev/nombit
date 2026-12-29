@@ -12,7 +12,7 @@
  *
  * The files are bundled at build time. In dev builds, when LDtk saves or the Studio writes a file
  * ("Send to game", or export on save), Vite runs this module again and the new art and levels show at
- * once, without reloading the game.
+ * once, without reloading the game. A sheet that can't be used leaves the drawings it had.
  */
 import { setArtProblems } from "../assets/artProblems";
 import { REQUIRED_CLIPS, skin } from "../assets/skin";
@@ -46,10 +46,9 @@ const skinImages = import.meta.glob<string>("/skins/*/sprites/*.{png,webp,gif,jp
   import: "default",
 });
 
-/** Kept in dev builds when Vite runs this module again: the ids it put in the skin (so files
+/** Kept in dev builds when Vite runs this module again: the id each file put in the skin (so files
  * taken away go too), which are there once it has run. */
-const kept = (import.meta.hot?.data ?? {}) as { spriteIds?: string[] };
-const previous: string[] = kept.spriteIds ?? [];
+const kept = (import.meta.hot?.data ?? {}) as { spriteIds?: Record<string, string> };
 
 /** Reads the folders: the levels now, the sprites as their images load; reports what's wrong. */
 async function loadAssetFolders(): Promise<void> {
@@ -70,8 +69,13 @@ async function loadAssetFolders(): Promise<void> {
   const chosen = isFirst ? skinToOpen((id) => skinLibrary.has(id)) : skinLibrary.chosen;
   // The skin's drawings are read first and shown last, so the game's own never flash by
   const showSkin = await skinLibrary.load(chosen);
-  const { ids, problems } = await loadSheets(skin, spriteFiles, imageUrl, REQUIRED_CLIPS);
-  for (const id of previous) if (!ids.includes(id)) skin.remove(id);
+  const { ids, problems } = await loadSheets(
+    skin,
+    spriteFiles,
+    imageUrl,
+    REQUIRED_CLIPS,
+    kept.spriteIds
+  );
   kept.spriteIds = ids;
   setArtProblems("game", "assets/sprites/", problems);
   showSkin();

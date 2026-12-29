@@ -6,7 +6,8 @@
  *
  * The link is made once, when this module loads; the page puts its game behind it. So a page that
  * mounts again (React, hot updates) never listens twice, and Vite drops this module's listeners
- * when the module itself is replaced.
+ * when the module itself is replaced. A production build has no `import.meta.hot`, and leaves the
+ * link's code out.
  */
 import { type LevelRef, connectStudio } from "@gs2d/contracts";
 import { reloadSounds } from "../audio/soundFiles";
@@ -22,25 +23,27 @@ export interface StudioGame {
 
 let game: StudioGame | null = null;
 
-const link = connectStudio(import.meta.hot, {
-  name: GAME_TITLE,
-  currentLevel: () => game?.currentLevel() ?? null,
-  playLevel: async (level) => {
-    if (!game) throw new Error("The game isn't running on its page: see the page for why.");
-    await game.playLevel(level);
-  },
-  // Sounds only: the sprites and levels come with Vite's hot updates (assetFolders.ts)
-  reloadAssets: reloadSounds,
-});
+const link =
+  import.meta.hot &&
+  connectStudio(import.meta.hot, {
+    name: GAME_TITLE,
+    currentLevel: () => game?.currentLevel() ?? null,
+    playLevel: async (level) => {
+      if (!game) throw new Error("The game isn't running on its page: see the page for why.");
+      await game.playLevel(level);
+    },
+    // Sounds only: the sprites and levels come with Vite's hot updates (assetFolders.ts)
+    reloadAssets: reloadSounds,
+  });
 
 /** Puts the page's game behind the link; returns the way to take it off. */
 export function linkGame(linked: StudioGame): () => void {
   game = linked;
-  link.changed();
+  link?.changed();
   return () => {
     if (game === linked) game = null;
   };
 }
 
 /** Tells the Studio that another level may be playing. */
-export const levelChanged = (): void => link.changed();
+export const levelChanged = (): void => link?.changed();

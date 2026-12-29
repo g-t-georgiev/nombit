@@ -210,7 +210,8 @@ to the console; in dev builds it goes once the file is saved fixed.
 **Playing from the Studio** (dev builds): the Studio's hub shows which level the open game plays,
 and its Play button starts a level of an `.ldtk` file from the beginning. The messages pass
 through the game's dev server (`gs2dStudioLink`, a plugin of `@gs2d/contracts`, which answers only
-pages on this computer) to [studio.ts](../../src/game/studio.ts). Play reads the file again first,
+pages on this computer) to [studio.ts](../../src/game/studio.ts); a production build leaves the
+link's code out. Play reads the file again first,
 so it plays what LDtk saved a moment ago, and a level that can't be played sends its reasons back.
 
 **Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a skin's, is saved, by the Studio
@@ -423,7 +424,8 @@ door.
 - **Swapping art while the game runs:** `skin.replace(asset, image?)` takes a parsed sheet (the
   Studio's or TexturePacker JSON, with its image as a loaded image, a Blob or a URL) or an
   animation file, checks it with the Studio's validators, and the next frame shows it, paused or
-  not. A refused asset changes nothing and the error lists every problem. In dev builds it is
+  not. A refused asset changes nothing and the error lists every problem: a sheet saved with a
+  mistake leaves the old drawings, and a notice on the page says why. In dev builds it is
   `window.gameAssets`; `loadSkinFiles(skin, sheetUrl, animationUrl?)` loads files written by the
   tools. How the Studio will send them (its "Send to") is still to be decided on its side.
 
@@ -500,6 +502,12 @@ is.
 The engine turns notes into samples when they are loaded, so a sound starts at once. Another speed
 has to be made ready for itself, which the engine does as soon as the speed changes; a sound begun
 before that is heard at the closest speed there is, and then goes on where it should be.
+
+**A held game** (a pause, an open panel) holds its short sounds too, and they go on with it: the
+start tune still ends as READY does. The coin's plays on, as it is the cabinet's. When the game is
+elsewhere, after a rewind, a new game or a replay, the short sounds of before end: the runner sees
+it by the game's frame number, which then jumps. Frames stepped by hand end those that waited, and
+sounds that begin in them are heard.
 
 An intermission's tune is a `.sound.json` as long as its scene. Every frame it is given the scene's
 place, so it stops with a pause, goes on from where the scene is, and is put back in step after a

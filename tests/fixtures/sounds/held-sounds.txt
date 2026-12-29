@@ -1,0 +1,40 @@
+0: -- a new game
+0: follow 60.6061 frames a second, cut intro, play intro #e3233acf on intro, play intro #e3233acf on intro
+100: -- pause in the start tune
+100: hold intro
+400: -- play on
+400: go on with intro
+551: play siren-normal-0 #775f1024 on siren
+560: play waka-wa #b4980dbe on waka
+569: play waka-ka #43e7cd71 on waka
+578: play waka-wa #b4980dbe on waka
+587: play waka-ka #43e7cd71 on waka
+596: play waka-wa #b4980dbe on waka
+605: play waka-ka #43e7cd71 on waka
+612: cut siren-normal-0
+672: play death #09c63b01 on death
+693: -- pause in a death
+693: hold death
+723: -- a new game from the pause
+723: cut death
+723: play intro #e3233acf on intro
+974: play siren-normal-0 #775f1024 on siren
+983: play waka-wa #b4980dbe on waka
+992: play waka-ka #43e7cd71 on waka
+1001: play waka-wa #b4980dbe on waka
+1010: play waka-ka #43e7cd71 on waka
+1019: play waka-wa #b4980dbe on waka
+1028: play waka-ka #43e7cd71 on waka
+1035: cut siren-normal-0
+1095: play death #09c63b01 on death
+1116: -- pause in a death
+1116: hold death
+1116: -- rewind in the pause
+1116: cut death
+1121: -- play on from there
+1121: play siren-normal-0 #775f1024 on siren
+1141: cut siren-normal-0
+1201: play death #09c63b01 on death
+1222: -- watch the game in a death
+1222: cut death
+1282: -- back to the game, held

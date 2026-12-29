@@ -46,6 +46,24 @@ export class GameSound {
     this.tune.follow(tune);
   }
 
+  /**
+   * The game is held (a pause, a panel, a rewind), or goes on: its short sounds wait with it. A
+   * coin's doesn't.
+   */
+  public hold(held: boolean): void {
+    this.cues.hold(held);
+  }
+
+  /** The game is elsewhere (a rewind, a new game, a replay): the short sounds of before end. */
+  public cutOff(): void {
+    this.cues.cutOff();
+  }
+
+  /** The held game goes on by frames stepped by hand: the short sounds that waited end. */
+  public stepped(): void {
+    this.cues.stepped();
+  }
+
   /** Ends the siren and the tune; a short sound plays out. */
   public quiet(): void {
     this.siren.stop();

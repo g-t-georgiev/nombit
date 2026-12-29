@@ -36,7 +36,7 @@
 840: -- save src/audio/sounds/siren-normal-0.sound.json
 840: cut saved, play saved #775f1024 on saved
 900: -- the set again
-900: cut siren-normal-4, play intro #e3233acf on intro, play siren-normal-4 #1a1c0d22 on siren, play waka-ka #43e7cd71 on waka
+900: cut death siren-normal-4, play intro #e3233acf on intro, play siren-normal-4 #1a1c0d22 on siren, play waka-ka #43e7cd71 on waka
 962: cut saved
 1137: play intermission-1 #a32880ab on intermission
 1198: -- save skins/test-log/sounds/intermission-1.sound.json
@@ -57,7 +57,7 @@
 1332: play waka-wa #a3951e35 on waka
 1341: play waka-ka #43e7cd71 on waka
 1348: -- pause
-1348: cut siren-normal-0
+1348: cut siren-normal-0, hold intro
 1348: -- play on
-1348: play siren-normal-0 #775f1024 on siren
+1348: go on with intro, play siren-normal-0 #775f1024 on siren
 1350: play waka-wa #a3951e35 on waka

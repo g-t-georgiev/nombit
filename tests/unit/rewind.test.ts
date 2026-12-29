@@ -81,6 +81,11 @@ describe("Rewind from keyframes plus re-simulation (T7)", () => {
     e.timeline.rewindSeconds(5);
     // Only the rewind itself is announced, so the UI can follow (e.g. leave a game over)
     expect(e.drainEvents()).toEqual([{ type: "REWOUND", playState: "PLAYING" }]);
+    // Wherever it lands: some of these second-long runs eat dots
+    for (let back = 0; back < 20; back++) {
+      e.timeline.rewindSeconds(0.2);
+      expect(e.drainEvents().map((ev) => ev.type)).toEqual(["REWOUND"]);
+    }
   });
 
   it("rewindBeforeDeath lands before the fatal collision, not inside the death animation", () => {
