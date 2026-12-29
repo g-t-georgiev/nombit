@@ -7,7 +7,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 
 | File                                       | What it is                                                                                                                                                                                          |
 | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                               | The page: the root element, meta tags                                                                                                                                                               |
+| `index.html`                               | The page: meta tags, the loading screen, the root element                                                                                                                                           |
 | `gs2d.json`                                | For Game Studio 2D: the contracts the game reads, where each kind of asset goes, what the game requires                                                                                             |
 | `art/`                                     | The Aseprite drawings, and the pack that puts them in `assets/sprites/`                                                                                                                             |
 | `assets/README.md`                         | The asset folders the Studio writes to: `assets/sprites/`, `assets/levels/`                                                                                                                         |
@@ -17,6 +17,7 @@ that every file under `src/` is listed here, so this page can't fall behind sile
 | `tsconfig.json`                            | TypeScript settings for `src`, `tests` and the config                                                                                                                                               |
 | `gs2dPack.js`                              | A dev-server plugin (written by the Studio, `vp run game:plugin`) that packs the `.aseprite` drawings beside a `.gs2dpack` that asks for it into the sheets the game loads: `art/`, and each skin's |
 | `assetHotUpdate.ts`                        | A dev-server plugin that keeps the page when an asset's file is deleted or written again                                                                                                            |
+| `pageStart.ts`                             | A build plugin: the loading screen shows before the styles are there, and the drawings load with the code                                                                                           |
 | `lanQrPlugin.ts`                           | A dev-server plugin that prints a QR code of the LAN address, to open the game on a phone                                                                                                           |
 | `AGENTS.md`                                | Notes for AI coding agents: the Vite+ toolchain, and the branch, commit, review and UI rules                                                                                                        |
 | `CLAUDE.md`                                | What Claude Code reads: a copy of the rules in `AGENTS.md` (change both together), and the pointer to the `deslop-ui` skill for interface work                                                      |
@@ -78,7 +79,7 @@ The files in `scripts/`:
 
 | File                     | Owns                                                  |
 | :----------------------- | :---------------------------------------------------- |
-| `main.tsx`               | Mounts the app                                        |
+| `main.tsx`               | Mounts the app once the drawings are read             |
 | `buildInfo.ts`           | The branch a build was made from, shown in the footer |
 | `brand.ts`               | The game's name and tagline, in one place             |
 | `App.tsx`                | The root component (the cabinet)                      |

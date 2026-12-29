@@ -19,6 +19,21 @@ React UI. Everything else (rewind, replays, tests, the agent driver) works becau
             └───────────────────────────────────────────────────────────────────────┘
 ```
 
+## Opening the page
+
+[index.html](../../index.html) holds the loading screen (the game's name and "Loading…") in the
+element the app is mounted in, with its own styles, so it shows before any code is there. When the
+code can't be loaded, or fails as it starts, the screen says so.
+
+[main.tsx](../../src/main.tsx) mounts the app in its place once `assetsReady`
+([assetFolders.ts](../../src/game/assetFolders.ts)) settles: the drawings of the game and of the
+skin in use are read, or can't be, and then the app opens with a notice. So no game begins before
+its drawings are there. The sounds and mazes come with the code.
+
+In a build, [pageStart.ts](../../pageStart.ts) puts the stylesheet after the loading screen, as a
+browser draws nothing before the styles in the head are there, and asks for the drawings together
+with the code.
+
 ## The simulation: GameEngine
 
 [GameEngine.ts](../../src/game/GameEngine.ts) holds the whole game and advances it **one arcade
