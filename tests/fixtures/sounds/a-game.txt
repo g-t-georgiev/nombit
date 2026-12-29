@@ -1,4 +1,4 @@
-0: follow 60.6061 frames a second, play intro #e3233acf on intro
+0: follow 60.6061 frames a second, cut intro, play intro #e3233acf on intro
 1512: -- a coin ends the demo
 1512: play coin #96332280 on coin
 1542: -- start
@@ -18,9 +18,9 @@
 2063: play waka-ka #43e7cd71 on waka
 2241: play waka-wa #b4980dbe on waka
 2242: -- pause
-2242: cut siren-normal-0
+2242: cut siren-normal-0, hold waka-wa
 2272: -- three frames by hand
-2272: play siren-normal-0 #775f1024 on siren
+2272: cut waka-wa, play siren-normal-0 #775f1024 on siren
 2272: -- play on
 2313: play waka-ka #43e7cd71 on waka
 2322: play waka-wa #b4980dbe on waka
@@ -45,6 +45,6 @@
 2672: -- sound on
 2730: play death #09c63b01 on death
 2772: -- rewind
-2772: play siren-normal-0 #775f1024 on siren
+2772: cut death, play siren-normal-0 #775f1024 on siren
 2792: -- the runner stops
 2792: cut siren-normal-0

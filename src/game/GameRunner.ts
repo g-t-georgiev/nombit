@@ -57,6 +57,8 @@ export class GameRunner {
   private pauses = new Set<PauseReason>();
   /** Inside stepWhilePaused: the hold is lifted on purpose for the stepped frames. */
   private stepping = false;
+  /** The game's frame when the sound last followed it. */
+  private soundTick = NaN;
 
   public get pausedBy(): PauseReason[] {
     return [...this.pauses];
@@ -148,6 +150,7 @@ export class GameRunner {
   public stepWhilePaused(maxFrames: number, until?: () => boolean, render = true): number {
     const engine = this.engine;
     if (!engine.paused || engine.rewindIndex !== -1) return 0;
+    this.sound.stepped();
     engine.paused = false;
     this.stepping = true;
     let frames = 0;
@@ -214,6 +217,7 @@ export class GameRunner {
   public flush(): void {
     const events = this.engine.drainEvents();
     this.syncSoundSettings();
+    this.leaveOldSounds(); // before the new ones begin
     // The attract loop's demo is silent and tells the UI nothing (no score, no game over); only
     // the fruit points still float up on the board
     if (this.cabinet.inDemo) {
@@ -258,12 +262,26 @@ export class GameRunner {
   }
 
   /**
-   * Brings the sound in line with the game now: its settings, the siren, and the tune of an
-   * intermission, from wherever its scene is.
+   * Ends the short sounds when the game isn't where they began, nor a frame on: after a rewind, a
+   * new game, a replay or the way back from one; and when there is no game any more. So a sound
+   * held by a pause goes on only with its own game.
+   */
+  private leaveOldSounds(): void {
+    const { tick, phase } = this.engine;
+    const elsewhere = tick !== this.soundTick && tick !== this.soundTick + 1;
+    if (elsewhere || phase === "MENU") this.sound.cutOff();
+    this.soundTick = tick;
+  }
+
+  /**
+   * Brings the sound in line with the game now: its settings, whether its short sounds wait, the
+   * siren, and the tune of an intermission, from wherever its scene is.
    */
   private syncSound(): void {
     const { engine, sound } = this;
     this.syncSoundSettings();
+    this.leaveOldSounds();
+    sound.hold(this.pauses.size > 0 || engine.rewindIndex !== -1);
     if (this.cabinet.inDemo || !engine.settings.soundEnabled) {
       sound.quiet();
       return;

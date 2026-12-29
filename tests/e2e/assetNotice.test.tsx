@@ -100,6 +100,38 @@ describe("e2e: drawings that can't be used", () => {
     ]);
   });
 
+  it("read again, a sheet that can't be used leaves what it gave; one taken away goes", async () => {
+    const registry = new SkinRegistry();
+    const [S, T] = ["/assets/sprites/s.sheet.json", "/assets/sprites/t.sheet.json"];
+    const read = (files: Record<string, unknown>, before = {}, url: string | undefined = PIXEL) =>
+      loadSheets(registry, files, () => url, ["life", "pellet.dot"], before);
+    const good = sheet(["life", "pellet.dot"]);
+    const other = { ...sheet(["fruit.Cherry"]), id: "t" };
+
+    const first = await read({ [S]: good, [T]: other });
+    expect(first).toEqual({ ids: { [S]: "s", [T]: "t" }, problems: [] });
+    // Its name can't be read either
+    const broken = await read(
+      { [S]: { kind: "spritesheet", image: "s.png" }, [T]: other },
+      first.ids
+    );
+    expect(broken.ids).toEqual(first.ids);
+    expect(broken.problems).toHaveLength(1);
+    expect(broken.problems[0]).toMatch(/^s\.sheet\.json: .+ The old drawings stay\.$/);
+    expect(registry.clipNames().sort()).toEqual(["fruit.Cherry", "life", "pellet.dot"]);
+    const noImage = await read({ [S]: good, [T]: other }, broken.ids, "/nowhere/s.png");
+    expect(noImage.problems).toHaveLength(2);
+    expect(registry.clipNames()).toHaveLength(3);
+
+    const gone = await read({ [T]: other }, noImage.ids);
+    expect(gone.ids).toEqual({ [T]: "t" });
+    expect(registry.clipNames()).toEqual(["fruit.Cherry"]);
+    expect(gone.problems).toEqual(["There is no drawing for anything in the game."]);
+    const renamed = await read({ [T]: { ...other, id: "t2" } }, gone.ids);
+    expect(renamed.ids).toEqual({ [T]: "t2" });
+    expect(registry.hasAsset("t")).toBe(false);
+  });
+
   it("the page shows the notice until the drawings are fixed; the game goes on", async () => {
     freshBrowser();
     await mountApp();

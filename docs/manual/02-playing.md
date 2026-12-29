@@ -121,7 +121,8 @@ it or the file is fixed; the browser's console has every reason. In development 
 with the maze built into its code. A published build has no such fallback: when its own maze is
 broken, it shows the error instead of the game.
 The same notice tells of drawings (`assets/sprites/`) that are missing or can't be loaded; those
-don't show in the game.
+don't show in the game. In development, a sheet that is saved with a mistake leaves the drawings it
+had until it is fixed.
 
 ## Skins
 
