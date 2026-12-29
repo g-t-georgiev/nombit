@@ -694,6 +694,7 @@ export default class GameEngine {
     this.rewindIndex = -1;
     this.paused = false;
     this.resimulating = true;
+    this.outbox = []; // no sounds or UI events for the re-simulated frames
     let next = 0;
     while (this.tick < tick) {
       while (next < inputs.length && inputs[next][0] === this.tick + 1) {
@@ -703,7 +704,7 @@ export default class GameEngine {
     }
     this.resimulating = false;
     this.levelMazes = levelMazes;
-    this.outbox = outbox; // no sounds or UI events for the re-simulated frames
+    this.outbox = outbox;
 
     // Exact, high score included: the shown high score follows the rewound game (the stored
     // high-score table is only written at game over).
