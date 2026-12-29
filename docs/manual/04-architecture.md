@@ -486,8 +486,10 @@ takes the skin's if it has one, else its own. A skin that redraws an enemy shoul
    names (the Studio's **New…** calls one `level_1.ldtk`) are only offered in Options → Maze.
 
 In the Studio, open the skin's folder as a game: it has its own `gs2d.json`, so what the Studio
-writes lands in the skin. The Studio can't run the game from there; to see the changes, keep the dev
-server running and the game open with the skin.
+writes lands in the skin. The line `"skin": true` in it says that the folder holds only what is
+different, so the Studio's check doesn't warn about what isn't there (Studios up to 0.5.0 still do).
+The Studio can't run the game from there; to see the changes, keep the dev server running and the
+game open with the skin.
 
 [skinLibrary.ts](../../src/game/skinLibrary.ts) reads the folders. A skin's sheets and mazes are loaded when it
 is chosen; its sounds and colors come with the game. The drawings change at once, the maze from the
