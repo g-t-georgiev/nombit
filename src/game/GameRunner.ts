@@ -263,12 +263,13 @@ export class GameRunner {
 
   /**
    * Ends the short sounds when the game isn't where they began, nor a frame on: after a rewind, a
-   * new game, a replay or the way back from one. So a sound held by a pause goes on only with its
-   * own game.
+   * new game, a replay or the way back from one; and when there is no game any more. So a sound
+   * held by a pause goes on only with its own game.
    */
   private leaveOldSounds(): void {
-    const { tick } = this.engine;
-    if (tick !== this.soundTick && tick !== this.soundTick + 1) this.sound.cutOff();
+    const { tick, phase } = this.engine;
+    const elsewhere = tick !== this.soundTick && tick !== this.soundTick + 1;
+    if (elsewhere || phase === "MENU") this.sound.cutOff();
     this.soundTick = tick;
   }
 

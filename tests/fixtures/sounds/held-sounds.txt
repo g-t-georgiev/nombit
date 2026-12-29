@@ -38,3 +38,10 @@
 1222: -- watch the game in a death
 1222: cut death
 1282: -- back to the game, held
+1287: -- a new game
+1287: play intro #e3233acf on intro
+1337: -- pause in the start tune
+1337: hold intro
+1337: -- leave for the title loop
+1337: -- the title loop goes on
+1337: cut intro
