@@ -17,9 +17,56 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      #loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        position: fixed;
+        inset: 0;
+        padding: 24px;
+        background: #0a0a0a;
+        color: #a1a1a1;
+        font:
+          14px ui-monospace,
+          monospace;
+        text-align: center;
+      }
+      #loading h1 {
+        margin: 0;
+        color: #fff;
+        font-size: 24px;
+        font-weight: bold;
+        letter-spacing: 0.1em;
+      }
+      #loading p {
+        margin: 0;
+      }
+    </style>
+    <script>
+      // The game's code didn't arrive, or doesn't run in this browser
+      addEventListener(
+        "error",
+        ({ target }) => {
+          const text = document.querySelector("#loading p");
+          if (text && (target === window || target.tagName === "SCRIPT")) {
+            text.textContent = "The game didn't load. Reload the page to try again.";
+          }
+        },
+        true
+      );
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app takes its place, once the drawings are read (src/main.tsx) -->
+      <main id="loading">
+        <h1>NOMBIT</h1>
+        <p role="status">Loading…</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

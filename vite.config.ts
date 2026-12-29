@@ -8,6 +8,7 @@ import { lanQrPluginInit } from "./lanQrPlugin.ts";
 import { gs2dStudioLink } from "@gs2d/contracts/vite";
 import { gs2dPack } from "./gs2dPack.js";
 import { assetHotUpdate } from "./assetHotUpdate.ts";
+import { pageStart } from "./pageStart.ts";
 import { lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -251,6 +252,7 @@ export default defineConfig({
     tailwindcss(),
     gs2dStudioLink(),
     assetHotUpdate(),
+    pageStart("assets/sprites/"),
     ...(process.env.VITEST ? [] : [gs2dPack(), ...skinDirs.map((dir) => gs2dPack({ dir }))]),
     ...(process.env.VITEST || process.env.NO_LAN_QR ? [] : [lanQrPluginInit()]),
   ]),
