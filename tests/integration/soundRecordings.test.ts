@@ -88,6 +88,55 @@ describe("Sound recordings", () => {
     await matches("a-game");
   });
 
+  it("a pause holds the short sounds, and they go on only with their own game", async () => {
+    const { engine, runner } = game;
+    const pause = (paused: boolean) => runner.setPaused("user", paused);
+    const playing = () => engine.phase === "PLAYING";
+    /** Lets Vex catch Nibble, and runs into the death's sound. */
+    const die = () => {
+      const { nibble, enemies } = engine;
+      [enemies.VEX.x, enemies.VEX.y] = [nibble.x, nibble.y];
+      game.run(200, () => engine.phase === "DEATH_ANIM");
+      expect(engine.phase).toBe("DEATH_ANIM");
+      game.run(20);
+    };
+    await game.act("a new game", () => {
+      runner.cabinet.newGame();
+      runner.flush();
+    });
+    game.run(100);
+    await game.act("pause in the start tune", () => pause(true));
+    game.run(300); // longer than the tune
+    await game.act("play on", () => pause(false));
+    game.run(400, playing);
+    game.run(60);
+    die();
+    await game.act("pause in a death", () => pause(true));
+    game.run(30);
+    await game.act("a new game from the pause", () => {
+      runner.cabinet.newGame();
+      pause(false);
+    });
+    game.run(400, playing);
+    game.run(60);
+    die();
+    await game.act("pause in a death", () => pause(true));
+    await game.act("rewind in the pause", () => engine.timeline.rewindSeconds(1));
+    game.run(5);
+    await game.act("play on from there", () => {
+      engine.timeline.resume();
+      pause(false);
+    });
+    game.run(20);
+    die();
+    const replay = game.agent.saveReplay();
+    await game.act("watch the game in a death", () => game.agent.watchReplay(replay));
+    game.run(60);
+    await game.act("back to the game, held", () => game.agent.stopWatching());
+    game.run(5);
+    await matches("held-sounds");
+  });
+
   it("an extra life, and on to the end of a game", async () => {
     game.agent.scenario({ phase: "PLAYING", frightened: true });
     game.engine.lives = 1;
@@ -177,7 +226,7 @@ describe("Sound recordings", () => {
     const quiet = (name: string) => ({ ...own(name), name: "Quiet", level: 0.01 });
     const files: string[] = [];
     const save = (path: string, sound: unknown) => {
-      if (!path.includes("/sounds/")) files.push(path);
+      if (path.startsWith("skins/")) files.push(path);
       return game.save(path, sound);
     };
     try {

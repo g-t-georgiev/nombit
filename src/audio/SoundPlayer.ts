@@ -8,7 +8,7 @@ export type Playing = Pick<Playback, "state" | "stop">;
 /** What is used of the shared engine. */
 export type Engine = Pick<
   SoundEngine,
-  "load" | "stop" | "unlock" | "volume" | "frameRate" | "clock"
+  "load" | "stop" | "pause" | "resume" | "unlock" | "volume" | "frameRate" | "clock"
 > & { play(key: string, options?: PlayOptions): Playing };
 
 /** The engine on the page's audio, or null where there is none (tests, a server). */
@@ -68,6 +68,16 @@ export class SoundPlayer {
   /** Ends what plays on a channel, or everything. */
   public stop(channel?: string): void {
     this.engine?.stop(channel);
+  }
+
+  /** Holds what plays on a channel, or everything, where it is; `resume` lets it go on. */
+  public pause(channel?: string): void {
+    this.engine?.pause(channel);
+  }
+
+  /** What was held on a channel, or everything, goes on from where it is. */
+  public resume(channel?: string): void {
+    this.engine?.resume(channel);
   }
 
   /** Sound on or off. Off ends everything that plays, so nothing comes back halfway. */

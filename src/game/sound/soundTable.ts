@@ -46,6 +46,13 @@ export const CUES: Partial<Record<SoundEvent, Cue>> = {
   COIN: { keys: ["coin"], channel: "coin", replace: false },
 };
 
+/** The channels of the short sounds that belong to the game: all but the coin's, the cabinet's. */
+export const GAME_CHANNELS: ReadonlySet<string> = new Set(
+  Object.values(CUES)
+    .filter((cue) => cue !== CUES.COIN)
+    .map((cue) => cue.channel)
+);
+
 /** The background siren, a loop; the normal one by stage (`siren.ts`). */
 export const SIRENS = {
   channel: "siren",
