@@ -34,7 +34,7 @@ async function gameSound() {
   return { log, engine, sound, heard };
 }
 
-const read = (key: string, dir = "src/audio/sounds") =>
+const read = (key: string, dir = "assets/sounds") =>
   JSON.parse(readFileSync(`${dir}/${key}.sound.json`, "utf8")) as SoundAsset;
 
 /** What the dev server gives for a path; other paths aren't there. */
@@ -281,7 +281,7 @@ describe("The intermission's tune", () => {
 });
 
 describe("A sound saved while the game runs (dev builds)", () => {
-  const own = (key: string) => `src/audio/sounds/${key}.sound.json`;
+  const own = (key: string) => `assets/sounds/${key}.sound.json`;
   const saved = (key: string) => ({ ...read(key), name: "Saved again" });
   const KEYS = ["coin", "siren-normal-2", "siren-eyes", "intermission-1"];
 
@@ -315,7 +315,7 @@ describe("A sound saved while the game runs (dev builds)", () => {
     expect(listener).not.toHaveBeenCalled();
 
     vi.mocked(fetch).mockClear();
-    await reloadSounds(["assets/sprites/font.sheet.json", "src/audio/sounds/notes.txt"]);
+    await reloadSounds(["assets/sprites/font.sheet.json", "assets/sounds/notes.txt"]);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -351,7 +351,7 @@ describe("A sound saved while the game runs (dev builds)", () => {
 });
 
 describe("A skin's sounds", () => {
-  const inSet = (set: string, key: string) => `skins/${set}/sounds/${key}.sound.json`;
+  const inSet = (set: string, key: string) => `skins/${set}/assets/sounds/${key}.sound.json`;
   const other = (key: string) => ({ ...read(key), name: "Another" });
 
   beforeEach(serve);
@@ -368,10 +368,10 @@ describe("A skin's sounds", () => {
   });
 
   it("those the game ships replace sounds it has, of the same kind and in the same time", () => {
-    const skins = readdirSync("skins").filter((id) => existsSync(`skins/${id}/sounds`));
+    const skins = readdirSync("skins").filter((id) => existsSync(`skins/${id}/assets/sounds`));
     for (const id of skins) {
-      for (const file of readdirSync(`skins/${id}/sounds`)) {
-        const sound = read(file.replace(".sound.json", ""), `skins/${id}/sounds`);
+      for (const file of readdirSync(`skins/${id}/assets/sounds`)) {
+        const sound = read(file.replace(".sound.json", ""), `skins/${id}/assets/sounds`);
         const own = read(sound.id);
         expect(file).toBe(`${sound.id}.sound.json`);
         expect(sound.kind, `${id}/${file}`).toBe(own.kind);
@@ -463,7 +463,7 @@ describe("A skin's sounds", () => {
     const coin = inSet("test-a", "coin");
     await expect(put(inSet("test-a", "boing"), read("coin"))).rejects.toThrow('no sound "boing"');
     await expect(put(coin, read("siren-eyes"))).rejects.toThrow("needs a sequence");
-    await expect(put(coin, {})).rejects.toThrow("skins/test-a/sounds/coin");
+    await expect(put(coin, {})).rejects.toThrow("skins/test-a/assets/sounds/coin");
     expect(soundSets()).not.toContain("test-a");
     expect(sequence("coin")).toEqual(read("coin"));
   });

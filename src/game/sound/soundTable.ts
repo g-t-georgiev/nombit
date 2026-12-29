@@ -3,7 +3,7 @@ import type { SimEvent, SirenState } from "../simEvents";
 
 /**
  * Which sound is for what: the whole choice of the game's sounds, as data. A key is the name of a
- * file in `src/audio/sounds/` (or a sound set's); a channel is what a sound shares with those it
+ * file in `assets/sounds/` (or a sound set's); a channel is what a sound shares with those it
  * may replace. The sounds of the original (sirens, chomp, eating, death, extra life) were measured
  * on footage of it; the start tune and the intermissions' are our own.
  *

@@ -101,7 +101,9 @@ tests/          unit, integration, fidelity, regression, golden replay and e2e (
 scripts/        golden replays (update, check, trace), the attract demo, the Vite+ pins,
                 the commit message check, the branch builds' site
 docs/
-art/            the drawings; assets/ the packed sheets and the maze; skins/ the skins
+assets/         what the game reads: the packed sheets, the maze, the sounds
+workFiles/      what they are made from: the drawings
+skins/          the skins, each with the same two folders
 public/         the icon
 .github/        CI, the branch builds (GitHub Pages), keeping dev in step with main, Dependabot
 ```

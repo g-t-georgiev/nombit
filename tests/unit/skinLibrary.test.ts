@@ -40,10 +40,13 @@ function twoSkins() {
       "/skins/ash/skin.json": { name: "Ash" },
     },
     sheets: {
-      "/skins/moss/sprites/moss.sheet.json": later("moss"),
-      "/skins/ash/sprites/ash.sheet.json": later("ash"),
+      "/skins/moss/assets/sprites/moss.sheet.json": later("moss"),
+      "/skins/ash/assets/sprites/ash.sheet.json": later("ash"),
     },
-    images: { "/skins/moss/sprites/moss.png": "moss", "/skins/ash/sprites/ash.png": "ash" },
+    images: {
+      "/skins/moss/assets/sprites/moss.png": "moss",
+      "/skins/ash/assets/sprites/ash.png": "ash",
+    },
   };
   const library = new SkinLibrary();
   library.setFiles(files);
@@ -104,7 +107,7 @@ describe("The skin library", () => {
     library.setFiles({
       about: { "/skins/bad/skin.json": { colors: { ready: "green", walls: "#000000" } } },
       sheets: {
-        "/skins/bad/sprites/bad.sheet.json": () => Promise.resolve(sheet("bad", ["life"])),
+        "/skins/bad/assets/sprites/bad.sheet.json": () => Promise.resolve(sheet("bad", ["life"])),
       },
       images: {},
     });
@@ -134,9 +137,9 @@ describe("The skins the game ships", () => {
     const own = new SkinRegistry();
     own.addSheet(json("assets/sprites/sprites.sheet.json") as SpriteSheetAsset, IMAGE);
     const over = new SkinRegistry();
-    for (const file of readdirSync(`skins/${id}/sprites`)) {
+    for (const file of readdirSync(`skins/${id}/assets/sprites`)) {
       if (file.endsWith(".json")) {
-        over.addSheet(json(`skins/${id}/sprites/${file}`) as SpriteSheetAsset, IMAGE);
+        over.addSheet(json(`skins/${id}/assets/sprites/${file}`) as SpriteSheetAsset, IMAGE);
       }
     }
     expect(over.missing(own.clipNames()).length).toBeLessThan(own.clipNames().length);
@@ -147,24 +150,28 @@ describe("The skins the game ships", () => {
 
   it.each(ids)("%s: its gs2d.json names the folders the game reads", (id) => {
     expect(json(`skins/${id}/gs2d.json`)).toMatchObject({
-      assets: { spritesheet: { dir: "sprites" }, sound: "sounds" },
-      workFiles: "art",
+      assets: { spritesheet: { dir: "assets/sprites" }, sound: "assets/sounds" },
+      workFiles: "workFiles",
     });
   });
 
-  it.each(ids)("%s: is packed from its drawings as they are now", async (id) => {
-    const dir = mkdtempSync(join(tmpdir(), "skin-art-"));
-    try {
-      cpSync(`skins/${id}`, dir, { recursive: true });
-      const { packGame } = packer as unknown as {
-        packGame(dir: string): Promise<Array<{ written: string[]; error?: string }>>;
-      };
-      for (const report of await packGame(dir)) {
-        expect(report).toMatchObject({ written: [] });
-        expect(report.error).toBeUndefined();
+  it.each(ids)(
+    "%s: is packed from its drawings as they are now",
+    async (id) => {
+      const dir = mkdtempSync(join(tmpdir(), "skin-art-"));
+      try {
+        cpSync(`skins/${id}`, dir, { recursive: true });
+        const { packGame } = packer as unknown as {
+          packGame(dir: string): Promise<Array<{ written: string[]; error?: string }>>;
+        };
+        for (const report of await packGame(dir)) {
+          expect(report).toMatchObject({ written: [] });
+          expect(report.error).toBeUndefined();
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
       }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    },
+    30_000
+  ); // it packs every drawing: slow on a busy computer
 });

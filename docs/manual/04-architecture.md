@@ -207,7 +207,8 @@ by half a cell, so its grid lock lands them on the seam between two tiles. What 
 - A level is checked as any maze is (no dead ends, every dot reachable, the house and its door as
   above, the fruit's spot); `mazeFromLevel` returns every reason it can't be played.
 
-The files live in `assets/levels/` (and sprite sheets in `assets/sprites/`), as the game's
+The files live in `assets/levels/` (sprite sheets in `assets/sprites/`, sounds in
+`assets/sounds/`), as the game's
 [gs2d.json](../../gs2d.json) tells the Studio; [assetFolders.ts](../../src/game/assetFolders.ts)
 reads them when the page loads, and again in dev builds when the Studio writes one. Options →
 Maze lists every level ([levelLibrary.ts](../../src/game/levelLibrary.ts)), the ones that can't be
@@ -229,7 +230,7 @@ pages on this computer) to [studio.ts](../../src/game/studio.ts); a production b
 link's code out. Play reads the file again first,
 so it plays what LDtk saved a moment ago, and a level that can't be played sends its reasons back.
 
-**Hearing a saved sound** (dev builds): when a file in `src/audio/sounds/`, or a skin's, is saved, by the Studio
+**Hearing a saved sound** (dev builds): when a file in `assets/sounds/`, or a skin's, is saved, by the Studio
 or any editor, the running game takes the new sound without a reload and plays it once, a loop for
 two seconds; the siren or intermission tune playing at that moment just changes. A file that can't
 be used leaves the old sound, and the reason goes to the console and to the Studio. A browser plays
@@ -331,7 +332,7 @@ fruit, the attract screens' and the intermission's actors) and the dots and ener
 from **clips**: named animations over the sprites of a sprite sheet. So are the maze's walls and
 door.
 
-- **The art is Aseprite drawings** in `art/sprites/`, all packed into one sheet:
+- **The art is Aseprite drawings** in `workFiles/sprites/`, all packed into one sheet:
 
   | Drawing                         | What is in it                                                                                     |
   | :------------------------------ | :------------------------------------------------------------------------------------------------ |
@@ -423,7 +424,7 @@ door.
   The Learn and debug overlays keep the browser's own font: they are notes over the game.
 - **Tint:** a drawing made in white and greys can be drawn in any color (`tint` in
   [SpriteSheet.ts](../../src/assets/SpriteSheet.ts)): white becomes the color, greys its shades.
-- **The walls are cut from one picture**, `maze.walls` in `art/sprites/maze.aseprite`: a small maze
+- **The walls are cut from one picture**, `maze.walls` in `workFiles/sprites/maze.aseprite`: a small maze
   of 18 × 25 tiles with every turn a wall can take. Each quarter of a wall tile looks for the quarter
   in the picture with the same around it, and is drawn from there
   ([render/wallPlan.ts](../../src/game/render/wallPlan.ts)). So any maze gets its walls by itself,
@@ -454,22 +455,28 @@ folder's name is its id: what `?skin=` in the address and the saved choice name.
 ```
 skins/moss/
   skin.json     its name, and any colors of its own
-  gs2d.json     for the Studio: where this skin's drawings and sounds go
-  art/          its Aseprite drawings, and the .gs2dpack that packs them
-  sprites/      the packed sheets (written, not edited)
-  sounds/       its sounds, in files named as the game's own
+  gs2d.json     for the Studio: where this skin's files go
+  assets/       what the game reads
+    sprites/    the packed sheets (written, not edited)
+    sounds/     its sounds, in files named as the game's own
+  workFiles/    what you edit
+    sprites/    its Aseprite drawings, and the .gs2dpack that packs them
 ```
+
+The game's own `assets/` and `workFiles/` are laid out the same. A sound saved in the Studio gets a
+work file too (`.gs2dsound`, in `workFiles/sounds/`). From then on that is the one to edit: the
+Studio writes the `.sound.json` from it, over any change made there by hand.
 
 **It holds only what is different.** The game asks for a drawing, a sound or a color by name, and
 takes the skin's if it has one, else its own. A skin that redraws an enemy should redraw its
 `.colorblind` clip too, or the game's own shows with colorblind-safe colors on.
 
 1. Copy `skins/moss/` under a new name, and set the name in `skin.json` and in the `.gs2dpack`.
-2. Copy the drawings to change from `art/sprites/` to the skin's `art/`, and take away the ones it
+2. Copy the drawings to change from `workFiles/sprites/` to the skin's own, and take away the ones it
    won't change. Keep the tags' names and **the number of frames in each**: the game times a clip by
    its drawings. One with another number is left out, and a notice on the page says so.
 3. Start the dev server (again, for a new folder): it packs the drawings and shows every save at once.
-4. For other sounds, copy files from `src/audio/sounds/` to the skin's `sounds/`. One that goes with
+4. For other sounds, copy files from `assets/sounds/` to the skin's own. One that goes with
    a picture has a `timing`; keep its length.
 5. `colors` in `skin.json` may set any name in [colors.ts](../../src/assets/colors.ts), as `"#rrggbb"`.
 
@@ -489,7 +496,7 @@ Sound is in two parts, and a test (`soundLayers.test.ts`) keeps them apart:
   Studio 2D shares with its games, `@gs2d/sound-engine` (a file of the Studio's releases, see
   `package.json`; its README describes every call), so a sound is the same here as in the Studio.
   [SoundPlayer.ts](../../src/audio/SoundPlayer.ts) stands before it: sounds are loaded under a
-  key, a file's name in `src/audio/sounds/`, and
+  key, a file's name in `assets/sounds/`, and
   `player.play("coin", { channel, replace, from })` plays one.
   [soundFiles.ts](../../src/audio/soundFiles.ts) reads the files, and
   [SoundBank.ts](../../src/audio/SoundBank.ts) keeps the right sound loaded under each key.
@@ -528,7 +535,8 @@ An intermission's tune is a `.sound.json` as long as its scene. Every frame it i
 place, so it stops with a pause, goes on from where the scene is, and is put back in step after a
 rewind or a hidden tab.
 
-**A skin's sounds** are in its own folder: `skins/<id>/sounds/coin.sound.json` replaces the coin.
+**A skin's sounds** are in its own folder: `skins/<id>/assets/sounds/coin.sound.json`
+replaces the coin.
 `gameSound.chooseSet(id)` chooses a skin's sounds, and `null` the game's own (the default);
 `soundSets()` lists the skins that have any. The siren and an intermission's tune change over as soon
 as their other sound is ready. A file for a sound the game doesn't have, or of the wrong kind, is

@@ -17,9 +17,9 @@
     },
     "animation": "assets/sprites",
     "level": "assets/levels",
-    "sound": "src/audio/sounds"
+    "sound": "assets/sounds"
   },
-  "workFiles": "art",
+  "workFiles": "workFiles",
   "devServer": "http://localhost:3000",
   "requires": {
     "animation": {

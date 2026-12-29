@@ -28,7 +28,7 @@ describe("Sound recordings", () => {
   const matches = (name: string) =>
     expect(game.text()).toMatchFileSnapshot(`../fixtures/sounds/${name}.txt`);
   const file = (path: string) => JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
-  const own = (name: string) => file(`src/audio/sounds/${name}.sound.json`);
+  const own = (name: string) => file(`assets/sounds/${name}.sound.json`);
 
   it.each(["l1-clear-to-l2", "l2-eat-enemies", "l3-fruit-eaten"])("a replay: %s", async (name) => {
     const replay = file(`tests/golden/${name}.json`) as unknown as Replay;
@@ -230,8 +230,8 @@ describe("Sound recordings", () => {
   });
 
   it("sound sets and saved files, in play and in an intermission", async () => {
-    const set = (name: string) => `skins/test-log/sounds/${name}.sound.json`;
-    const other = (name: string) => `skins/test-other/sounds/${name}.sound.json`;
+    const set = (name: string) => `skins/test-log/assets/sounds/${name}.sound.json`;
+    const other = (name: string) => `skins/test-other/assets/sounds/${name}.sound.json`;
     const quiet = (name: string) => ({ ...own(name), name: "Quiet", level: 0.01 });
     const files: string[] = [];
     const save = (path: string, sound: unknown) => {
@@ -252,18 +252,18 @@ describe("Sound recordings", () => {
       game.run(30);
       await save(other("siren-normal-0"), quiet("siren-normal-0"));
       game.run(150);
-      await save("src/audio/sounds/siren-normal-0.sound.json", {
+      await save("assets/sounds/siren-normal-0.sound.json", {
         ...quiet("siren-normal-0"),
         level: 0.03,
       });
       game.run(150);
-      await save("src/audio/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
+      await save("assets/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
       game.run(150);
       await game.act("the game's own", () => game.chooseSet(null));
       game.run(60);
-      await save("src/audio/sounds/siren-normal-0.sound.json", quiet("siren-normal-0"));
+      await save("assets/sounds/siren-normal-0.sound.json", quiet("siren-normal-0"));
       game.run(60);
-      await save("src/audio/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
+      await save("assets/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
       game.run(60);
       await game.act("the set again", () => game.chooseSet("test-log"));
       toIntermission(2);
@@ -285,7 +285,7 @@ describe("Sound recordings", () => {
       await matches("sets-and-saves");
     } finally {
       for (const path of files) await game.save(path, null);
-      await game.save("src/audio/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
+      await game.save("assets/sounds/siren-normal-0.sound.json", own("siren-normal-0"));
     }
   });
 });

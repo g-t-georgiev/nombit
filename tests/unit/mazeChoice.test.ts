@@ -250,7 +250,8 @@ describe("gs2d.json (what the Studio writes, where)", () => {
     expect(manifest.contracts.level).toBe(2); // LDtk projects
     expect(folders).toContain(`"/${dir("spritesheet")}/*.json"`);
     expect(dir("animation")).toBe(dir("spritesheet"));
-    expect(dir("sound")).toBe("src/audio/sounds");
+    const sounds = readFileSync("src/audio/soundFiles.ts", "utf8");
+    expect(sounds).toContain(`"/${dir("sound")}/*.sound.json"`);
   });
 
   it("asks for exactly the clips and the level contents the game needs", () => {
