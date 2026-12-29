@@ -81,7 +81,10 @@ async function loadAssetFolders(): Promise<void> {
   showSkin();
 }
 
-// Read when the game's page loads (importing this module), and again in dev builds whenever a
-// file in the folders changes: Vite runs the module again, and it accepts its own new version
-void loadAssetFolders();
+/**
+ * Settles once the drawings are read, or it is known that they can't be. They are read when the
+ * game's page loads (importing this module), and again in dev builds whenever a file in the
+ * folders changes: Vite runs the module again, and it accepts its own new version.
+ */
+export const assetsReady: Promise<void> = loadAssetFolders();
 if (import.meta.hot) import.meta.hot.accept();

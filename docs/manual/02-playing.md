@@ -2,7 +2,7 @@
 
 ## Starting a game
 
-The game opens on its **attract loop**, as the arcade machine does when nobody plays: an intro
+A loading screen shows until the game and its drawings are there. The game then opens on its **attract loop**, as the arcade machine does when nobody plays: an intro
 (the enemies' roll-call, then a short chase: Nibble eats an energizer and the four enemies, as on
 the original's, on its clock), then a **demo game** that plays itself ("DEMO PLAY" where READY!
 was, the score held at 00, silent), round and round, with "FREE PLAY" at the bottom. The bottom of the intro says what to press. Press **1** or **Enter** (or click
