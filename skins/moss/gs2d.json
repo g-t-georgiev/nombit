@@ -3,6 +3,7 @@
   "game": "Nombit: Moss",
   "contracts": {
     "spritesheet": 1,
+    "level": 2,
     "sound": {
       "version": 1,
       "features": ["harmonicWaves", "envelope", "noise"]
@@ -13,7 +14,37 @@
       "dir": "assets/sprites",
       "tools": ["packer", "pixel"]
     },
+    "level": "assets/levels",
     "sound": "assets/sounds"
   },
-  "workFiles": "workFiles"
+  "workFiles": "workFiles",
+  "requires": {
+    "level": {
+      "grids": {
+        "collision": ["wall", "gate", "enemy_house", "tunnel", "no_up"]
+      },
+      "entities": [
+        "Dot",
+        "Energizer",
+        "Nibble",
+        "Enemy",
+        "Fruit",
+        "ScatterTarget",
+        "OneUpLabel",
+        "HighScoreLabel",
+        "TwoUpLabel",
+        "OneUpScore",
+        "HighScore",
+        "TwoUpScore",
+        "Paused",
+        "PausedTwoPlayers",
+        "Lives",
+        "FruitRack",
+        "Credits",
+        "PlayerLabel",
+        "Message",
+        "Replay"
+      ]
+    }
+  }
 }

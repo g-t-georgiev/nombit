@@ -83,7 +83,7 @@ The details are in [Testing and CI](docs/manual/06-testing.md).
 - **Options:** the rules preset, Arcade (the original, quirks included) or Modern (no overflow,
   60 Hz); remappable keys and an optional joystick feel; touch swipes, an on-screen D-pad,
   gamepads; reduced flashing, colorblind-safe colors; coin mode.
-- **Skins:** other drawings, sounds and colors for the same game, chosen in Options or by the
+- **Skins:** other drawings, sounds, colors and mazes for the same game, chosen in Options or by the
   address (`?skin=moss`); each is a folder with only what is different in it.
 - **The Lab:** an enemy AI explainer with the target and path overlays (Learn), rewind, slow
   motion, routes and a death heatmap (Practice), and every debugging and measuring tool (Debug).

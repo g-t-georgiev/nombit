@@ -228,8 +228,8 @@ The files in `scripts/`:
 | `game/enemyHouse.ts`                           | The enemy house read from a maze (door, doorstep, seats, inside), with the rules it must follow                |
 | `game/hudAnchors.ts`                           | Where the screen's texts and HUD go: one level entity type each, the arcade's places by default                |
 | `game/drawLayers.ts`                           | What is drawn on which level layer, and the layers in the level's drawOrder                                    |
-| `game/levelLibrary.ts`                         | The mazes to choose, the game's own first (`maze.ldtk`), and what is played when one can't be                  |
-| `game/skinLibrary.ts`                          | The skins to choose, and showing the chosen one: its drawings and colors                                       |
+| `game/levelLibrary.ts`                         | The mazes to choose, the skin's and the game's own first (`maze.ldtk`), and what is played when one can't be   |
+| `game/skinLibrary.ts`                          | The skins to choose, and showing the chosen one: its drawings, colors and mazes                                |
 | `game/studio.ts`                               | The game's end of the Studio's link: the level played, and its Play button                                     |
 | `game/assetFolders.ts`                         | Reads `assets/sprites/`, `assets/levels/` and `skins/` at start-up, again when the Studio writes in dev        |
 | `game/mazeAnalysis.ts`                         | Intersections, tunnel zones, the maze validator                                                                |
